@@ -45,61 +45,71 @@ public class ClaimService {
         if (c == null) {
             throw new IllegalArgumentException("claim not found: " + id);
         }
-        if (action.equals("INSPECT")) {
-            c.setStatus("IN_INSPECTION");
-        } else if (action.equals("ESTIMATE")) {
-            if (amount != null) {
-                c.setRepairEstimate(amount);
-                c.setStatus("IN_ADJUSTMENT");
-            } else {
-                throw new IllegalArgumentException("estimate without amount");
-            }
-        } else if (action.equals("DECIDE")) {
-            BigDecimal value = calculateIndemnity(c);
-            c.setIndemnity(value);
-            if (c.getLossType().equals("TOTAL")) {
-                c.setStatus("TOTAL_LOSS");
-            } else {
-                c.setStatus("REPAIR_AUTHORIZED");
-            }
-        } else if (action.equals("START_REPAIR")) {
-            c.setStatus("IN_REPAIR");
-        } else if (action.equals("FINISH_REPAIR")) {
-            c.setStatus("COMPLETED");
-        } else if (action.equals("PAY")) {
-            c.getPayments().add(c.getIndemnity());
-            c.setStatus("INDEMNIFIED");
-        } else if (action.equals("DENY")) {
-            c.setStatus("DENIED");
-        } else {
-            throw new IllegalArgumentException("unknown action: " + action);
+        switch (action) {
+            case "INSPECT" -> c.setStatus("IN_INSPECTION");
+            case "ESTIMATE" -> estimate(c, amount);
+            case "DECIDE" -> decide(c);
+            case "START_REPAIR" -> c.setStatus("IN_REPAIR");
+            case "FINISH_REPAIR" -> c.setStatus("COMPLETED");
+            case "PAY" -> pay(c);
+            case "DENY" -> c.setStatus("DENIED");
+            default -> throw new IllegalArgumentException("unknown action: " + action);
         }
         dao.save(c);
     }
 
-    public BigDecimal calculateIndemnity(ClaimRecord c) {
-        BigDecimal result = BigDecimal.ZERO;
-        if (c.getStatus() != null && !c.getStatus().equals("DENIED")) {
-            if (c.getRepairEstimate() != null && c.getReferenceValue() != null) {
-                BigDecimal limit = c.getReferenceValue().multiply(new BigDecimal("0.75"));
-                if (c.getRepairEstimate().compareTo(limit) > 0) {
-                    c.setLossType("TOTAL");
-                    result = c.getReferenceValue();
-                } else {
-                    c.setLossType("PARTIAL");
-                    if (c.getDeductible() != null) {
-                        if (c.getRepairEstimate().compareTo(c.getDeductible()) > 0) {
-                            result = c.getRepairEstimate().subtract(c.getDeductible());
-                        } else {
-                            result = BigDecimal.ZERO;
-                        }
-                    } else {
-                        result = c.getRepairEstimate();
-                    }
-                }
-            }
+    private static void estimate(ClaimRecord c, BigDecimal amount) {
+        if (amount == null) {
+            throw new IllegalArgumentException("estimate without amount");
         }
-        return result.setScale(2, RoundingMode.HALF_UP);
+        c.setRepairEstimate(amount);
+        c.setStatus("IN_ADJUSTMENT");
+    }
+
+    private void decide(ClaimRecord c) {
+        c.setIndemnity(calculateIndemnity(c));
+        if (c.getLossType().equals("TOTAL")) {
+            c.setStatus("TOTAL_LOSS");
+            return;
+        }
+        c.setStatus("REPAIR_AUTHORIZED");
+    }
+
+    private static void pay(ClaimRecord c) {
+        c.getPayments().add(c.getIndemnity());
+        c.setStatus("INDEMNIFIED");
+    }
+
+    public BigDecimal calculateIndemnity(ClaimRecord c) {
+        if (!isIndemnifiable(c)) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        if (isTotalLoss(c)) {
+            c.setLossType("TOTAL");
+            return c.getReferenceValue().setScale(2, RoundingMode.HALF_UP);
+        }
+        c.setLossType("PARTIAL");
+        return partialIndemnity(c).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static boolean isIndemnifiable(ClaimRecord c) {
+        return c.getStatus() != null
+                && !c.getStatus().equals("DENIED")
+                && c.getRepairEstimate() != null
+                && c.getReferenceValue() != null;
+    }
+
+    private static boolean isTotalLoss(ClaimRecord c) {
+        BigDecimal limit = c.getReferenceValue().multiply(new BigDecimal("0.75"));
+        return c.getRepairEstimate().compareTo(limit) > 0;
+    }
+
+    private static BigDecimal partialIndemnity(ClaimRecord c) {
+        if (c.getDeductible() == null) {
+            return c.getRepairEstimate();
+        }
+        // Never below zero: an estimate under the deductible pays nothing.
+        return c.getRepairEstimate().subtract(c.getDeductible()).max(BigDecimal.ZERO);
     }
 
     public BigDecimal totalPaid(long id) {
