@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -29,6 +30,8 @@ class IndemnityGoldenMasterTest {
     private static final List<Integer> ESTIMATE_PERCENTS = List.of(0, 1, 5, 10, 25, 50, 74, 75, 76, 90, 100, 150);
     private static final int RANDOM_CASES = 500;
     private static final long SEED = 20261128L;
+    private static final ClaimNotice NOTICE =
+            new ClaimNotice("AUR-2026-000123", "BRA2E19", LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 3));
 
     @Test
     void everyCaseMatchesTheApprovedOutput() throws IOException {
@@ -62,11 +65,12 @@ class IndemnityGoldenMasterTest {
         ClaimService service = new ClaimService(new InMemoryClaimDao());
         List<String> lines = new ArrayList<>();
         for (String[] c : cases()) {
-            ClaimRecord claim = new ClaimRecord();
-            claim.setStatus(ClaimStatus.valueOf(c[0]));
-            claim.setReferenceValue(new BigDecimal(c[1]));
-            claim.setDeductible(c[2] == null ? null : new BigDecimal(c[2]));
-            claim.setRepairEstimate(new BigDecimal(c[3]));
+            ClaimRecord claim = new ClaimRecord(
+                    0, NOTICE, new IndemnityTerms(new BigDecimal(c[1]), c[2] == null ? null : new BigDecimal(c[2])));
+            claim.estimate(new BigDecimal(c[3]));
+            if (ClaimStatus.valueOf(c[0]) == ClaimStatus.DENIED) {
+                claim.deny();
+            }
             BigDecimal indemnity = service.calculateIndemnity(claim);
             lines.add(String.format(
                     "%s reference=%s deductible=%s estimate=%s -> %s %s",
