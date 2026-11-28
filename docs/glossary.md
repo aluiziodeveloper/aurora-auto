@@ -28,6 +28,8 @@ lessons use the Portuguese word in parentheses.
 | **claim status** (status do sinistro) | `ClaimStatus`: reported, in inspection, in adjustment, then repair authorized, in repair and completed, or total loss and indemnified, or denied (RN07). Sealed: there is no other | 04-09 |
 | **notice** (aviso do sinistro) | `ClaimNotice`: what the insured tells to report a claim: the policy number, the plate, the date of the event and the date of the notice. It becomes a claim only if the policy covers the event: in force on the event date, for that vehicle (RN01) | 05-03 |
 | **notice deadline** (prazo do aviso) | `NoticeDeadline`: 30 calendar days after the event, counted in Brasília time. A late notice is not refused: the claim goes to review with the reason (RN06) | 05-03 |
+| **idempotency key** (chave de idempotência) | `IdempotencyKey`: created by the client before the first attempt of a notice and repeated in every attempt. The same key with the same notice returns the claim already reported, without a second tow; the same key with another notice is refused (RN10, INC-05) | 05-04 |
+| **vehicle condition** (condição do veículo) | `VehicleCondition`: what the insured says about the car when reporting; a car that needs a tow gets one, once per notice (RN10) | 05-04 |
 | **review reason** (motivo de análise) | `ReviewReason`: why a claim goes to a person's review; it marks the claim and never refuses it | 05-03 |
 
 ## Domain design
