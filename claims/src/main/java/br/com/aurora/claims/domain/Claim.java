@@ -1,5 +1,9 @@
 package br.com.aurora.claims.domain;
 
+import br.com.aurora.claims.domain.ClaimEvent.ClaimDenied;
+import br.com.aurora.claims.domain.ClaimEvent.IndemnityPaid;
+import br.com.aurora.claims.domain.ClaimEvent.RepairApproved;
+import br.com.aurora.claims.domain.ClaimEvent.TotalLossDeclared;
 import br.com.aurora.claims.domain.ClaimStatus.Completed;
 import br.com.aurora.claims.domain.ClaimStatus.Denied;
 import br.com.aurora.claims.domain.ClaimStatus.InAdjustment;
@@ -10,14 +14,18 @@ import br.com.aurora.claims.domain.ClaimStatus.RepairAuthorized;
 import br.com.aurora.claims.domain.ClaimStatus.Reported;
 import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
 import br.com.aurora.shared.domain.Money;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * A claim and the arrows it may follow (RN07): reported, in inspection, in adjustment, and then repair, total loss or
- * denial. Every step checks where the claim is; a step out of order is refused and changes nothing (INC-04).
+ * denial. Every step checks where the claim is; a step out of order is refused and changes nothing (INC-04). The
+ * decision and the payment are recorded as events, for whoever publishes them to pull.
  */
 public final class Claim {
 
     private ClaimStatus status;
+    private final List<ClaimEvent> events = new ArrayList<>();
 
     private Claim(ClaimStatus status) {
         this.status = status;
@@ -50,6 +58,7 @@ public final class Claim {
             throw refused("have a repair authorized");
         }
         status = new RepairAuthorized(indemnity);
+        events.add(new RepairApproved(indemnity));
     }
 
     public void declareTotalLoss(Money indemnity) {
@@ -57,6 +66,7 @@ public final class Claim {
             throw refused("be declared a total loss");
         }
         status = new TotalLoss(indemnity);
+        events.add(new TotalLossDeclared(indemnity));
     }
 
     public void deny() {
@@ -64,6 +74,7 @@ public final class Claim {
             throw refused("be denied");
         }
         status = new Denied();
+        events.add(new ClaimDenied());
     }
 
     public void startRepair() {
@@ -86,7 +97,15 @@ public final class Claim {
             throw refused("be paid");
         }
         status = new Indemnified(totalLoss.indemnity());
+        events.add(new IndemnityPaid(totalLoss.indemnity()));
         return totalLoss.indemnity();
+    }
+
+    /** The events recorded since the last pull, oldest first. Pulling empties them: each event is published once. */
+    public List<ClaimEvent> pullEvents() {
+        List<ClaimEvent> pulled = List.copyOf(events);
+        events.clear();
+        return pulled;
     }
 
     private IllegalStateException refused(String step) {

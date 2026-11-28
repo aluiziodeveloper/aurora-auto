@@ -1,6 +1,7 @@
 package br.com.aurora.claims.legacy;
 
 import br.com.aurora.claims.domain.Claim;
+import br.com.aurora.claims.domain.ClaimEvent;
 import br.com.aurora.claims.domain.ClaimStatus.Completed;
 import br.com.aurora.claims.domain.ClaimStatus.Denied;
 import br.com.aurora.claims.domain.ClaimStatus.InAdjustment;
@@ -13,6 +14,7 @@ import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
 import br.com.aurora.shared.domain.Money;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 
 /**
  * A claim of the legacy claims service. The service tells it what happened; where the claim stands is up to the
@@ -92,6 +94,10 @@ public class ClaimRecord {
 
     private boolean isIndemnifiable() {
         return getStatus() != ClaimStatus.DENIED && repairEstimate != null && terms.referenceValue() != null;
+    }
+
+    List<ClaimEvent> pullEvents() {
+        return claim.pullEvents();
     }
 
     BigDecimal totalPaid() {
