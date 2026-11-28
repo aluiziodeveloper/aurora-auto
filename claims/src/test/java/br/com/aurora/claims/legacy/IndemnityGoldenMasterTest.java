@@ -67,6 +67,7 @@ class IndemnityGoldenMasterTest {
         for (String[] c : cases()) {
             ClaimRecord claim = new ClaimRecord(
                     0, NOTICE, new IndemnityTerms(new BigDecimal(c[1]), c[2] == null ? null : new BigDecimal(c[2])));
+            claim.inspect();
             claim.estimate(new BigDecimal(c[3]));
             if (ClaimStatus.valueOf(c[0]) == ClaimStatus.DENIED) {
                 claim.deny();

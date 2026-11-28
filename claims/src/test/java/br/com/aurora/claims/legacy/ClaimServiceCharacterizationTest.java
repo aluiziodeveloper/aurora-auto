@@ -1,6 +1,7 @@
 package br.com.aurora.claims.legacy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -48,14 +49,19 @@ class ClaimServiceCharacterizationTest {
     }
 
     @Test
-    void inc04_aSecondPaymentIsAcceptedAndPaysAgain() {
+    void inc04_aSecondDecisionAndPaymentAreRefused() {
         long id = claimOf("58400.00", "2500.00", "47300.00");
         service.process(id, "DECIDE", null);
         service.process(id, "PAY", null);
 
-        service.process(id, "DECIDE", null);
-        service.process(id, "PAY", null);
+        assertThatThrownBy(() -> service.process(id, "DECIDE", null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("a claim Indemnified cannot be declared a total loss");
+        assertThatThrownBy(() -> service.process(id, "PAY", null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("a claim Indemnified cannot be paid");
 
-        assertThat(service.totalPaid(id)).isEqualTo(new BigDecimal("116800.00"));
+        assertThat(service.find(id).getStatus()).isEqualTo(ClaimStatus.INDEMNIFIED);
+        assertThat(service.totalPaid(id)).isEqualTo(new BigDecimal("58400.00"));
     }
 }
