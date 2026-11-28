@@ -5,7 +5,7 @@ IN_ADJUSTMENT reference=20000.00 deductible=null estimate=2000.00 -> PARTIAL 200
 IN_ADJUSTMENT reference=20000.00 deductible=null estimate=5000.00 -> PARTIAL 5000.00
 IN_ADJUSTMENT reference=20000.00 deductible=null estimate=10000.00 -> PARTIAL 10000.00
 IN_ADJUSTMENT reference=20000.00 deductible=null estimate=14800.00 -> PARTIAL 14800.00
-IN_ADJUSTMENT reference=20000.00 deductible=null estimate=15000.00 -> PARTIAL 15000.00
+IN_ADJUSTMENT reference=20000.00 deductible=null estimate=15000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=null estimate=15200.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=null estimate=18000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=null estimate=20000.00 -> TOTAL 20000.00
@@ -17,7 +17,7 @@ IN_ADJUSTMENT reference=20000.00 deductible=0.00 estimate=2000.00 -> PARTIAL 200
 IN_ADJUSTMENT reference=20000.00 deductible=0.00 estimate=5000.00 -> PARTIAL 5000.00
 IN_ADJUSTMENT reference=20000.00 deductible=0.00 estimate=10000.00 -> PARTIAL 10000.00
 IN_ADJUSTMENT reference=20000.00 deductible=0.00 estimate=14800.00 -> PARTIAL 14800.00
-IN_ADJUSTMENT reference=20000.00 deductible=0.00 estimate=15000.00 -> PARTIAL 15000.00
+IN_ADJUSTMENT reference=20000.00 deductible=0.00 estimate=15000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=0.00 estimate=15200.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=0.00 estimate=18000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=0.00 estimate=20000.00 -> TOTAL 20000.00
@@ -29,7 +29,7 @@ IN_ADJUSTMENT reference=20000.00 deductible=1500.00 estimate=2000.00 -> PARTIAL 
 IN_ADJUSTMENT reference=20000.00 deductible=1500.00 estimate=5000.00 -> PARTIAL 3500.00
 IN_ADJUSTMENT reference=20000.00 deductible=1500.00 estimate=10000.00 -> PARTIAL 8500.00
 IN_ADJUSTMENT reference=20000.00 deductible=1500.00 estimate=14800.00 -> PARTIAL 13300.00
-IN_ADJUSTMENT reference=20000.00 deductible=1500.00 estimate=15000.00 -> PARTIAL 13500.00
+IN_ADJUSTMENT reference=20000.00 deductible=1500.00 estimate=15000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=1500.00 estimate=15200.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=1500.00 estimate=18000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=1500.00 estimate=20000.00 -> TOTAL 20000.00
@@ -41,7 +41,7 @@ IN_ADJUSTMENT reference=20000.00 deductible=2500.00 estimate=2000.00 -> PARTIAL 
 IN_ADJUSTMENT reference=20000.00 deductible=2500.00 estimate=5000.00 -> PARTIAL 2500.00
 IN_ADJUSTMENT reference=20000.00 deductible=2500.00 estimate=10000.00 -> PARTIAL 7500.00
 IN_ADJUSTMENT reference=20000.00 deductible=2500.00 estimate=14800.00 -> PARTIAL 12300.00
-IN_ADJUSTMENT reference=20000.00 deductible=2500.00 estimate=15000.00 -> PARTIAL 12500.00
+IN_ADJUSTMENT reference=20000.00 deductible=2500.00 estimate=15000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=2500.00 estimate=15200.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=2500.00 estimate=18000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=2500.00 estimate=20000.00 -> TOTAL 20000.00
@@ -53,7 +53,7 @@ IN_ADJUSTMENT reference=20000.00 deductible=5000.00 estimate=2000.00 -> PARTIAL 
 IN_ADJUSTMENT reference=20000.00 deductible=5000.00 estimate=5000.00 -> PARTIAL 0.00
 IN_ADJUSTMENT reference=20000.00 deductible=5000.00 estimate=10000.00 -> PARTIAL 5000.00
 IN_ADJUSTMENT reference=20000.00 deductible=5000.00 estimate=14800.00 -> PARTIAL 9800.00
-IN_ADJUSTMENT reference=20000.00 deductible=5000.00 estimate=15000.00 -> PARTIAL 10000.00
+IN_ADJUSTMENT reference=20000.00 deductible=5000.00 estimate=15000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=5000.00 estimate=15200.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=5000.00 estimate=18000.00 -> TOTAL 20000.00
 IN_ADJUSTMENT reference=20000.00 deductible=5000.00 estimate=20000.00 -> TOTAL 20000.00
@@ -65,7 +65,7 @@ IN_ADJUSTMENT reference=58400.00 deductible=null estimate=5840.00 -> PARTIAL 584
 IN_ADJUSTMENT reference=58400.00 deductible=null estimate=14600.00 -> PARTIAL 14600.00
 IN_ADJUSTMENT reference=58400.00 deductible=null estimate=29200.00 -> PARTIAL 29200.00
 IN_ADJUSTMENT reference=58400.00 deductible=null estimate=43216.00 -> PARTIAL 43216.00
-IN_ADJUSTMENT reference=58400.00 deductible=null estimate=43800.00 -> PARTIAL 43800.00
+IN_ADJUSTMENT reference=58400.00 deductible=null estimate=43800.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=null estimate=44384.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=null estimate=52560.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=null estimate=58400.00 -> TOTAL 58400.00
@@ -77,7 +77,7 @@ IN_ADJUSTMENT reference=58400.00 deductible=0.00 estimate=5840.00 -> PARTIAL 584
 IN_ADJUSTMENT reference=58400.00 deductible=0.00 estimate=14600.00 -> PARTIAL 14600.00
 IN_ADJUSTMENT reference=58400.00 deductible=0.00 estimate=29200.00 -> PARTIAL 29200.00
 IN_ADJUSTMENT reference=58400.00 deductible=0.00 estimate=43216.00 -> PARTIAL 43216.00
-IN_ADJUSTMENT reference=58400.00 deductible=0.00 estimate=43800.00 -> PARTIAL 43800.00
+IN_ADJUSTMENT reference=58400.00 deductible=0.00 estimate=43800.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=0.00 estimate=44384.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=0.00 estimate=52560.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=0.00 estimate=58400.00 -> TOTAL 58400.00
@@ -89,7 +89,7 @@ IN_ADJUSTMENT reference=58400.00 deductible=1500.00 estimate=5840.00 -> PARTIAL 
 IN_ADJUSTMENT reference=58400.00 deductible=1500.00 estimate=14600.00 -> PARTIAL 13100.00
 IN_ADJUSTMENT reference=58400.00 deductible=1500.00 estimate=29200.00 -> PARTIAL 27700.00
 IN_ADJUSTMENT reference=58400.00 deductible=1500.00 estimate=43216.00 -> PARTIAL 41716.00
-IN_ADJUSTMENT reference=58400.00 deductible=1500.00 estimate=43800.00 -> PARTIAL 42300.00
+IN_ADJUSTMENT reference=58400.00 deductible=1500.00 estimate=43800.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=1500.00 estimate=44384.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=1500.00 estimate=52560.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=1500.00 estimate=58400.00 -> TOTAL 58400.00
@@ -101,7 +101,7 @@ IN_ADJUSTMENT reference=58400.00 deductible=2500.00 estimate=5840.00 -> PARTIAL 
 IN_ADJUSTMENT reference=58400.00 deductible=2500.00 estimate=14600.00 -> PARTIAL 12100.00
 IN_ADJUSTMENT reference=58400.00 deductible=2500.00 estimate=29200.00 -> PARTIAL 26700.00
 IN_ADJUSTMENT reference=58400.00 deductible=2500.00 estimate=43216.00 -> PARTIAL 40716.00
-IN_ADJUSTMENT reference=58400.00 deductible=2500.00 estimate=43800.00 -> PARTIAL 41300.00
+IN_ADJUSTMENT reference=58400.00 deductible=2500.00 estimate=43800.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=2500.00 estimate=44384.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=2500.00 estimate=52560.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=2500.00 estimate=58400.00 -> TOTAL 58400.00
@@ -113,7 +113,7 @@ IN_ADJUSTMENT reference=58400.00 deductible=5000.00 estimate=5840.00 -> PARTIAL 
 IN_ADJUSTMENT reference=58400.00 deductible=5000.00 estimate=14600.00 -> PARTIAL 9600.00
 IN_ADJUSTMENT reference=58400.00 deductible=5000.00 estimate=29200.00 -> PARTIAL 24200.00
 IN_ADJUSTMENT reference=58400.00 deductible=5000.00 estimate=43216.00 -> PARTIAL 38216.00
-IN_ADJUSTMENT reference=58400.00 deductible=5000.00 estimate=43800.00 -> PARTIAL 38800.00
+IN_ADJUSTMENT reference=58400.00 deductible=5000.00 estimate=43800.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=5000.00 estimate=44384.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=5000.00 estimate=52560.00 -> TOTAL 58400.00
 IN_ADJUSTMENT reference=58400.00 deductible=5000.00 estimate=58400.00 -> TOTAL 58400.00
@@ -125,7 +125,7 @@ IN_ADJUSTMENT reference=64990.00 deductible=null estimate=6499.00 -> PARTIAL 649
 IN_ADJUSTMENT reference=64990.00 deductible=null estimate=16247.50 -> PARTIAL 16247.50
 IN_ADJUSTMENT reference=64990.00 deductible=null estimate=32495.00 -> PARTIAL 32495.00
 IN_ADJUSTMENT reference=64990.00 deductible=null estimate=48092.60 -> PARTIAL 48092.60
-IN_ADJUSTMENT reference=64990.00 deductible=null estimate=48742.50 -> PARTIAL 48742.50
+IN_ADJUSTMENT reference=64990.00 deductible=null estimate=48742.50 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=null estimate=49392.40 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=null estimate=58491.00 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=null estimate=64990.00 -> TOTAL 64990.00
@@ -137,7 +137,7 @@ IN_ADJUSTMENT reference=64990.00 deductible=0.00 estimate=6499.00 -> PARTIAL 649
 IN_ADJUSTMENT reference=64990.00 deductible=0.00 estimate=16247.50 -> PARTIAL 16247.50
 IN_ADJUSTMENT reference=64990.00 deductible=0.00 estimate=32495.00 -> PARTIAL 32495.00
 IN_ADJUSTMENT reference=64990.00 deductible=0.00 estimate=48092.60 -> PARTIAL 48092.60
-IN_ADJUSTMENT reference=64990.00 deductible=0.00 estimate=48742.50 -> PARTIAL 48742.50
+IN_ADJUSTMENT reference=64990.00 deductible=0.00 estimate=48742.50 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=0.00 estimate=49392.40 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=0.00 estimate=58491.00 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=0.00 estimate=64990.00 -> TOTAL 64990.00
@@ -149,7 +149,7 @@ IN_ADJUSTMENT reference=64990.00 deductible=1500.00 estimate=6499.00 -> PARTIAL 
 IN_ADJUSTMENT reference=64990.00 deductible=1500.00 estimate=16247.50 -> PARTIAL 14747.50
 IN_ADJUSTMENT reference=64990.00 deductible=1500.00 estimate=32495.00 -> PARTIAL 30995.00
 IN_ADJUSTMENT reference=64990.00 deductible=1500.00 estimate=48092.60 -> PARTIAL 46592.60
-IN_ADJUSTMENT reference=64990.00 deductible=1500.00 estimate=48742.50 -> PARTIAL 47242.50
+IN_ADJUSTMENT reference=64990.00 deductible=1500.00 estimate=48742.50 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=1500.00 estimate=49392.40 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=1500.00 estimate=58491.00 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=1500.00 estimate=64990.00 -> TOTAL 64990.00
@@ -161,7 +161,7 @@ IN_ADJUSTMENT reference=64990.00 deductible=2500.00 estimate=6499.00 -> PARTIAL 
 IN_ADJUSTMENT reference=64990.00 deductible=2500.00 estimate=16247.50 -> PARTIAL 13747.50
 IN_ADJUSTMENT reference=64990.00 deductible=2500.00 estimate=32495.00 -> PARTIAL 29995.00
 IN_ADJUSTMENT reference=64990.00 deductible=2500.00 estimate=48092.60 -> PARTIAL 45592.60
-IN_ADJUSTMENT reference=64990.00 deductible=2500.00 estimate=48742.50 -> PARTIAL 46242.50
+IN_ADJUSTMENT reference=64990.00 deductible=2500.00 estimate=48742.50 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=2500.00 estimate=49392.40 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=2500.00 estimate=58491.00 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=2500.00 estimate=64990.00 -> TOTAL 64990.00
@@ -173,7 +173,7 @@ IN_ADJUSTMENT reference=64990.00 deductible=5000.00 estimate=6499.00 -> PARTIAL 
 IN_ADJUSTMENT reference=64990.00 deductible=5000.00 estimate=16247.50 -> PARTIAL 11247.50
 IN_ADJUSTMENT reference=64990.00 deductible=5000.00 estimate=32495.00 -> PARTIAL 27495.00
 IN_ADJUSTMENT reference=64990.00 deductible=5000.00 estimate=48092.60 -> PARTIAL 43092.60
-IN_ADJUSTMENT reference=64990.00 deductible=5000.00 estimate=48742.50 -> PARTIAL 43742.50
+IN_ADJUSTMENT reference=64990.00 deductible=5000.00 estimate=48742.50 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=5000.00 estimate=49392.40 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=5000.00 estimate=58491.00 -> TOTAL 64990.00
 IN_ADJUSTMENT reference=64990.00 deductible=5000.00 estimate=64990.00 -> TOTAL 64990.00
@@ -185,7 +185,7 @@ IN_ADJUSTMENT reference=125000.00 deductible=null estimate=12500.00 -> PARTIAL 1
 IN_ADJUSTMENT reference=125000.00 deductible=null estimate=31250.00 -> PARTIAL 31250.00
 IN_ADJUSTMENT reference=125000.00 deductible=null estimate=62500.00 -> PARTIAL 62500.00
 IN_ADJUSTMENT reference=125000.00 deductible=null estimate=92500.00 -> PARTIAL 92500.00
-IN_ADJUSTMENT reference=125000.00 deductible=null estimate=93750.00 -> PARTIAL 93750.00
+IN_ADJUSTMENT reference=125000.00 deductible=null estimate=93750.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=null estimate=95000.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=null estimate=112500.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=null estimate=125000.00 -> TOTAL 125000.00
@@ -197,7 +197,7 @@ IN_ADJUSTMENT reference=125000.00 deductible=0.00 estimate=12500.00 -> PARTIAL 1
 IN_ADJUSTMENT reference=125000.00 deductible=0.00 estimate=31250.00 -> PARTIAL 31250.00
 IN_ADJUSTMENT reference=125000.00 deductible=0.00 estimate=62500.00 -> PARTIAL 62500.00
 IN_ADJUSTMENT reference=125000.00 deductible=0.00 estimate=92500.00 -> PARTIAL 92500.00
-IN_ADJUSTMENT reference=125000.00 deductible=0.00 estimate=93750.00 -> PARTIAL 93750.00
+IN_ADJUSTMENT reference=125000.00 deductible=0.00 estimate=93750.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=0.00 estimate=95000.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=0.00 estimate=112500.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=0.00 estimate=125000.00 -> TOTAL 125000.00
@@ -209,7 +209,7 @@ IN_ADJUSTMENT reference=125000.00 deductible=1500.00 estimate=12500.00 -> PARTIA
 IN_ADJUSTMENT reference=125000.00 deductible=1500.00 estimate=31250.00 -> PARTIAL 29750.00
 IN_ADJUSTMENT reference=125000.00 deductible=1500.00 estimate=62500.00 -> PARTIAL 61000.00
 IN_ADJUSTMENT reference=125000.00 deductible=1500.00 estimate=92500.00 -> PARTIAL 91000.00
-IN_ADJUSTMENT reference=125000.00 deductible=1500.00 estimate=93750.00 -> PARTIAL 92250.00
+IN_ADJUSTMENT reference=125000.00 deductible=1500.00 estimate=93750.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=1500.00 estimate=95000.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=1500.00 estimate=112500.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=1500.00 estimate=125000.00 -> TOTAL 125000.00
@@ -221,7 +221,7 @@ IN_ADJUSTMENT reference=125000.00 deductible=2500.00 estimate=12500.00 -> PARTIA
 IN_ADJUSTMENT reference=125000.00 deductible=2500.00 estimate=31250.00 -> PARTIAL 28750.00
 IN_ADJUSTMENT reference=125000.00 deductible=2500.00 estimate=62500.00 -> PARTIAL 60000.00
 IN_ADJUSTMENT reference=125000.00 deductible=2500.00 estimate=92500.00 -> PARTIAL 90000.00
-IN_ADJUSTMENT reference=125000.00 deductible=2500.00 estimate=93750.00 -> PARTIAL 91250.00
+IN_ADJUSTMENT reference=125000.00 deductible=2500.00 estimate=93750.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=2500.00 estimate=95000.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=2500.00 estimate=112500.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=2500.00 estimate=125000.00 -> TOTAL 125000.00
@@ -233,7 +233,7 @@ IN_ADJUSTMENT reference=125000.00 deductible=5000.00 estimate=12500.00 -> PARTIA
 IN_ADJUSTMENT reference=125000.00 deductible=5000.00 estimate=31250.00 -> PARTIAL 26250.00
 IN_ADJUSTMENT reference=125000.00 deductible=5000.00 estimate=62500.00 -> PARTIAL 57500.00
 IN_ADJUSTMENT reference=125000.00 deductible=5000.00 estimate=92500.00 -> PARTIAL 87500.00
-IN_ADJUSTMENT reference=125000.00 deductible=5000.00 estimate=93750.00 -> PARTIAL 88750.00
+IN_ADJUSTMENT reference=125000.00 deductible=5000.00 estimate=93750.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=5000.00 estimate=95000.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=5000.00 estimate=112500.00 -> TOTAL 125000.00
 IN_ADJUSTMENT reference=125000.00 deductible=5000.00 estimate=125000.00 -> TOTAL 125000.00
