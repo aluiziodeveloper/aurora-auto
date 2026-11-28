@@ -11,7 +11,13 @@ final class TestClaims {
     static Claim reported() {
         Claim claim = Claim.report(
                 new ClaimId(UUID.randomUUID()),
-                new ClaimNotice("AUR-2026-000123", "BRA2E19", LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 3)),
+                new ClaimNotice(
+                        new IdempotencyKey(UUID.randomUUID().toString()),
+                        "AUR-2026-000123",
+                        "BRA2E19",
+                        LocalDate.of(2026, 11, 2),
+                        VehicleCondition.DRIVABLE,
+                        LocalDate.of(2026, 11, 3)),
                 PolicyCover.COVERED,
                 NoticeDeadline.GENERAL_CONDITIONS);
         claim.pullEvents();

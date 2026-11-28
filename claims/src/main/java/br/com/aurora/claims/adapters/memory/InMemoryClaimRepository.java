@@ -3,6 +3,7 @@ package br.com.aurora.claims.adapters.memory;
 import br.com.aurora.claims.application.ClaimRepository;
 import br.com.aurora.claims.domain.Claim;
 import br.com.aurora.claims.domain.ClaimId;
+import br.com.aurora.claims.domain.IdempotencyKey;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,5 +27,12 @@ public final class InMemoryClaimRepository implements ClaimRepository {
     @Override
     public Optional<Claim> find(ClaimId id) {
         return Optional.ofNullable(claims.get(id));
+    }
+
+    @Override
+    public Optional<Claim> findByIdempotencyKey(IdempotencyKey key) {
+        return claims.values().stream()
+                .filter(claim -> claim.notice().key().equals(key))
+                .findFirst();
     }
 }

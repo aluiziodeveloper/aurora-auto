@@ -13,9 +13,10 @@ class ClaimReportTest {
 
     private static final ClaimId ID = new ClaimId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
     private static final LocalDate EVENT = LocalDate.of(2026, 11, 2);
+    private static final IdempotencyKey KEY = new IdempotencyKey("4f6c1a2e-8d3b-4c5a-9e7f-0a1b2c3d4e5f");
 
     private static ClaimNotice reportedOn(LocalDate reportedOn) {
-        return new ClaimNotice("AUR-2026-000123", "BRA2E19", EVENT, reportedOn);
+        return new ClaimNotice(KEY, "AUR-2026-000123", "BRA2E19", EVENT, VehicleCondition.DRIVABLE, reportedOn);
     }
 
     @Test

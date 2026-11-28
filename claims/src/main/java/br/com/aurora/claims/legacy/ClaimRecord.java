@@ -12,8 +12,10 @@ import br.com.aurora.claims.domain.ClaimStatus.Indemnified;
 import br.com.aurora.claims.domain.ClaimStatus.RepairAuthorized;
 import br.com.aurora.claims.domain.ClaimStatus.Reported;
 import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
+import br.com.aurora.claims.domain.IdempotencyKey;
 import br.com.aurora.claims.domain.NoticeDeadline;
 import br.com.aurora.claims.domain.PolicyCover;
+import br.com.aurora.claims.domain.VehicleCondition;
 import br.com.aurora.shared.domain.Money;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -45,7 +47,12 @@ public class ClaimRecord {
         this.claim = Claim.report(
                 new ClaimId(new UUID(0, id)),
                 new br.com.aurora.claims.domain.ClaimNotice(
-                        notice.policyNumber(), notice.plate(), notice.eventDate(), notice.noticeDate()),
+                        new IdempotencyKey("legacy-" + id),
+                        notice.policyNumber(),
+                        notice.plate(),
+                        notice.eventDate(),
+                        VehicleCondition.DRIVABLE,
+                        notice.noticeDate()),
                 PolicyCover.COVERED,
                 NoticeDeadline.GENERAL_CONDITIONS);
         claim.pullEvents();
