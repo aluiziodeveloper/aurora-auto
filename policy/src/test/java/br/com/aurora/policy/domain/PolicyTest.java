@@ -37,6 +37,12 @@ class PolicyTest {
     }
 
     @Test
+    void isInForceOnlyInsideThePeriod() {
+        assertThat(policyWith(GLASS).isInForceOn(LocalDate.parse("2027-01-10"))).isTrue();
+        assertThat(policyWith(GLASS).isInForceOn(LocalDate.parse("2027-01-11"))).isFalse();
+    }
+
+    @Test
     void answersNothingOnADateOutsideThePeriod() {
         assertThat(policyWith(GLASS).coverageFor(CoverageType.GLASS, LocalDate.parse("2027-01-11")))
                 .isEmpty();

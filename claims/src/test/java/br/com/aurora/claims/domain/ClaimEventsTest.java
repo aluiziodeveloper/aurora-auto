@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ClaimEventsTest {
 
     private static Claim inAdjustment() {
-        Claim claim = Claim.report();
+        Claim claim = TestClaims.reported();
         claim.inspect();
         claim.estimate(Money.of("47300.00"));
         return claim;

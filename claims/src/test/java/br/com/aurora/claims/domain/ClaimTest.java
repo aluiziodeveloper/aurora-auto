@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class ClaimTest {
 
     private static Claim inAdjustment() {
-        Claim claim = Claim.report();
+        Claim claim = TestClaims.reported();
         claim.inspect();
         claim.estimate(Money.of("47300.00"));
         return claim;
@@ -22,7 +22,7 @@ class ClaimTest {
 
     @Test
     void aReportedClaimStartsAsReported() {
-        assertThat(Claim.report().status()).isEqualTo(new Reported());
+        assertThat(TestClaims.reported().status()).isEqualTo(new Reported());
     }
 
     @Test
@@ -77,7 +77,7 @@ class ClaimTest {
 
     @Test
     void aClaimIsNotEstimatedBeforeTheInspection() {
-        Claim claim = Claim.report();
+        Claim claim = TestClaims.reported();
 
         assertThatThrownBy(() -> claim.estimate(Money.of("8000.00")))
                 .isInstanceOf(IllegalStateException.class)
@@ -91,7 +91,7 @@ class ClaimTest {
         claim.deny();
 
         assertThat(claim.status()).isEqualTo(new Denied());
-        assertThatThrownBy(() -> Claim.report().deny())
+        assertThatThrownBy(() -> TestClaims.reported().deny())
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("a claim Reported cannot be denied");
     }

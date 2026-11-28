@@ -26,10 +26,13 @@ lessons use the Portuguese word in parentheses.
 | **endorsement** (endosso) | `Policy.endorse`: a change to the coverages during the coverage period; the policy stays the same | 03-11 |
 | **claim** (sinistro) | `Claim`: an event with an insured car, from the notice to the end. The root of an aggregate that only moves along the arrows of RN07; a step out of order is refused and changes nothing | 04-09 |
 | **claim status** (status do sinistro) | `ClaimStatus`: reported, in inspection, in adjustment, then repair authorized, in repair and completed, or total loss and indemnified, or denied (RN07). Sealed: there is no other | 04-09 |
+| **notice** (aviso do sinistro) | `ClaimNotice`: what the insured tells to report a claim: the policy number, the plate, the date of the event and the date of the notice. It becomes a claim only if the policy covers the event: in force on the event date, for that vehicle (RN01) | 05-03 |
+| **notice deadline** (prazo do aviso) | `NoticeDeadline`: 30 calendar days after the event, counted in Brasília time. A late notice is not refused: the claim goes to review with the reason (RN06) | 05-03 |
+| **review reason** (motivo de análise) | `ReviewReason`: why a claim goes to a person's review; it marks the claim and never refuses it | 05-03 |
 
 ## Domain design
 
-The modeling terms of module 03: how the domain above is built.
+The modeling terms of modules 03 to 05: how the domain above is built, and what goes around it.
 
 | Term | Meaning | Lesson |
 |---|---|---|
@@ -48,6 +51,10 @@ The modeling terms of module 03: how the domain above is built.
 | **state machine** (máquina de estados) | The statuses of an aggregate and the arrows between them; `ClaimStatus` is sealed, so a `switch` over it covers every status or does not compile (RN07) | 04-09 |
 | **domain event** (evento de domínio) | A record of something that happened in the domain, in the past tense (`TotalLossDeclared`, `IndemnityPaid`); the aggregate records it and whoever publishes pulls it | 04-11 |
 | **mutation testing** (teste de mutação) | PIT changes the compiled code in small ways (a mutant) and reruns the tests; a mutant no test kills is a gap in the net | 04-11 |
+| **use case** (caso de uso) | One intention of whoever uses the system, from start to end (`ReportClaim`); it puts the steps in order and leaves the rules to the domain | 05-03 |
+| **port** (porta) | An interface the application declares, in its own words, for what is not its own: a database, another context, a partner (`ClaimRepository`, `PolicyGateway`) | 05-03 |
+| **adapter** (adaptador) | The implementation of a port with a technology, in `adapters.<technology>`; it knows the port, the port does not know it | 05-03 |
+| **anticorruption layer** (camada anticorrupção) | An adapter that translates another context's answer to the words of the one that asks (`PolicyContextGateway`) | 05-03 |
 
 ## Build and Java
 
