@@ -1,7 +1,9 @@
 package br.com.aurora.claims.legacy;
 
+import br.com.aurora.claims.domain.ClaimEvent;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.function.Consumer;
 
 /**
  * The claims service of the legacy system. The night batch still sends every step of a claim through
@@ -10,9 +12,16 @@ import java.time.LocalDate;
 public class ClaimService {
 
     private final ClaimDao dao;
+    private final Consumer<ClaimEvent> publisher;
 
+    /** The batch builds the service like this: the events of a claim go nowhere. */
     public ClaimService(ClaimDao dao) {
+        this(dao, event -> {});
+    }
+
+    public ClaimService(ClaimDao dao, Consumer<ClaimEvent> publisher) {
         this.dao = dao;
+        this.publisher = publisher;
     }
 
     public long report(
@@ -49,6 +58,7 @@ public class ClaimService {
             case DENY -> claim.deny();
         }
         dao.save(claim);
+        claim.pullEvents().forEach(publisher);
     }
 
     public BigDecimal calculateIndemnity(ClaimRecord claim) {

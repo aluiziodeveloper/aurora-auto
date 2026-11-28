@@ -47,6 +47,14 @@ with the `integration` profile. CI runs them in the `Integration` job.
 docker compose exec dev ./mvnw -q -ntp -Pintegration verify   # unit and integration tests
 ```
 
+Mutation testing with [PIT](https://pitest.org/) runs on the claims context with the
+`mutation` profile. It changes the compiled code in small ways and reruns the tests: a change
+that no test notices is a gap in the net. The report goes to `claims/target/pit-reports/`.
+
+```bash
+docker compose exec dev ./mvnw -q -ntp verify -pl claims -am -Pmutation   # mutation testing
+```
+
 The `dev` container reaches the host's Docker through `/var/run/docker.sock`, with the
 socket's group added to its user. That group is `999` by default; if yours is another
 (`stat -c %g /var/run/docker.sock`), recreate `dev` with it:

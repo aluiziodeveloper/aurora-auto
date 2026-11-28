@@ -43,6 +43,11 @@ The modeling terms of module 03: how the domain above is built.
 | **pseudonym** (pseudônimo) | A stand-in that identifies a value without showing it; the plate's is a keyed HMAC | 03-06 |
 | **property-based test** (teste de propriedade) | A test of a rule that must hold for any generated input; jqwik runs 1,000 tries per property | 03-09 |
 | **shrinking** (encolhimento) | jqwik reducing a failing input, step by step, to the smallest one that still fails | 03-09 |
+| **characterization test** (teste de caracterização) | A test that pins what legacy code does today, right or wrong; a wrong behavior it pins says so in its name (`inc04_...`) | 04-03 |
+| **golden master** | Many inputs, one output file read and approved by a person; the test compares every run with it, line by line (`indemnity.approved.txt`) | 04-04 |
+| **state machine** (máquina de estados) | The statuses of an aggregate and the arrows between them; `ClaimStatus` is sealed, so a `switch` over it covers every status or does not compile (RN07) | 04-09 |
+| **domain event** (evento de domínio) | A record of something that happened in the domain, in the past tense (`TotalLossDeclared`, `IndemnityPaid`); the aggregate records it and whoever publishes pulls it | 04-11 |
+| **mutation testing** (teste de mutação) | PIT changes the compiled code in small ways (a mutant) and reruns the tests; a mutant no test kills is a gap in the net | 04-11 |
 
 ## Build and Java
 
