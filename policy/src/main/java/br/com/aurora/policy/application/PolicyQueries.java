@@ -1,8 +1,10 @@
 package br.com.aurora.policy.application;
 
 import br.com.aurora.policy.domain.LicensePlate;
+import br.com.aurora.policy.domain.LossAssessment;
 import br.com.aurora.policy.domain.Policy;
 import br.com.aurora.policy.domain.PolicyNumber;
+import br.com.aurora.shared.domain.Money;
 import java.time.LocalDate;
 import java.util.Optional;
 
@@ -10,9 +12,11 @@ import java.util.Optional;
 public final class PolicyQueries {
 
     private final PolicyRepository policies;
+    private final VehicleValueTable table;
 
-    public PolicyQueries(PolicyRepository policies) {
+    public PolicyQueries(PolicyRepository policies, VehicleValueTable table) {
         this.policies = policies;
+        this.table = table;
     }
 
     /** RN01. A malformed number or plate is refused with the message of its value object. */
@@ -31,5 +35,19 @@ public final class PolicyQueries {
             return CoverAnswer.OTHER_VEHICLE;
         }
         return CoverAnswer.COVERED;
+    }
+
+    /** RN05, RN08 and RN09, decided by the policy. The policy must exist: a claim was only reported if it did. */
+    public IndemnityAnswer indemnityFor(String policyNumber, LocalDate eventDate, Money repairEstimate) {
+        Policy policy = policies.find(PolicyNumber.parse(policyNumber))
+                .orElseThrow(() -> new IllegalArgumentException("Unknown policy: " + policyNumber));
+        Money tableValue = table.valueOf(policy.vehicle(), eventDate);
+        return switch (policy.assess(tableValue, eventDate, repairEstimate)) {
+            case LossAssessment.TotalLoss total -> new IndemnityAnswer(IndemnityAnswer.Loss.TOTAL, total.indemnity());
+            case LossAssessment.PartialLoss partial ->
+                new IndemnityAnswer(IndemnityAnswer.Loss.PARTIAL, partial.indemnity());
+            case LossAssessment.NotCovered notCovered ->
+                new IndemnityAnswer(IndemnityAnswer.Loss.NOT_COVERED, Money.ZERO);
+        };
     }
 }

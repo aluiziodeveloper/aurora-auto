@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
+import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
 import br.com.aurora.policy.domain.AdjustmentFactor;
 import br.com.aurora.policy.domain.Coverage;
 import br.com.aurora.policy.domain.CoveragePeriod;
@@ -22,7 +23,8 @@ import org.junit.jupiter.api.Test;
 class PolicyQueriesTest {
 
     private final InMemoryPolicyRepository policies = new InMemoryPolicyRepository();
-    private final PolicyQueries queries = new PolicyQueries(policies);
+    private final InMemoryVehicleValueTable table = new InMemoryVehicleValueTable();
+    private final PolicyQueries queries = new PolicyQueries(policies, table);
 
     @BeforeEach
     void aPolicyForTheYear() {
@@ -32,6 +34,7 @@ class PolicyQueriesTest {
                 new CoveragePeriod(LocalDate.parse("2026-01-10"), LocalDate.parse("2027-01-10")),
                 AdjustmentFactor.of("1.00"),
                 Coverages.of(List.of(new Coverage(CoverageType.COLLISION, new Deductible(Money.of("2500.00")))))));
+        table.put(LicensePlate.parse("BRA2E19"), Money.of("58400.00"));
     }
 
     @Test
@@ -56,6 +59,18 @@ class PolicyQueriesTest {
     void answersUnknownForAPolicyThatDoesNotExist() {
         assertThat(queries.coverFor("AUR-2026-999999", "BRA2E19", LocalDate.parse("2026-11-02")))
                 .isEqualTo(CoverAnswer.UNKNOWN_POLICY);
+    }
+
+    @Test
+    void answersTheIndemnityOfATotalLossWithTheTableValue() {
+        assertThat(queries.indemnityFor("AUR-2026-000123", LocalDate.parse("2026-11-02"), Money.of("47300.00")))
+                .isEqualTo(new IndemnityAnswer(IndemnityAnswer.Loss.TOTAL, Money.of("58400.00")));
+    }
+
+    @Test
+    void answersTheIndemnityOfAPartialLossWithoutTheDeductible() {
+        assertThat(queries.indemnityFor("AUR-2026-000123", LocalDate.parse("2026-11-02"), Money.of("8000.00")))
+                .isEqualTo(new IndemnityAnswer(IndemnityAnswer.Loss.PARTIAL, Money.of("5500.00")));
     }
 
     @Test

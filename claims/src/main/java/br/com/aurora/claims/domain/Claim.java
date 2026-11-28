@@ -85,6 +85,18 @@ public final class Claim {
         status = new InAdjustment(repairEstimate);
     }
 
+    /**
+     * The adjustment: the policy's assessment of the estimate decides the arrow out of adjustment (RN07). A loss the
+     * policy does not cover is denied.
+     */
+    public void adjust(PolicyAssessment assessment) {
+        switch (assessment) {
+            case PolicyAssessment.TotalLossIndemnity total -> declareTotalLoss(total.indemnity());
+            case PolicyAssessment.RepairIndemnity repair -> authorizeRepair(repair.indemnity());
+            case PolicyAssessment.NotCovered notCovered -> deny();
+        }
+    }
+
     public void authorizeRepair(Money indemnity) {
         if (!(status instanceof InAdjustment)) {
             throw refused("have a repair authorized");

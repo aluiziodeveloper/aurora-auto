@@ -3,7 +3,7 @@
 - **Date:** 2026-11-28
 - **Module:** 04, Taming the legacy claims service
 - **Reproduction:** lesson 04-01, `jshell` in `dev` with the legacy service of tag `aula-04-03`;
-  after the fix, `docs/incidents/inc-04/retry.jsh`
+  after the fix, `docs/incidents/inc-04/retry.jsh` (through the use cases since lesson 05-05)
 
 ## Summary
 
@@ -42,32 +42,33 @@ costs a whole car, and the money is already in the insured's account, who did no
 - `Claim` (`claims.domain`, lesson 04-09): the aggregate follows the arrows of RN07. Its status
   is `ClaimStatus`, a sealed interface with one record per status, and each step checks where
   the claim is. A step out of order throws `IllegalStateException` and changes nothing.
-- The legacy `ClaimRecord` keeps its status in a `Claim`, so the batch goes through the rule
-  without changing how it calls the service.
+- The legacy `ClaimRecord` kept its status in a `Claim`, so the batch went through the rule
+  without changing how it called the service. Since lesson 05-05 the legacy service is gone:
+  the steps of the batch are the use cases `AdjustClaim` and `PayIndemnity`, over the same
+  aggregate.
 - The decision and the payment are domain events (`TotalLossDeclared`, `IndemnityPaid`,
   lesson 04-11): a refused step publishes nothing.
 
-The reproduction, after the fix:
+The reproduction, after the fix, through the use cases (lesson 05-05):
 
 ```
-1st run:  status = INDEMNIFIED, paid = 58400.00
-retry:    DECIDE refused: a claim Indemnified cannot be declared a total loss
+1st run:  paid 58400.00, status = Indemnified[indemnity=Money[amount=58400.00]]
 retry:    PAY refused: a claim Indemnified cannot be paid
-retry:    status = INDEMNIFIED, paid = 58400.00
-events:   [TotalLossDeclared[indemnity=Money[amount=58400.00]], IndemnityPaid[amount=Money[amount=58400.00]]]
+retry:    status = Indemnified[indemnity=Money[amount=58400.00]]
+events:   [ClaimReported, TotalLossDeclared, IndemnityPaid]
 ```
 
 ## Regression check
 
 - `ClaimTest.inc04_anIndemnifiedClaimCannotBePaidAgain` and
   `inc04_anIndemnifiedClaimCannotBeDecidedAgain`: the aggregate.
-- `ClaimServiceCharacterizationTest.inc04_aSecondDecisionAndPaymentAreRefused`: the service, as
-  the batch calls it. Until lesson 04-09 this test pinned the double payment (`116800.00`); it
-  changed on purpose, in the pull request that fixed it.
-- `ClaimEventsTest.inc04_aRefusedPaymentRecordsNothing` and
-  `ClaimServiceEventsTest.inc04_theRetryOfTheBatchPublishesNothing`.
-- Module 05: the batch becomes a use case with an idempotency key, so a restart does not even
-  try the second step.
+- `AdjustmentFlowTest.inc04_aSecondPaymentIsRefusedAndPublishesNothing`: the use case, as the
+  batch calls it since lesson 05-05.
+- `ClaimEventsTest.inc04_aRefusedPaymentRecordsNothing`: the events.
+- Until lesson 05-05, `ClaimServiceCharacterizationTest.inc04_aSecondDecisionAndPaymentAreRefused`
+  held the rule on the legacy service. Until lesson 04-09 it pinned the double payment
+  (`116800.00`), and changed on purpose in the pull request that fixed it. It left with the
+  legacy service, as ADR 0003 decided; the use case test took its place.
 
 ## Lessons
 

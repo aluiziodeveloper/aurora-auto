@@ -1,0 +1,45 @@
+package br.com.aurora.inspection.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+
+import br.com.aurora.inspection.adapters.memory.InMemoryInspectionRepository;
+import br.com.aurora.inspection.domain.InspectionId;
+import br.com.aurora.shared.domain.Money;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class InspectionUseCasesTest {
+
+    private static final UUID CLAIM = UUID.fromString("00000000-0000-0000-0000-000000000001");
+
+    private final InMemoryInspectionRepository inspections = new InMemoryInspectionRepository();
+    private final ScheduleInspection schedule = new ScheduleInspection(inspections);
+    private final CompleteInspection complete = new CompleteInspection(inspections);
+
+    @Test
+    void aClaimHasOneInspection_schedulingAgainReturnsTheSameOne() {
+        InspectionId first = schedule.schedule(CLAIM, "BRA2E19");
+
+        assertThat(schedule.schedule(CLAIM, "BRA2E19")).isEqualTo(first);
+    }
+
+    @Test
+    void theCompletedInspectionReportsTheDamageEstimateToItsClaim() {
+        InspectionId id = schedule.schedule(CLAIM, "BRA2E19");
+
+        assertThat(complete.complete(id, Money.of("47300.00")))
+                .isEqualTo(new InspectionReport(CLAIM, Money.of("47300.00")));
+        assertThat(inspections.find(id).orElseThrow().damageEstimate()).contains(Money.of("47300.00"));
+    }
+
+    @Test
+    void anInspectionIsCompletedOnlyOnce() {
+        InspectionId id = schedule.schedule(CLAIM, "BRA2E19");
+        complete.complete(id, Money.of("47300.00"));
+
+        assertThatIllegalStateException()
+                .isThrownBy(() -> complete.complete(id, Money.of("8000.00")))
+                .withMessage("An inspection is completed only once");
+    }
+}
