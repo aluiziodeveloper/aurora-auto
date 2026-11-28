@@ -63,7 +63,7 @@ class IndemnityGoldenMasterTest {
         List<String> lines = new ArrayList<>();
         for (String[] c : cases()) {
             ClaimRecord claim = new ClaimRecord();
-            claim.setStatus(c[0]);
+            claim.setStatus(ClaimStatus.valueOf(c[0]));
             claim.setReferenceValue(new BigDecimal(c[1]));
             claim.setDeductible(c[2] == null ? null : new BigDecimal(c[2]));
             claim.setRepairEstimate(new BigDecimal(c[3]));

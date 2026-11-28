@@ -31,7 +31,7 @@ public class ClaimService {
         c.setNoticeDate(noticeDate);
         c.setReferenceValue(referenceValue);
         c.setDeductible(deductible);
-        c.setStatus("REPORTED");
+        c.setStatus(ClaimStatus.REPORTED);
         dao.save(c);
         return c.getId();
     }
@@ -45,15 +45,14 @@ public class ClaimService {
         if (c == null) {
             throw new IllegalArgumentException("claim not found: " + id);
         }
-        switch (action) {
-            case "INSPECT" -> c.setStatus("IN_INSPECTION");
-            case "ESTIMATE" -> estimate(c, amount);
-            case "DECIDE" -> decide(c);
-            case "START_REPAIR" -> c.setStatus("IN_REPAIR");
-            case "FINISH_REPAIR" -> c.setStatus("COMPLETED");
-            case "PAY" -> pay(c);
-            case "DENY" -> c.setStatus("DENIED");
-            default -> throw new IllegalArgumentException("unknown action: " + action);
+        switch (Action.of(action)) {
+            case INSPECT -> c.setStatus(ClaimStatus.IN_INSPECTION);
+            case ESTIMATE -> estimate(c, amount);
+            case DECIDE -> decide(c);
+            case START_REPAIR -> c.setStatus(ClaimStatus.IN_REPAIR);
+            case FINISH_REPAIR -> c.setStatus(ClaimStatus.COMPLETED);
+            case PAY -> pay(c);
+            case DENY -> c.setStatus(ClaimStatus.DENIED);
         }
         dao.save(c);
     }
@@ -63,21 +62,21 @@ public class ClaimService {
             throw new IllegalArgumentException("estimate without amount");
         }
         c.setRepairEstimate(amount);
-        c.setStatus("IN_ADJUSTMENT");
+        c.setStatus(ClaimStatus.IN_ADJUSTMENT);
     }
 
     private void decide(ClaimRecord c) {
         c.setIndemnity(calculateIndemnity(c));
-        if (c.getLossType().equals("TOTAL")) {
-            c.setStatus("TOTAL_LOSS");
+        if (c.getLossType().equals(LossType.TOTAL)) {
+            c.setStatus(ClaimStatus.TOTAL_LOSS);
             return;
         }
-        c.setStatus("REPAIR_AUTHORIZED");
+        c.setStatus(ClaimStatus.REPAIR_AUTHORIZED);
     }
 
     private static void pay(ClaimRecord c) {
         c.getPayments().add(c.getIndemnity());
-        c.setStatus("INDEMNIFIED");
+        c.setStatus(ClaimStatus.INDEMNIFIED);
     }
 
     public BigDecimal calculateIndemnity(ClaimRecord c) {
@@ -85,16 +84,16 @@ public class ClaimService {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         }
         if (isTotalLoss(c)) {
-            c.setLossType("TOTAL");
+            c.setLossType(LossType.TOTAL);
             return c.getReferenceValue().setScale(2, RoundingMode.HALF_UP);
         }
-        c.setLossType("PARTIAL");
+        c.setLossType(LossType.PARTIAL);
         return partialIndemnity(c).setScale(2, RoundingMode.HALF_UP);
     }
 
     private static boolean isIndemnifiable(ClaimRecord c) {
         return c.getStatus() != null
-                && !c.getStatus().equals("DENIED")
+                && c.getStatus() != ClaimStatus.DENIED
                 && c.getRepairEstimate() != null
                 && c.getReferenceValue() != null;
     }
@@ -113,10 +112,6 @@ public class ClaimService {
     }
 
     public BigDecimal totalPaid(long id) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (BigDecimal p : dao.find(id).getPayments()) {
-            total = total.add(p);
-        }
-        return total;
+        return dao.find(id).getPayments().total();
     }
 }

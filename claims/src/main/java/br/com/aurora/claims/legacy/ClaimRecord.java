@@ -2,12 +2,10 @@ package br.com.aurora.claims.legacy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
- * A claim as the claims service keeps it. Imported from the legacy claims service as it was: one mutable bean, every
- * field with a getter and a setter.
+ * A claim as the claims service keeps it: still one mutable bean from the legacy claims service, but the status, the
+ * loss type and the payments now have types of their own.
  */
 public class ClaimRecord {
 
@@ -16,13 +14,13 @@ public class ClaimRecord {
     private String plate;
     private LocalDate eventDate;
     private LocalDate noticeDate;
-    private String status;
-    private String lossType;
+    private ClaimStatus status;
+    private LossType lossType;
     private BigDecimal repairEstimate;
     private BigDecimal referenceValue;
     private BigDecimal deductible;
     private BigDecimal indemnity;
-    private List<BigDecimal> payments = new ArrayList<>();
+    private final Payments payments = new Payments();
 
     public long getId() {
         return id;
@@ -64,19 +62,19 @@ public class ClaimRecord {
         this.noticeDate = noticeDate;
     }
 
-    public String getStatus() {
+    public ClaimStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(ClaimStatus status) {
         this.status = status;
     }
 
-    public String getLossType() {
+    public LossType getLossType() {
         return lossType;
     }
 
-    public void setLossType(String lossType) {
+    public void setLossType(LossType lossType) {
         this.lossType = lossType;
     }
 
@@ -112,11 +110,7 @@ public class ClaimRecord {
         this.indemnity = indemnity;
     }
 
-    public List<BigDecimal> getPayments() {
+    public Payments getPayments() {
         return payments;
-    }
-
-    public void setPayments(List<BigDecimal> payments) {
-        this.payments = payments;
     }
 }

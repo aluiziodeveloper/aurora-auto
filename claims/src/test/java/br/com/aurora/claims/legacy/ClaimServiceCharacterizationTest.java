@@ -33,7 +33,7 @@ class ClaimServiceCharacterizationTest {
 
         service.process(id, "DECIDE", null);
 
-        assertThat(service.find(id).getStatus()).isEqualTo("REPAIR_AUTHORIZED");
+        assertThat(service.find(id).getStatus()).isEqualTo(ClaimStatus.REPAIR_AUTHORIZED);
         assertThat(service.find(id).getIndemnity()).isEqualTo(new BigDecimal("5500.00"));
     }
 
@@ -43,7 +43,7 @@ class ClaimServiceCharacterizationTest {
 
         service.process(id, "DECIDE", null);
 
-        assertThat(service.find(id).getStatus()).isEqualTo("TOTAL_LOSS");
+        assertThat(service.find(id).getStatus()).isEqualTo(ClaimStatus.TOTAL_LOSS);
         assertThat(service.find(id).getIndemnity()).isEqualTo(new BigDecimal("58400.00"));
     }
 
