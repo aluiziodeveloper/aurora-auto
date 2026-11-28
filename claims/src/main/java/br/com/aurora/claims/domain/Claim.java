@@ -1,6 +1,7 @@
 package br.com.aurora.claims.domain;
 
 import br.com.aurora.claims.domain.ClaimEvent.ClaimDenied;
+import br.com.aurora.claims.domain.ClaimEvent.ClaimReported;
 import br.com.aurora.claims.domain.ClaimEvent.IndemnityPaid;
 import br.com.aurora.claims.domain.ClaimEvent.RepairApproved;
 import br.com.aurora.claims.domain.ClaimEvent.TotalLossDeclared;
@@ -15,7 +16,10 @@ import br.com.aurora.claims.domain.ClaimStatus.Reported;
 import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
 import br.com.aurora.shared.domain.Money;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A claim and the arrows it may follow (RN07): reported, in inspection, in adjustment, and then repair, total loss or
@@ -24,15 +28,43 @@ import java.util.List;
  */
 public final class Claim {
 
-    private ClaimStatus status;
+    private final ClaimId id;
+    private final ClaimNotice notice;
+    private final Set<ReviewReason> reviewReasons = EnumSet.noneOf(ReviewReason.class);
+    private ClaimStatus status = new Reported();
     private final List<ClaimEvent> events = new ArrayList<>();
 
-    private Claim(ClaimStatus status) {
-        this.status = status;
+    private Claim(ClaimId id, ClaimNotice notice) {
+        this.id = id;
+        this.notice = notice;
     }
 
-    public static Claim report() {
-        return new Claim(new Reported());
+    /**
+     * RN01: only a notice that the policy covers becomes a claim. RN06: a late notice is not refused; the claim goes to
+     * review with the reason.
+     */
+    public static Claim report(ClaimId id, ClaimNotice notice, PolicyCover cover, NoticeDeadline deadline) {
+        if (cover != PolicyCover.COVERED) {
+            throw new NoticeRefused(cover);
+        }
+        Claim claim = new Claim(id, notice);
+        if (deadline.isLate(notice.eventDate(), notice.reportedOn())) {
+            claim.reviewReasons.add(ReviewReason.LATE_NOTICE);
+        }
+        claim.events.add(new ClaimReported(notice));
+        return claim;
+    }
+
+    public ClaimId id() {
+        return id;
+    }
+
+    public ClaimNotice notice() {
+        return notice;
+    }
+
+    public Set<ReviewReason> reviewReasons() {
+        return Set.copyOf(reviewReasons);
     }
 
     public ClaimStatus status() {
@@ -106,6 +138,16 @@ public final class Claim {
         List<ClaimEvent> pulled = List.copyOf(events);
         events.clear();
         return pulled;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object other) {
+        return other instanceof Claim claim && id.equals(claim.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return id.hashCode();
     }
 
     private IllegalStateException refused(String step) {

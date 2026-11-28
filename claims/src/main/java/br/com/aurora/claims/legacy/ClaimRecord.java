@@ -2,6 +2,7 @@ package br.com.aurora.claims.legacy;
 
 import br.com.aurora.claims.domain.Claim;
 import br.com.aurora.claims.domain.ClaimEvent;
+import br.com.aurora.claims.domain.ClaimId;
 import br.com.aurora.claims.domain.ClaimStatus.Completed;
 import br.com.aurora.claims.domain.ClaimStatus.Denied;
 import br.com.aurora.claims.domain.ClaimStatus.InAdjustment;
@@ -11,10 +12,13 @@ import br.com.aurora.claims.domain.ClaimStatus.Indemnified;
 import br.com.aurora.claims.domain.ClaimStatus.RepairAuthorized;
 import br.com.aurora.claims.domain.ClaimStatus.Reported;
 import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
+import br.com.aurora.claims.domain.NoticeDeadline;
+import br.com.aurora.claims.domain.PolicyCover;
 import br.com.aurora.shared.domain.Money;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * A claim of the legacy claims service. The service tells it what happened; where the claim stands is up to the
@@ -27,7 +31,7 @@ public class ClaimRecord {
     private final ClaimNotice notice;
     private final IndemnityTerms terms;
     private final Payments payments = new Payments();
-    private final Claim claim = Claim.report();
+    private final Claim claim;
     private BigDecimal repairEstimate;
     private LossType lossType;
     private BigDecimal indemnity;
@@ -36,6 +40,15 @@ public class ClaimRecord {
         this.id = id;
         this.notice = notice;
         this.terms = terms;
+        // The legacy never checked the cover; the use case of lesson 05-03 does. It publishes only the steps of
+        // process.
+        this.claim = Claim.report(
+                new ClaimId(new UUID(0, id)),
+                new br.com.aurora.claims.domain.ClaimNotice(
+                        notice.policyNumber(), notice.plate(), notice.eventDate(), notice.noticeDate()),
+                PolicyCover.COVERED,
+                NoticeDeadline.GENERAL_CONDITIONS);
+        claim.pullEvents();
     }
 
     void inspect() {

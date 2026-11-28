@@ -44,6 +44,11 @@ public final class Policy {
         return coverages.find(type);
     }
 
+    /** RN01: the policy covers an event on a date inside its period, whatever the date of the notice. */
+    public boolean isInForceOn(LocalDate eventDate) {
+        return period.covers(eventDate);
+    }
+
     public boolean insures(LicensePlate plate) {
         return vehicle.equals(plate);
     }

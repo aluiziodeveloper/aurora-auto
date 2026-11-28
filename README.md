@@ -32,7 +32,9 @@ CI runs the same checks on every pull request, in the same image as the `dev` co
 Code in a `@NullMarked` package must declare `@Nullable` wherever null is allowed.
 The `architecture-tests` module checks, with [ArchUnit](https://www.archunit.org/), that every
 `domain` package is plain Java (no Spring, no JPA, no Spring AI) and that a context's domain
-uses no other context's domain, except the shared kernel.
+uses no other context's domain, except the shared kernel. The `application` packages (use cases
+and ports) are plain Java too, know no adapter, and never call another context's application:
+a context asks another through a port of its own.
 
 ```bash
 docker compose exec dev ./mvnw -q -ntp spotless:apply   # formats the code
@@ -116,8 +118,8 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 |---|---|
 | `shared` | Shared kernel: value objects every context speaks |
 | `customers` | Customers context: the insured people and their personal data |
-| `policy` | Policy context: policies, vehicles, coverages and deductibles |
-| `claims` | Claims context: the `Claim` aggregate and its state machine (`claims/.../domain`), and the legacy claims service, being tamed in module 04 (`claims/.../legacy`) |
+| `policy` | Policy context: policies, vehicles, coverages and deductibles (`domain`), the cover question other contexts ask (`application`) and the policies in memory (`adapters`) |
+| `claims` | Claims context: the `Claim` aggregate and its state machine (`domain`), the use cases and their ports (`application`), the adapters (`adapters`), and the legacy claims service, until the use cases replace it (`legacy`) |
 | `architecture-tests` | ArchUnit rules on the compiled classes of every context |
 | `assistance` | The assistance application, where the agents will live |
 | `labs/model-choice` | Lab: which local model calls the Aurora tools right, on CPU ([results](labs/model-choice/README.md)) |
