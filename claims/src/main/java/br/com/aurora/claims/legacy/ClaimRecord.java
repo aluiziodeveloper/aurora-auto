@@ -1,11 +1,23 @@
 package br.com.aurora.claims.legacy;
 
+import br.com.aurora.claims.domain.Claim;
+import br.com.aurora.claims.domain.ClaimStatus.Completed;
+import br.com.aurora.claims.domain.ClaimStatus.Denied;
+import br.com.aurora.claims.domain.ClaimStatus.InAdjustment;
+import br.com.aurora.claims.domain.ClaimStatus.InInspection;
+import br.com.aurora.claims.domain.ClaimStatus.InRepair;
+import br.com.aurora.claims.domain.ClaimStatus.Indemnified;
+import br.com.aurora.claims.domain.ClaimStatus.RepairAuthorized;
+import br.com.aurora.claims.domain.ClaimStatus.Reported;
+import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
+import br.com.aurora.shared.domain.Money;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * A claim of the legacy claims service. The service tells it what happened, and the claim changes itself: the only
- * getters left are the ones read from outside.
+ * A claim of the legacy claims service. The service tells it what happened; where the claim stands is up to the
+ * {@link Claim} aggregate, which refuses a step out of order (RN07). The only getters left are the ones read from
+ * outside.
  */
 public class ClaimRecord {
 
@@ -13,7 +25,7 @@ public class ClaimRecord {
     private final ClaimNotice notice;
     private final IndemnityTerms terms;
     private final Payments payments = new Payments();
-    private ClaimStatus status = ClaimStatus.REPORTED;
+    private final Claim claim = Claim.report();
     private BigDecimal repairEstimate;
     private LossType lossType;
     private BigDecimal indemnity;
@@ -25,41 +37,45 @@ public class ClaimRecord {
     }
 
     void inspect() {
-        status = ClaimStatus.IN_INSPECTION;
+        claim.inspect();
     }
 
     void estimate(BigDecimal amount) {
         if (amount == null) {
             throw new IllegalArgumentException("estimate without amount");
         }
+        claim.estimate(new Money(amount));
         repairEstimate = amount;
-        status = ClaimStatus.IN_ADJUSTMENT;
     }
 
     void decide() {
-        indemnity = assessIndemnity();
+        BigDecimal assessed = assessIndemnity();
+        decide(new Money(assessed));
+        indemnity = assessed;
+    }
+
+    private void decide(Money amount) {
         if (lossType.equals(LossType.TOTAL)) {
-            status = ClaimStatus.TOTAL_LOSS;
+            claim.declareTotalLoss(amount);
             return;
         }
-        status = ClaimStatus.REPAIR_AUTHORIZED;
+        claim.authorizeRepair(amount);
     }
 
     void startRepair() {
-        status = ClaimStatus.IN_REPAIR;
+        claim.startRepair();
     }
 
     void finishRepair() {
-        status = ClaimStatus.COMPLETED;
+        claim.finishRepair();
     }
 
     void pay() {
-        payments.add(indemnity);
-        status = ClaimStatus.INDEMNIFIED;
+        payments.add(claim.pay().amount());
     }
 
     void deny() {
-        status = ClaimStatus.DENIED;
+        claim.deny();
     }
 
     BigDecimal assessIndemnity() {
@@ -75,7 +91,7 @@ public class ClaimRecord {
     }
 
     private boolean isIndemnifiable() {
-        return status != ClaimStatus.DENIED && repairEstimate != null && terms.referenceValue() != null;
+        return getStatus() != ClaimStatus.DENIED && repairEstimate != null && terms.referenceValue() != null;
     }
 
     BigDecimal totalPaid() {
@@ -91,8 +107,19 @@ public class ClaimRecord {
         return notice;
     }
 
+    /** The status the batch knows, read from the aggregate. Sealed: a new status does not compile until it is here. */
     public ClaimStatus getStatus() {
-        return status;
+        return switch (claim.status()) {
+            case Reported r -> ClaimStatus.REPORTED;
+            case InInspection i -> ClaimStatus.IN_INSPECTION;
+            case InAdjustment a -> ClaimStatus.IN_ADJUSTMENT;
+            case RepairAuthorized a -> ClaimStatus.REPAIR_AUTHORIZED;
+            case InRepair r -> ClaimStatus.IN_REPAIR;
+            case Completed c -> ClaimStatus.COMPLETED;
+            case TotalLoss t -> ClaimStatus.TOTAL_LOSS;
+            case Indemnified i -> ClaimStatus.INDEMNIFIED;
+            case Denied d -> ClaimStatus.DENIED;
+        };
     }
 
     public LossType getLossType() {

@@ -23,6 +23,8 @@ lessons use the Portuguese word in parentheses.
 | **policy** (apólice) | `Policy`: the root of the aggregate with the vehicle, the coverage period, the adjustment factor and the coverages; an entity, identified by its policy number | 03-11 |
 | **coverage** (cobertura) | `Coverage`: what the policy protects against (`CoverageType`: collision, theft, fire, glass, third party), each with its own deductible; `Coverages` is the first-class collection, one coverage per type | 03-11 |
 | **endorsement** (endosso) | `Policy.endorse`: a change to the coverages during the coverage period; the policy stays the same | 03-11 |
+| **claim** (sinistro) | `Claim`: an event with an insured car, from the notice to the end. The root of an aggregate that only moves along the arrows of RN07; a step out of order is refused and changes nothing | 04-09 |
+| **claim status** (status do sinistro) | `ClaimStatus`: reported, in inspection, in adjustment, then repair authorized, in repair and completed, or total loss and indemnified, or denied (RN07). Sealed: there is no other | 04-09 |
 
 ## Domain design
 
