@@ -44,7 +44,7 @@ public final class ReportClaim {
         if (notice.vehicle() == VehicleCondition.NEEDS_TOW) {
             roadside.dispatchTow(claim.id(), notice.plate());
         }
-        claim.pullEvents().forEach(event -> publisher.publish(new PublishedEvent(claim.id(), event, clock.instant())));
+        publisher.publishPulledFrom(claim, clock.instant());
         return claim.id();
     }
 

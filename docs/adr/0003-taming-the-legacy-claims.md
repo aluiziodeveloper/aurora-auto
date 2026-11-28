@@ -95,3 +95,10 @@ Taken in the module 04 lessons, in the `dev` container (JDK 25.0.4.1).
 - A new status needs a record in `ClaimStatus`, and the build points at every `switch` to
   update.
 - Changing the 75% share of the general conditions needs a new ADR, like the rounding mode.
+
+## Follow-up
+
+- **2026-11-28, lesson 05-05:** decision 8 carried out. The golden master was pointed at the use
+  cases first (`AdjustmentGoldenMasterTest`, the same 980 cases and the same approved file) and
+  passed; then the legacy package and its characterization tests were removed in the same pull
+  request. The approved file stays, read by the new test.

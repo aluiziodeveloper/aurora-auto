@@ -32,6 +32,11 @@
     </dependency>
     <dependency>
       <groupId>br.com.aurora</groupId>
+      <artifactId>inspection</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>br.com.aurora</groupId>
       <artifactId>claims</artifactId>
       <scope>test</scope>
     </dependency>

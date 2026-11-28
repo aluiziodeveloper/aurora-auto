@@ -31,6 +31,10 @@ lessons use the Portuguese word in parentheses.
 | **idempotency key** (chave de idempotência) | `IdempotencyKey`: created by the client before the first attempt of a notice and repeated in every attempt. The same key with the same notice returns the claim already reported, without a second tow; the same key with another notice is refused (RN10, INC-05) | 05-04 |
 | **vehicle condition** (condição do veículo) | `VehicleCondition`: what the insured says about the car when reporting; a car that needs a tow gets one, once per notice (RN10) | 05-04 |
 | **review reason** (motivo de análise) | `ReviewReason`: why a claim goes to a person's review; it marks the claim and never refuses it | 05-03 |
+| **inspection** (vistoria) | `Inspection`, in its own context: scheduled for a claim, completed once by the inspector with the damage estimate (`InspectionReport`) | 05-05 |
+| **loss assessment** (avaliação da perda) | `Policy.assess`: what the policy pays for an estimate. A total loss pays the reference value, without the deductible; a partial loss pays the estimate minus the deductible; no collision coverage on the event date pays nothing | 05-05 |
+| **adjustment** (regulação) | `AdjustClaim`: the inspection's estimate goes to the claim, the policy context assesses it, and the claim follows the arrow (`PolicyAssessment`, RN07) | 05-05 |
+| **Aurora table** (tabela Aurora) | `VehicleValueTable`: the value of each vehicle on a date, the base of the reference value (RN09) | 05-05 |
 
 ## Domain design
 
@@ -49,7 +53,7 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **property-based test** (teste de propriedade) | A test of a rule that must hold for any generated input; jqwik runs 1,000 tries per property | 03-09 |
 | **shrinking** (encolhimento) | jqwik reducing a failing input, step by step, to the smallest one that still fails | 03-09 |
 | **characterization test** (teste de caracterização) | A test that pins what legacy code does today, right or wrong; a wrong behavior it pins says so in its name (`inc04_...`) | 04-03 |
-| **golden master** | Many inputs, one output file read and approved by a person; the test compares every run with it, line by line (`indemnity.approved.txt`) | 04-04 |
+| **golden master** | Many inputs, one output file read and approved by a person; the test compares every run with it, line by line (`indemnity.approved.txt`; since 05-05, through the use cases) | 04-04 |
 | **state machine** (máquina de estados) | The statuses of an aggregate and the arrows between them; `ClaimStatus` is sealed, so a `switch` over it covers every status or does not compile (RN07) | 04-09 |
 | **domain event** (evento de domínio) | A record of something that happened in the domain, in the past tense (`TotalLossDeclared`, `IndemnityPaid`); the aggregate records it and whoever publishes pulls it | 04-11 |
 | **mutation testing** (teste de mutação) | PIT changes the compiled code in small ways (a mutant) and reruns the tests; a mutant no test kills is a gap in the net | 04-11 |

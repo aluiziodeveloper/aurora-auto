@@ -118,8 +118,9 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 |---|---|
 | `shared` | Shared kernel: value objects every context speaks |
 | `customers` | Customers context: the insured people and their personal data |
-| `policy` | Policy context: policies, vehicles, coverages and deductibles (`domain`), the cover question other contexts ask (`application`) and the policies in memory (`adapters`) |
-| `claims` | Claims context: the `Claim` aggregate and its state machine (`domain`), the use cases and their ports (`application`), the adapters (`adapters`), and the legacy claims service, until the use cases replace it (`legacy`) |
+| `policy` | Policy context: policies, vehicles, coverages, deductibles and the loss assessment (`domain`), the cover and indemnity questions other contexts ask (`application`), and the policies and the Aurora table in memory (`adapters`) |
+| `inspection` | Inspection context: the inspection of a claim and its damage estimate (`domain`), scheduling and completing it (`application`), the inspections in memory (`adapters`) |
+| `claims` | Claims context: the `Claim` aggregate and its state machine (`domain`), the use cases and their ports (`application`): report, start the inspection, adjust and pay (`application`), and the adapters (`adapters`) |
 | `architecture-tests` | ArchUnit rules on the compiled classes of every context |
 | `assistance` | The assistance application, where the agents will live |
 | `labs/model-choice` | Lab: which local model calls the Aurora tools right, on CPU ([results](labs/model-choice/README.md)) |

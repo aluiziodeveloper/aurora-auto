@@ -1,27 +1,32 @@
-// INC-04 after the fix: the same night batch as lesson 04-01, now through the Claim aggregate.
-import br.com.aurora.claims.legacy.*;
-import java.math.BigDecimal;
-import java.time.LocalDate;
+// INC-04 after module 05: the night batch retried, now through the use cases.
+// The policy context is a fake: the car of 58,400.00 is a total loss for an estimate of 47,300.00.
+import br.com.aurora.claims.adapters.memory.InMemoryClaimRepository;
+import br.com.aurora.claims.application.*;
+import br.com.aurora.claims.domain.*;
+import br.com.aurora.shared.domain.Money;
+import java.time.*;
 
-var published = new java.util.ArrayList<Object>();
-var service = new ClaimService(new InMemoryClaimDao(), published::add);
-long id = service.report("AUR-2026-000123", "BRA2E19", LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 3), new BigDecimal("58400.00"), new BigDecimal("2500.00"));
-service.process(id, "INSPECT", null);
-service.process(id, "ESTIMATE", new BigDecimal("47300.00"));
+var claims = new InMemoryClaimRepository();
+var published = new java.util.ArrayList<PublishedEvent>();
+var clock = Clock.fixed(Instant.parse("2026-11-03T12:00:00Z"), ZoneId.of("America/Sao_Paulo"));
+PolicyAssessments policy = (number, date, estimate) -> new PolicyAssessment.TotalLossIndemnity(Money.of("58400.00"));
+
+var report = new ReportClaim(claims, (number, plate, date) -> PolicyCover.COVERED, (claim, plate) -> {}, published::add, clock);
+var id = report.report(new ReportClaimCommand(new IdempotencyKey("inc-04"), "AUR-2026-000123", "BRA2E19", LocalDate.of(2026, 11, 2), VehicleCondition.DRIVABLE));
+new StartInspection(claims, (claim, plate) -> {}).start(id);
+var adjust = new AdjustClaim(claims, policy, published::add, clock);
+var pay = new PayIndemnity(claims, published::add, clock);
 
 // night batch, first run
-service.process(id, "DECIDE", null);
-service.process(id, "PAY", null);
-System.out.println("1st run:  status = " + service.find(id).getStatus() + ", paid = " + service.totalPaid(id));
+adjust.adjust(id, Money.of("47300.00"));
+System.out.println("1st run:  paid " + pay.pay(id).amount() + ", status = " + claims.find(id).orElseThrow().status());
 
 // the batch times out and runs again over the same claim
-for (String action : new String[] {"DECIDE", "PAY"}) {
-    try {
-        service.process(id, action, null);
-    } catch (IllegalStateException e) {
-        System.out.println("retry:    " + action + " refused: " + e.getMessage());
-    }
+try {
+    pay.pay(id);
+} catch (IllegalStateException e) {
+    System.out.println("retry:    PAY refused: " + e.getMessage());
 }
-System.out.println("retry:    status = " + service.find(id).getStatus() + ", paid = " + service.totalPaid(id));
-System.out.println("events:   " + published);
+System.out.println("retry:    status = " + claims.find(id).orElseThrow().status());
+System.out.println("events:   " + published.stream().map(e -> e.event().getClass().getSimpleName()).toList());
 /exit

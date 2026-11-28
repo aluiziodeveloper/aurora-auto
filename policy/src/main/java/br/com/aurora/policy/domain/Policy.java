@@ -1,5 +1,6 @@
 package br.com.aurora.policy.domain;
 
+import br.com.aurora.shared.domain.Money;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -33,6 +34,10 @@ public final class Policy {
         return number;
     }
 
+    public LicensePlate vehicle() {
+        return vehicle;
+    }
+
     public AdjustmentFactor adjustmentFactor() {
         return adjustmentFactor;
     }
@@ -47,6 +52,22 @@ public final class Policy {
     /** RN01: the policy covers an event on a date inside its period, whatever the date of the notice. */
     public boolean isInForceOn(LocalDate eventDate) {
         return period.covers(eventDate);
+    }
+
+    /**
+     * The collision coverage of the event date decides: RN08 with the reference value of RN09 for a total loss, and the
+     * deductible of RN05 for a partial loss. The table value is the Aurora table's, on the event date.
+     */
+    public LossAssessment assess(Money tableValue, LocalDate eventDate, Money repairEstimate) {
+        Optional<Coverage> collision = coverageFor(CoverageType.COLLISION, eventDate);
+        if (collision.isEmpty()) {
+            return new LossAssessment.NotCovered();
+        }
+        ReferenceValue reference = ReferenceValue.of(tableValue, adjustmentFactor);
+        if (TotalLossPolicy.GENERAL_CONDITIONS.isTotalLoss(repairEstimate, reference)) {
+            return new LossAssessment.TotalLoss(reference.amount());
+        }
+        return new LossAssessment.PartialLoss(collision.get().deductible().applyTo(repairEstimate));
     }
 
     public boolean insures(LicensePlate plate) {

@@ -33,6 +33,7 @@
     <module>shared</module>
     <module>customers</module>
     <module>policy</module>
+    <module>inspection</module>
     <module>claims</module>
     <module>architecture-tests</module>
     <module>assistance</module>
@@ -54,6 +55,11 @@
       <dependency>
         <groupId>br.com.aurora</groupId>
         <artifactId>policy</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.com.aurora</groupId>
+        <artifactId>inspection</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
