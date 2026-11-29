@@ -1,5 +1,6 @@
 package br.com.aurora.claims.adapters.policy;
 
+import br.com.aurora.claims.application.CoverageStarts;
 import br.com.aurora.claims.application.PolicyAssessments;
 import br.com.aurora.claims.application.PolicyGateway;
 import br.com.aurora.claims.domain.PolicyAssessment;
@@ -11,7 +12,7 @@ import br.com.aurora.shared.domain.Money;
 import java.time.LocalDate;
 
 /** Adapter and anticorruption layer: asks the policy context and translates its answers to the claims context. */
-public final class PolicyContextGateway implements PolicyGateway, PolicyAssessments {
+public final class PolicyContextGateway implements PolicyGateway, PolicyAssessments, CoverageStarts {
 
     private final PolicyQueries policies;
 
@@ -38,5 +39,10 @@ public final class PolicyContextGateway implements PolicyGateway, PolicyAssessme
             case PARTIAL -> new PolicyAssessment.RepairIndemnity(answer.indemnity());
             case NOT_COVERED -> new PolicyAssessment.NotCovered();
         };
+    }
+
+    @Override
+    public LocalDate coverageStartOf(String policyNumber) {
+        return policies.coverageStartOf(policyNumber);
     }
 }

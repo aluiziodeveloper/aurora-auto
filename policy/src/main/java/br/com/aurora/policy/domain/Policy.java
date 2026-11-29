@@ -38,6 +38,10 @@ public final class Policy {
         return vehicle;
     }
 
+    public CoveragePeriod period() {
+        return period;
+    }
+
     public AdjustmentFactor adjustmentFactor() {
         return adjustmentFactor;
     }

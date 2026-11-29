@@ -16,6 +16,7 @@ class InspectionUseCasesTest {
     private final InMemoryInspectionRepository inspections = new InMemoryInspectionRepository();
     private final ScheduleInspection schedule = new ScheduleInspection(inspections);
     private final CompleteInspection complete = new CompleteInspection(inspections);
+    private final InspectionQueries queries = new InspectionQueries(inspections);
 
     @Test
     void aClaimHasOneInspection_schedulingAgainReturnsTheSameOne() {
@@ -31,6 +32,16 @@ class InspectionUseCasesTest {
         assertThat(complete.complete(id, Money.of("47300.00")))
                 .isEqualTo(new InspectionReport(CLAIM, Money.of("47300.00")));
         assertThat(inspections.find(id).orElseThrow().damageEstimate()).contains(Money.of("47300.00"));
+    }
+
+    @Test
+    void otherContextsAskForTheEstimateOnlyOnceTheInspectionIsCompleted() {
+        InspectionId id = schedule.schedule(CLAIM, "BRA2E19");
+        assertThat(queries.damageEstimateFor(CLAIM)).isEmpty();
+
+        complete.complete(id, Money.of("8000.00"));
+
+        assertThat(queries.damageEstimateFor(CLAIM)).contains(Money.of("8000.00"));
     }
 
     @Test

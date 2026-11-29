@@ -37,6 +37,14 @@ public final class PolicyQueries {
         return CoverAnswer.COVERED;
     }
 
+    /** RN16: the first day of the coverage. The policy must exist: a claim was only reported if it did. */
+    public LocalDate coverageStartOf(String policyNumber) {
+        return policies.find(PolicyNumber.parse(policyNumber))
+                .orElseThrow(() -> new IllegalArgumentException("Unknown policy: " + policyNumber))
+                .period()
+                .start();
+    }
+
     /** RN05, RN08 and RN09, decided by the policy. The policy must exist: a claim was only reported if it did. */
     public IndemnityAnswer indemnityFor(String policyNumber, LocalDate eventDate, Money repairEstimate) {
         Policy policy = policies.find(PolicyNumber.parse(policyNumber))

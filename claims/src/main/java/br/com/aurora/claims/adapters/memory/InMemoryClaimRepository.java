@@ -4,6 +4,7 @@ import br.com.aurora.claims.application.ClaimRepository;
 import br.com.aurora.claims.domain.Claim;
 import br.com.aurora.claims.domain.ClaimId;
 import br.com.aurora.claims.domain.IdempotencyKey;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,5 +35,12 @@ public final class InMemoryClaimRepository implements ClaimRepository {
         return claims.values().stream()
                 .filter(claim -> claim.notice().key().equals(key))
                 .findFirst();
+    }
+
+    @Override
+    public List<Claim> findByPolicy(String policyNumber) {
+        return claims.values().stream()
+                .filter(claim -> claim.notice().policyNumber().equals(policyNumber))
+                .toList();
     }
 }

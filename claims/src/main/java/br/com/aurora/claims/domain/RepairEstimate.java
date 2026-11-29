@@ -85,6 +85,11 @@ public final class RepairEstimate {
         return status;
     }
 
+    /** The estimate that counts for its claim: one that no other estimate superseded. */
+    public boolean isCurrent() {
+        return !(status instanceof Superseded);
+    }
+
     public Optional<RepairEstimateId> replaces() {
         return Optional.ofNullable(replaces);
     }
