@@ -25,3 +25,4 @@ aurora:
   assistance:
     # v1 is the prompt of INC-06; v2 tells the model it has no policy data (lesson 06-06).
     system-prompt: classpath:prompts/assistant-system-v2.st
+    notice-extraction-prompt: classpath:prompts/notice-extraction-v2.st
