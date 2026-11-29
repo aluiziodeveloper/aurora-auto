@@ -1,11 +1,13 @@
 package br.com.aurora.assistance.adapters.springai;
 
+import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.failure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.aurora.assistance.application.AssistantModelUnavailable;
 import br.com.aurora.assistance.domain.Answer;
 import br.com.aurora.assistance.domain.Question;
+import com.openai.errors.OpenAIIoException;
 import java.net.ConnectException;
 import java.net.URI;
 import java.time.Clock;
@@ -13,6 +15,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -118,6 +121,23 @@ class ChatClientAssistantModelTest {
         assertThatThrownBy(() -> model(outOfReach).answer(QUESTION, part -> {}))
                 .isInstanceOf(AssistantModelUnavailable.class)
                 .hasCauseInstanceOf(WebClientRequestException.class);
+    }
+
+    // The OpenAI API out of reach, as ProviderContractCheck found it (lesson 06-12). In a stream, the SDK wraps the
+    // failure in a CompletionException.
+    @Test
+    void theOpenAiApiOutOfReachIsUnavailable() {
+        var outOfReach = ScriptedChatModel.of(
+                failure(new OpenAIIoException("Request failed", new ConnectException("Connection refused"))),
+                failure(new CompletionException(
+                        new OpenAIIoException("Request failed", new ConnectException("Connection refused")))));
+
+        assertThatThrownBy(() -> model(outOfReach).answer(QUESTION))
+                .isInstanceOf(AssistantModelUnavailable.class)
+                .hasCauseInstanceOf(OpenAIIoException.class);
+        assertThatThrownBy(() -> model(outOfReach).answer(QUESTION, part -> {}))
+                .isInstanceOf(AssistantModelUnavailable.class)
+                .hasCauseInstanceOf(OpenAIIoException.class);
     }
 
     @Test
