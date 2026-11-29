@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import br.com.aurora.assistance.application.AssistantModelUnavailable;
 import br.com.aurora.assistance.domain.Answer;
 import br.com.aurora.assistance.domain.Question;
+import java.net.ConnectException;
+import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -19,7 +21,11 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
+import reactor.core.publisher.Flux;
 
 class ChatClientAssistantModelTest {
 
@@ -36,6 +42,23 @@ class ChatClientAssistantModelTest {
         return prompt -> {
             prompts.add(prompt);
             return new ChatResponse(List.of(new Generation(new AssistantMessage(text))));
+        };
+    }
+
+    // A ChatModel that streams the answer in the given parts.
+    private ChatModel streaming(String... parts) {
+        return new ChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                throw new UnsupportedOperationException("this model only streams");
+            }
+
+            @Override
+            public Flux<ChatResponse> stream(Prompt prompt) {
+                prompts.add(prompt);
+                return Flux.fromArray(parts)
+                        .map(part -> new ChatResponse(List.of(new Generation(new AssistantMessage(part)))));
+            }
         };
     }
 
@@ -61,6 +84,40 @@ class ChatClientAssistantModelTest {
     @Test
     void anAnswerWithNoTextIsEmpty() {
         assertThat(model(answering("  ")).answer(QUESTION)).isEmpty();
+    }
+
+    @Test
+    void streamsTheAnswerInParts() {
+        List<String> parts = new ArrayList<>();
+
+        var answer = model(streaming("Vou ", "consultar ", "a sua apólice.")).answer(QUESTION, parts::add);
+
+        assertThat(parts).containsExactly("Vou ", "consultar ", "a sua apólice.");
+        assertThat(answer).contains(Answer.fromModel("Vou consultar a sua apólice."));
+        assertThat(prompts.getFirst().getSystemMessage().getText()).isEqualTo(SYSTEM.render());
+    }
+
+    @Test
+    void aModelOutOfReachIsUnavailableWhenStreamingToo() {
+        ChatModel outOfReach = new ChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                throw new UnsupportedOperationException("this model only streams");
+            }
+
+            @Override
+            public Flux<ChatResponse> stream(Prompt prompt) {
+                return Flux.error(new WebClientRequestException(
+                        new ConnectException("Connection refused"),
+                        HttpMethod.POST,
+                        URI.create("http://ollama:1/api/chat"),
+                        HttpHeaders.EMPTY));
+            }
+        };
+
+        assertThatThrownBy(() -> model(outOfReach).answer(QUESTION, part -> {}))
+                .isInstanceOf(AssistantModelUnavailable.class)
+                .hasCauseInstanceOf(WebClientRequestException.class);
     }
 
     @Test

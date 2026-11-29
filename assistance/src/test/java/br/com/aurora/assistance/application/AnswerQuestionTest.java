@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import br.com.aurora.assistance.domain.Answer;
 import br.com.aurora.assistance.domain.Question;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +41,26 @@ class AnswerQuestionTest {
         });
 
         assertThat(answerQuestion.answer(QUESTION)).isEqualTo(Answer.HAND_OFF);
+    }
+
+    @Test
+    void aModelThatDoesNotStreamGivesTheWholeAnswerAsOnePart() {
+        AnswerQuestion answerQuestion = new AnswerQuestion(question -> Optional.of(Answer.fromModel("Vou consultar.")));
+        List<String> parts = new ArrayList<>();
+
+        Answer answer = answerQuestion.answer(QUESTION, parts::add);
+
+        assertThat(parts).containsExactly("Vou consultar.");
+        assertThat(answer.text()).isEqualTo("Vou consultar.");
+    }
+
+    @Test
+    void handsOffWhenTheStreamingModelIsUnavailable() {
+        AnswerQuestion answerQuestion = new AnswerQuestion(question -> {
+            throw new AssistantModelUnavailable(new IllegalStateException("connection refused"));
+        });
+
+        assertThat(answerQuestion.answer(QUESTION, part -> {})).isEqualTo(Answer.HAND_OFF);
     }
 
     @Test

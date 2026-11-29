@@ -3,6 +3,7 @@ package br.com.aurora.assistance.application;
 import br.com.aurora.assistance.domain.Answer;
 import br.com.aurora.assistance.domain.Question;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /** Port: the language model that writes the assistant's answers. */
 public interface AssistantModel {
@@ -13,4 +14,16 @@ public interface AssistantModel {
      * @throws AssistantModelUnavailable when the model could not be reached
      */
     Optional<Answer> answer(Question question);
+
+    /**
+     * Returns the model's answer, passing on each part of its text as it arrives. A model that does not stream gives
+     * the whole answer as one part.
+     *
+     * @throws AssistantModelUnavailable when the model could not be reached
+     */
+    default Optional<Answer> answer(Question question, Consumer<String> parts) {
+        Optional<Answer> answer = answer(question);
+        answer.ifPresent(whole -> parts.accept(whole.text()));
+        return answer;
+    }
 }
