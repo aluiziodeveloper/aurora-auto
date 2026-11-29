@@ -1,0 +1,22 @@
+spring:
+  ai:
+    ollama:
+      base-url: http://ollama:11434
+      init:
+        # The assistant uses the models already pulled; it never downloads one.
+        pull-model-strategy: never
+      chat:
+        model: qwen3:8b
+        think: false
+        # Spring AI 2 sends no temperature by default (lesson 06-03).
+        temperature: 0.0
+        seed: 42
+        # Ollama sizes its threads from the host CPUs, not from the container quota (lesson 01-07).
+        num-thread: ${AURORA_OLLAMA_NUM_THREAD:4}
+    retry:
+      # The default makes 10 more attempts, waiting 2 s, 10 s, 50 s, then 3 min: with the model out of reach,
+      # 22 minutes (lesson 06-04). A policyholder in a chat gets one more attempt, half a second later.
+      # max-attempts counts the attempts after the first call.
+      max-attempts: 1
+      backoff:
+        initial-interval: 500ms
