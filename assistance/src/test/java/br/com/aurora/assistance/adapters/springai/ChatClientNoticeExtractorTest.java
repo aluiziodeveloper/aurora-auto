@@ -1,9 +1,14 @@
 package br.com.aurora.assistance.adapters.springai;
 
+import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.failure;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.aurora.assistance.application.AssistantModelUnavailable;
 import br.com.aurora.assistance.domain.NoticeDraft;
 import br.com.aurora.assistance.domain.Question;
+import com.openai.errors.OpenAIIoException;
+import java.net.ConnectException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -42,6 +47,17 @@ class ChatClientNoticeExtractorTest {
             return new ChatResponse(List.of(new Generation(new AssistantMessage(json))));
         };
         return new ChatClientNoticeExtractor(ChatClient.builder(model), PROMPT).extract(message);
+    }
+
+    // The same failure the assistant model translates (lesson 06-12).
+    @Test
+    void theOpenAiApiOutOfReachIsUnavailable() {
+        var outOfReach = ScriptedChatModel.of(
+                failure(new OpenAIIoException("Request failed", new ConnectException("Connection refused"))));
+
+        assertThatThrownBy(() -> new ChatClientNoticeExtractor(ChatClient.builder(outOfReach), PROMPT).extract(MESSAGE))
+                .isInstanceOf(AssistantModelUnavailable.class)
+                .hasCauseInstanceOf(OpenAIIoException.class);
     }
 
     @Test
