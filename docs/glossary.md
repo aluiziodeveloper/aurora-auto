@@ -115,3 +115,6 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **Testcontainers** | The Java library that starts real containers for a test and removes them at the end | 01-09 |
 | **Ryuk** | Testcontainers' container that removes the test containers when the test JVM ends | 01-09 |
 | **Docker socket** | `/var/run/docker.sock`, the door to the host's Docker; whoever reaches it controls that Docker | 01-09 |
+| **ChatClient** | Spring AI's fluent API over a `ChatModel`: `prompt().system(…).user(…).call()`, with advisors around the call; built from the auto-configured `ChatClient.Builder` | 06-03 |
+| **temperature** (temperatura) | How much the model varies its choice of the next word; Spring AI 2 sends none by default, so the model's own applies (0.6 for `qwen3:8b`). Zero makes the answer repeatable, not right | 06-03 |
+| **finish reason** (motivo de fim) | Why the model stopped; Spring AI 2.1 maps it to a category the same for every provider (`COMPLETED`, `TRUNCATED`, `TOOL_CALL`, `FILTERED`) | 06-03 |

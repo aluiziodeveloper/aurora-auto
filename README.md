@@ -125,6 +125,7 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 | `architecture-tests` | ArchUnit rules on the compiled classes of every context |
 | `assistance` | The assistance application, where the agents will live |
 | `labs/model-choice` | Lab: which local model calls the Aurora tools right, on CPU ([results](labs/model-choice/README.md)) |
+| `labs/chat-client` | Lab: the first call through the Spring AI `ChatClient`, with the prompt of INC-06 ([notes](labs/chat-client/README.md)) |
 | `docker/dev.Dockerfile` | The development container (JDK 25, Maven 3.9.16) |
 | `docker/postgres/init.sql` | Enables pgvector when the database is created |
 | `compose.yaml` | Local services |
