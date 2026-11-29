@@ -35,6 +35,7 @@ lessons use the Portuguese word in parentheses.
 | **loss assessment** (avaliação da perda) | `Policy.assess`: what the policy pays for an estimate. A total loss pays the reference value, without the deductible; a partial loss pays the estimate minus the deductible; no collision coverage on the event date pays nothing | 05-05 |
 | **adjustment** (regulação) | `AdjustClaim`: the inspection's estimate goes to the claim, the policy context assesses it, and the claim follows the arrow (`PolicyAssessment`, RN07) | 05-05 |
 | **Aurora table** (tabela Aurora) | `VehicleValueTable`: the value of each vehicle on a date, the base of the reference value (RN09) | 05-05 |
+| **repair estimate** (orçamento da oficina) | `RepairEstimate`: what the shop says the repair costs. Open, the shop changes it; authorized, it does not change, and a change is a new open estimate that goes back to the adjustment, with `EstimateReplaced` (RN11) | 05-06 |
 
 ## Domain design
 
