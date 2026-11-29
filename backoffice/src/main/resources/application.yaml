@@ -10,3 +10,24 @@ spring:
     # The errors Spring itself answers (a missing header, a JSON it cannot read) also come as ProblemDetail.
     problemdetails:
       enabled: true
+  ai:
+    ollama:
+      base-url: http://ollama:11434
+      init:
+        pull-model-strategy: never
+      chat:
+        # The back office only reads photos: its model is the vision one (lesson 06-09).
+        model: qwen3-vl:4b-instruct
+        temperature: 0.0
+        seed: 42
+        num-thread: ${AURORA_OLLAMA_NUM_THREAD:4}
+        # A small model may repeat itself until the end of the context: a ceiling on the answer.
+        num-predict: 512
+    retry:
+      # A photo is read out of any conversation, and nobody waits for it: two more attempts, not the default ten.
+      max-attempts: 2
+
+aurora:
+  inspection:
+    # v2 asks for fewer areas, and missed the slashed tires of F18; v1 and the domain rule did better (lesson 06-09).
+    damage-photo-prompt: classpath:prompts/damage-photo-v1.st

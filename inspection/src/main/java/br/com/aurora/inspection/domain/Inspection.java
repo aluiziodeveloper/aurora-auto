@@ -1,6 +1,8 @@
 package br.com.aurora.inspection.domain;
 
 import br.com.aurora.shared.domain.Money;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -15,6 +17,7 @@ public final class Inspection {
     private final UUID claim;
     private final String plate;
     private @Nullable Money damageEstimate;
+    private final List<PreliminaryDamageReport> preliminaryReports = new ArrayList<>();
 
     private Inspection(InspectionId id, UUID claim, String plate) {
         this.id = id;
@@ -47,6 +50,15 @@ public final class Inspection {
 
     public Optional<Money> damageEstimate() {
         return Optional.ofNullable(damageEstimate);
+    }
+
+    /** A report drafted from a photo, kept for the inspector to review (lesson 06-09). */
+    public void addPreliminaryReport(PreliminaryDamageReport report) {
+        preliminaryReports.add(report);
+    }
+
+    public List<PreliminaryDamageReport> preliminaryReports() {
+        return List.copyOf(preliminaryReports);
     }
 
     @Override
