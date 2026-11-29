@@ -17,4 +17,7 @@ public sealed interface ClaimEvent {
     record IndemnityPaid(Money amount) implements ClaimEvent {}
 
     record ClaimDenied() implements ClaimEvent {}
+
+    /** RN11: a change after the authorization created a new estimate, which goes back to the adjustment. */
+    record EstimateReplaced(RepairEstimateId replaced, RepairEstimateId replacement) implements ClaimEvent {}
 }
