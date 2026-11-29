@@ -78,6 +78,7 @@ class ScreenClaimTest {
                         new MarkedForReview(
                                 Set.of(ReviewReason.ESTIMATE_ABOVE_INSPECTION, ReviewReason.REPEATED_CLAIMS)),
                         NOW));
+        assertThat(claims.find(id).orElseThrow().reviewReasons()).isEqualTo(reasons);
     }
 
     @Test

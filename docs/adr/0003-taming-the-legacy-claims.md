@@ -102,3 +102,6 @@ Taken in the module 04 lessons, in the `dev` container (JDK 25.0.4.1).
   cases first (`AdjustmentGoldenMasterTest`, the same 980 cases and the same approved file) and
   passed; then the legacy package and its characterization tests were removed in the same pull
   request. The approved file stays, read by the new test.
+- **2026-11-28, lesson 05-11:** decision 7 revisited in [ADR 0004](0004-application-layer-and-adapters.md),
+  decision 9: PIT still out of CI, now with a threshold of 90% on the domain and application of
+  claims.
