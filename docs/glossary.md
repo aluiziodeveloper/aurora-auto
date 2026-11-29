@@ -69,6 +69,7 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **modular monolith** (monólito modular) | One application, one deploy, with the contexts as modules whose borders are checked at build time: the `backoffice` | 05-09 |
 | **application module** (módulo da aplicação) | For Spring Modulith, each package right below the application's (`br.com.aurora.claims`); `@ApplicationModule` says which modules it may use | 05-09 |
 | **named interface** (interface nomeada) | The part of a module others may use (`@NamedInterface("application")`); the rest is internal, and using it fails `ModularityTest` | 05-09 |
+| **ProblemDetail** | The body of an HTTP error by RFC 9457 (`application/problem+json`): status, title, detail and properties of its own (`cover`); `ClaimsProblems` turns each refusal of the claims context into one | 05-10 |
 
 ## Build and Java
 
