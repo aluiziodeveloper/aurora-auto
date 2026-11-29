@@ -123,7 +123,7 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 | `claims` | Claims context: the `Claim` aggregate and its state machine (`domain`), the use cases and their ports (`application`): report, start the inspection, adjust, pay, the repair estimates and the fraud signals (`application`), and the adapters: in memory, the other contexts, PostgreSQL through JPA and Flyway, and the REST API with its errors as ProblemDetail (`adapters`) |
 | `backoffice` | The modular monolith: the contexts as Spring beans, their events, and Spring Modulith checking the modules |
 | `architecture-tests` | ArchUnit rules on the compiled classes of every context |
-| `assistance` | The assistance context: `AnswerQuestion` asks the `AssistantModel` port, which Spring AI implements in `adapters.springai`; a model out of reach hands the policyholder off to a person |
+| `assistance` | The assistance context: `AnswerQuestion` asks the `AssistantModel` port, which Spring AI implements in `adapters.springai` with the system prompt of `prompts/`; a model out of reach hands the policyholder off to a person |
 | `labs/model-choice` | Lab: which local model calls the Aurora tools right, on CPU ([results](labs/model-choice/README.md)) |
 | `labs/chat-client` | Lab: the first call through the Spring AI `ChatClient`, with the prompt of INC-06 ([notes](labs/chat-client/README.md)) |
 | `docker/dev.Dockerfile` | The development container (JDK 25, Maven 3.9.16) |
