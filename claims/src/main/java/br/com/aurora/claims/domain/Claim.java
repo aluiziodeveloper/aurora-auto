@@ -17,6 +17,7 @@ import br.com.aurora.claims.domain.ClaimStatus.Reported;
 import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
 import br.com.aurora.shared.domain.Money;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -64,8 +65,9 @@ public final class Claim {
         return notice;
     }
 
+    /** In the order of {@link ReviewReason}, the same on every run: {@code Set.copyOf} would not keep any order. */
     public Set<ReviewReason> reviewReasons() {
-        return Set.copyOf(reviewReasons);
+        return Collections.unmodifiableSet(EnumSet.copyOf(reviewReasons));
     }
 
     /**
