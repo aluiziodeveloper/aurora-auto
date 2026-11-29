@@ -63,6 +63,9 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **port** (porta) | An interface the application declares, in its own words, for what is not its own: a database, another context, a partner (`ClaimRepository`, `PolicyGateway`) | 05-03 |
 | **adapter** (adaptador) | The implementation of a port with a technology, in `adapters.<technology>`; it knows the port, the port does not know it | 05-03 |
 | **anticorruption layer** (camada anticorrupção) | An adapter that translates another context's answer to the words of the one that asks (`PolicyContextGateway`) | 05-03 |
+| **fake** | An in-memory implementation of a port for the use case tests (`InMemoryClaimRepository`); it must keep the promises the real adapter keeps, or the tests pass on a behavior production does not have | 05-08 |
+| **port contract test** (teste de contrato da porta) | One abstract suite of what a port promises (`ClaimRepositoryContract`), run on the fake and on the real adapter (`JpaClaimRepositoryIT`, PostgreSQL by Testcontainers); if both pass, the fake tells the truth | 05-08 |
+| **migration** (migração) | A versioned SQL script that Flyway applies once, in order (`V1__create_claims.sql`); Hibernate only validates the entities against it | 05-08 |
 
 ## Build and Java
 

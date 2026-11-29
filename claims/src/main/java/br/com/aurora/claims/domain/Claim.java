@@ -42,6 +42,17 @@ public final class Claim {
     }
 
     /**
+     * A claim as a repository saved it: its notice, its status and its reasons, with no event to publish. Only
+     * repositories call it; a new claim comes from {@link #report}.
+     */
+    public static Claim restore(ClaimId id, ClaimNotice notice, ClaimStatus status, Set<ReviewReason> reviewReasons) {
+        Claim claim = new Claim(id, notice);
+        claim.status = status;
+        claim.reviewReasons.addAll(reviewReasons);
+        return claim;
+    }
+
+    /**
      * RN01: only a notice that the policy covers becomes a claim. RN06: a late notice is not refused; the claim goes to
      * review with the reason.
      */

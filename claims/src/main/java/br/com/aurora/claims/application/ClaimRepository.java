@@ -11,6 +11,10 @@ public interface ClaimRepository {
 
     ClaimId nextId();
 
+    /**
+     * Saves the claim as it is now; a change to a claim is kept only when it is saved. RN10: a second claim with the
+     * idempotency key of another claim is refused with {@link DuplicateIdempotencyKey}, even if both arrive together.
+     */
     void save(Claim claim);
 
     Optional<Claim> find(ClaimId id);

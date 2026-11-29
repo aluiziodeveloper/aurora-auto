@@ -40,7 +40,12 @@ public final class ReportClaim {
         }
         PolicyCover cover = policies.coverFor(command.policyNumber(), command.plate(), command.eventDate());
         Claim claim = Claim.report(claims.nextId(), notice, cover, NoticeDeadline.GENERAL_CONDITIONS);
-        claims.save(claim);
+        try {
+            claims.save(claim);
+        } catch (DuplicateIdempotencyKey raced) {
+            // Another attempt with the same key saved first, between the lookup and this save: it is a repetition.
+            return repeated(claims.findByIdempotencyKey(command.key()).orElseThrow(() -> raced), notice);
+        }
         if (notice.vehicle() == VehicleCondition.NEEDS_TOW) {
             roadside.dispatchTow(claim.id(), notice.plate());
         }
