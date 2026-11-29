@@ -93,7 +93,7 @@
   </dependencies>
 
   <profiles>
-    <!-- Mutation testing (04-11): ./mvnw -q -ntp verify -pl claims -am -Pmutation -->
+    <!-- Mutation testing (04-11, 05-11): ./mvnw -q -ntp verify -pl claims -am -Pmutation -->
     <profile>
       <id>mutation</id>
       <build>
@@ -110,17 +110,25 @@
               </dependency>
             </dependencies>
             <configuration>
+              <!-- The rules live in domain and application (lesson 05-11); the adapters are covered by the ITs,
+                   which start PostgreSQL and do not belong in a mutation run. -->
               <targetClasses>
-                <param>br.com.aurora.claims.*</param>
+                <param>br.com.aurora.claims.domain.*</param>
+                <param>br.com.aurora.claims.application.*</param>
               </targetClasses>
               <targetTests>
                 <param>br.com.aurora.claims.*</param>
               </targetTests>
+              <excludedTestClasses>
+                <param>**.*IT</param>
+              </excludedTestClasses>
               <outputFormats>
                 <param>HTML</param>
                 <param>XML</param>
               </outputFormats>
               <timestampedReports>false</timestampedReports>
+              <!-- ADR 0004: the run fails below the share measured in lesson 05-11. -->
+              <mutationThreshold>90</mutationThreshold>
             </configuration>
             <executions>
               <execution>

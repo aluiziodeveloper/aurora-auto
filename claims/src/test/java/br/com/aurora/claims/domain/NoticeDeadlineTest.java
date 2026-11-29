@@ -32,4 +32,10 @@ class NoticeDeadlineTest {
                 .isThrownBy(() -> new NoticeDeadline(0))
                 .withMessage("A notice deadline has at least one day: 0");
     }
+
+    @Test
+    void aDeadlineOfOneDayExists() {
+        assertThat(new NoticeDeadline(1).isLate(EVENT, LocalDate.of(2026, 11, 3)))
+                .isFalse();
+    }
 }
