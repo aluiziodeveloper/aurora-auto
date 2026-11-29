@@ -6,3 +6,7 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  mvc:
+    # The errors Spring itself answers (a missing header, a JSON it cannot read) also come as ProblemDetail.
+    problemdetails:
+      enabled: true

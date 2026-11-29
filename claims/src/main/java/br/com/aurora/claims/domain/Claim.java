@@ -192,7 +192,7 @@ public final class Claim {
         return id.hashCode();
     }
 
-    private IllegalStateException refused(String step) {
-        return new IllegalStateException("a claim " + status.getClass().getSimpleName() + " cannot " + step);
+    private ClaimStepRefused refused(String step) {
+        return new ClaimStepRefused("a claim " + status.getClass().getSimpleName() + " cannot " + step);
     }
 }
