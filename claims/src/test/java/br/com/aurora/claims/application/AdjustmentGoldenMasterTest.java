@@ -100,7 +100,7 @@ class AdjustmentGoldenMasterTest {
                         new InspectionContextGateway(
                                 new ScheduleInspection(inspections), new InspectionQueries(inspections)))
                 .start(id);
-        InspectionReport report = new CompleteInspection(inspections)
+        InspectionReport report = new CompleteInspection(inspections, event -> {})
                 .complete(inspections.findByClaim(id.value()).orElseThrow().id(), Money.of(c[3]));
         new AdjustClaim(claims, policyContext, publisher, CLOCK)
                 .adjust(new ClaimId(report.claim()), report.damageEstimate());

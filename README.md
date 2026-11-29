@@ -121,6 +121,7 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 | `policy` | Policy context: policies, vehicles, coverages, deductibles and the loss assessment (`domain`), the cover and indemnity questions other contexts ask (`application`), and the policies and the Aurora table in memory (`adapters`) |
 | `inspection` | Inspection context: the inspection of a claim and its damage estimate (`domain`), scheduling and completing it (`application`), the inspections in memory (`adapters`) |
 | `claims` | Claims context: the `Claim` aggregate and its state machine (`domain`), the use cases and their ports (`application`): report, start the inspection, adjust, pay, the repair estimates and the fraud signals (`application`), and the adapters: in memory, the other contexts, and PostgreSQL through JPA and Flyway (`adapters`) |
+| `backoffice` | The modular monolith: the contexts as Spring beans, their events, and Spring Modulith checking the modules |
 | `architecture-tests` | ArchUnit rules on the compiled classes of every context |
 | `assistance` | The assistance application, where the agents will live |
 | `labs/model-choice` | Lab: which local model calls the Aurora tools right, on CPU ([results](labs/model-choice/README.md)) |

@@ -31,6 +31,11 @@
       <groupId>org.jspecify</groupId>
       <artifactId>jspecify</artifactId>
     </dependency>
+    <!-- Only the annotations that tell Spring Modulith what this module exposes (lesson 05-09). -->
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-api</artifactId>
+    </dependency>
     <!-- Adapters only (claims.adapters.jpa): JPA over PostgreSQL, the schema by Flyway (lesson 05-08). -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

@@ -15,6 +15,10 @@ class ApplicationLayerTest {
     static final ArchRule applicationIsPlainJava = classes()
             .that()
             .resideInAPackage("br.com.aurora..application..")
+            // The package-info only carries what Spring Modulith reads at build time (@NamedInterface, lesson 05-09);
+            // nothing in it runs. Every class of the application is still checked.
+            .and()
+            .doNotHaveSimpleName("package-info")
             .should()
             .onlyDependOnClassesThat()
             .resideInAnyPackage("java..", "org.jspecify..", "br.com.aurora..domain..", "br.com.aurora..application..")

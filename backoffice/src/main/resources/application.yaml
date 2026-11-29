@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: backoffice
+  jpa:
+    # Flyway creates the tables (lesson 05-08); Hibernate only checks the entities against them.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
