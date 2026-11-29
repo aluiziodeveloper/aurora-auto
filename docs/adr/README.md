@@ -9,3 +9,4 @@ new record supersedes it and the old one says so in its status.
 | [0002](0002-domain-model.md) | The domain model: bounded context modules, value objects, money, the policy aggregate | Accepted |
 | [0003](0003-taming-the-legacy-claims.md) | Taming the legacy claims service: characterization, golden master, calisthenics, the claim aggregate, the total loss rule | Accepted |
 | [0004](0004-application-layer-and-adapters.md) | The application layer and adapters: use cases and ports, idempotency, contract tests, the modular monolith, the REST edge | Accepted |
+| [0005](0005-spring-ai-behind-ports.md) | Spring AI behind ports: the model ports, hand-off on failure, versioned prompts, checked structured output, the photo report, RN04 as an advisor, streaming, the provider by configuration, the port contract | Accepted |
