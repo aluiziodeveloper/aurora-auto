@@ -40,6 +40,7 @@
     <module>architecture-tests</module>
     <module>assistance</module>
     <module>labs/model-choice</module>
+    <module>labs/chat-client</module>
   </modules>
 
   <dependencyManagement>

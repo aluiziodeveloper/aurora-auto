@@ -41,8 +41,9 @@ git push -u origin "$branch"
 if ! number="$(gh pr view "$branch" --json number,state --jq 'select(.state == "OPEN") | .number' 2>/dev/null)" || [[ -z "$number" ]]; then
   gh pr create --base "$main" --head "$branch" --title "$title" --body ""
   number="$(gh pr view "$branch" --json number --jq .number)"
-else
-  gh pr edit "$number" --title "$title"
+elif [[ "$(gh pr view "$number" --json title --jq .title)" != "$title" ]]; then
+  # gh pr edit fails on gh 2.63 ("Projects (classic) is being deprecated"): the REST API changes only the title.
+  gh api --method PATCH "repos/{owner}/{repo}/pulls/$number" -f title="$title" --silent
 fi
 echo "pull request #$number"
 
