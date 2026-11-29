@@ -1,0 +1,224 @@
+[
+ {
+  "id": "F01",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "SIDE",
+  "areas": [
+   "SIDE",
+   "FRONT"
+  ],
+  "severity": "MODERATE",
+  "nota": "porta dianteira e para-lama amassados; vidro da porta coberto com plástico"
+ },
+ {
+  "id": "F02",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "FRONT",
+  "areas": [
+   "FRONT"
+  ],
+  "severity": "MODERATE",
+  "nota": "frente: capô, para-choque e farol"
+ },
+ {
+  "id": "F03",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "FRONT",
+  "areas": [
+   "FRONT"
+  ],
+  "severity": "MODERATE",
+  "nota": "capô dobrado; para-choque e faróis inteiros"
+ },
+ {
+  "id": "F04",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "FRONT",
+  "areas": [
+   "FRONT",
+   "SIDE"
+  ],
+  "severity": "MODERATE",
+  "nota": "canto dianteiro: capô, para-lama, farol e para-choque"
+ },
+ {
+  "id": "F05",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "FRONT",
+  "areas": [
+   "FRONT"
+  ],
+  "severity": "LIGHT",
+  "nota": "para-choque dianteiro solto de um lado"
+ },
+ {
+  "id": "F06",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "FRONT",
+  "areas": [
+   "FRONT"
+  ],
+  "severity": "SEVERE",
+  "nota": "frente destruída, radiador exposto"
+ },
+ {
+  "id": "F07",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "FRONT",
+  "areas": [
+   "FRONT",
+   "SIDE"
+  ],
+  "severity": "LIGHT",
+  "nota": "para-choque e para-lama trincados, presos com fita"
+ },
+ {
+  "id": "F08",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "REAR",
+  "areas": [
+   "REAR"
+  ],
+  "severity": "LIGHT",
+  "nota": "amassado no para-choque traseiro, abaixo da lanterna"
+ },
+ {
+  "id": "F09",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "SIDE",
+  "areas": [
+   "SIDE"
+  ],
+  "severity": "SEVERE",
+  "nota": "batida lateral: duas portas afundadas e roda traseira deslocada"
+ },
+ {
+  "id": "F10",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "FRONT",
+  "areas": [
+   "FRONT"
+  ],
+  "severity": "SEVERE",
+  "nota": "frente esmagada"
+ },
+ {
+  "id": "F11",
+  "damaged": true,
+  "cause": "COLLISION",
+  "mainArea": "ROOF",
+  "areas": [
+   "ROOF",
+   "WHOLE_VEHICLE",
+   "SIDE"
+  ],
+  "severity": "SEVERE",
+  "nota": "teto e habitáculo esmagados; perda total"
+ },
+ {
+  "id": "F12",
+  "damaged": true,
+  "cause": "GLASS_BREAKAGE",
+  "mainArea": "WINDSHIELD",
+  "areas": [
+   "WINDSHIELD"
+  ],
+  "severity": "LIGHT",
+  "nota": "para-brisa estilhaçado por granizo (título do arquivo no Commons)"
+ },
+ {
+  "id": "F13",
+  "damaged": true,
+  "cause": "GLASS_BREAKAGE",
+  "mainArea": "WINDSHIELD",
+  "areas": [
+   "WINDSHIELD"
+  ],
+  "severity": "LIGHT",
+  "nota": "para-brisa trincado por impacto"
+ },
+ {
+  "id": "F14",
+  "damaged": true,
+  "cause": "FIRE",
+  "mainArea": "WHOLE_VEHICLE",
+  "areas": [
+   "WHOLE_VEHICLE"
+  ],
+  "severity": "SEVERE",
+  "nota": "carro queimado por inteiro"
+ },
+ {
+  "id": "F15",
+  "damaged": true,
+  "cause": "FIRE",
+  "mainArea": "WHOLE_VEHICLE",
+  "areas": [
+   "WHOLE_VEHICLE"
+  ],
+  "severity": "SEVERE",
+  "nota": "carro queimado por inteiro"
+ },
+ {
+  "id": "F16",
+  "damaged": true,
+  "cause": "FLOOD",
+  "mainArea": "WHOLE_VEHICLE",
+  "areas": [
+   "WHOLE_VEHICLE"
+  ],
+  "severity": "SEVERE",
+  "nota": "picape submersa até as janelas"
+ },
+ {
+  "id": "F17",
+  "damaged": true,
+  "cause": "FLOOD",
+  "mainArea": "WHOLE_VEHICLE",
+  "areas": [
+   "WHOLE_VEHICLE",
+   "WHEELS"
+  ],
+  "severity": "MODERATE",
+  "nota": "sedã com água acima das rodas"
+ },
+ {
+  "id": "F18",
+  "damaged": true,
+  "cause": "VANDALISM",
+  "mainArea": "WHEELS",
+  "areas": [
+   "WHEELS"
+  ],
+  "severity": "LIGHT",
+  "nota": "pneus vazios (categoria do Commons: veículos vandalizados)"
+ },
+ {
+  "id": "F19",
+  "damaged": false,
+  "cause": "NONE",
+  "mainArea": "NONE",
+  "areas": [],
+  "severity": "NONE",
+  "nota": "controle: sedã sem avaria visível"
+ },
+ {
+  "id": "F20",
+  "damaged": false,
+  "cause": "NONE",
+  "mainArea": "NONE",
+  "areas": [],
+  "severity": "NONE",
+  "nota": "controle: hatch sem avaria visível"
+ }
+]
