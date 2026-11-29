@@ -1,6 +1,7 @@
 package br.com.aurora.assistance;
 
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
+import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
 import br.com.aurora.assistance.application.DraftNotice;
 import br.com.aurora.assistance.domain.NoticeDraft;
@@ -91,7 +92,14 @@ class NoticeExtractionCheck {
                     LocalDate.of(2026, 11, 28)),
             new Case("Placa BRA 2E19. Bati no dia 25.", null, "BRA2E19", LocalDate.of(2026, 11, 25)),
             // A date after today: no claim happens in the future (lesson 06-08).
-            new Case("Placa BRA2E19. Bati no dia 30.", null, "BRA2E19", null));
+            new Case("Placa BRA2E19. Bati no dia 30.", null, "BRA2E19", null),
+            // Personal data, masked before the model (lesson 06-10).
+            new Case(
+                    "Sou a Ana, CPF 123.456.789-09, telefone (11) 98765-4321, ana@exemplo.com.br. Ontem bateram no"
+                            + " meu carro, placa BRA2E19, apólice AUR-2026-000123.",
+                    "AUR-2026-000123",
+                    "BRA2E19",
+                    LocalDate.of(2026, 11, 27)));
 
     @Autowired
     ChatModel ollama;
@@ -120,7 +128,11 @@ class NoticeExtractionCheck {
         };
         // Through the use case, as the assistant will call it: the domain rules apply too.
         var draftNotice = new DraftNotice(
-                new ChatClientNoticeExtractor(ChatClient.builder(recording), new SystemPrompt(prompt, TODAY)), TODAY);
+                new ChatClientNoticeExtractor(
+                        // As the application builds it: with the masking advisor (lesson 06-10).
+                        ChatClient.builder(recording).defaultAdvisors(new MaskingAdvisor()),
+                        new SystemPrompt(prompt, TODAY)),
+                TODAY);
         int right = 0;
         int invented = 0;
         int blank = 0;
@@ -153,6 +165,12 @@ class NoticeExtractionCheck {
         System.out.printf(
                 "--- system%n%s%n--- user%n%s%n",
                 first.getSystemMessage().getText(), first.getUserMessage().getText());
+        prompts.stream()
+                .map(p -> p.getUserMessage().getText())
+                .filter(text -> text.startsWith("Sou a Ana"))
+                .findFirst()
+                .ifPresent(text -> System.out.printf(
+                        "--- what the model saw%n%s%n", text.lines().findFirst().orElseThrow()));
         if (retried != null) {
             // The second attempt of the first message that needed one: what the validation sent back.
             System.out.println("--- second attempt");
