@@ -26,6 +26,9 @@ public final class PersonalDataMask {
     // The model may drop the dash or change the case: PLACA1 and placa-1 are PLACA-1 (lesson 06-10).
     private static final Pattern PSEUDONYM = Pattern.compile("(?i)PLACA-?(\\d+)");
 
+    // The end of a text that may still become a pseudonym with the next part: P, PL, … PLACA-, PLACA-1 (lesson 06-11).
+    private static final Pattern PSEUDONYM_START = Pattern.compile("(?i)P(?:L(?:A(?:C(?:A-?\\d*)?)?)?)?$");
+
     private final Map<String, String> plates = new LinkedHashMap<>();
     private final Map<String, String> pseudonyms = new LinkedHashMap<>();
 
@@ -43,6 +46,36 @@ public final class PersonalDataMask {
                 .matcher(answer)
                 .replaceAll(found ->
                         Matcher.quoteReplacement(pseudonyms.getOrDefault("PLACA-" + found.group(1), found.group())));
+    }
+
+    /** Restores an answer that arrives in parts, as in a stream: a pseudonym may be split across them. */
+    public Restoring restoring() {
+        return new Restoring();
+    }
+
+    /** One streamed answer. Holds back the end of a part while it may still be the start of a pseudonym. */
+    public final class Restoring {
+
+        private final StringBuilder held = new StringBuilder();
+
+        private Restoring() {}
+
+        /** The text ready to be shown, restored; may be empty while a pseudonym is being held. */
+        public String next(String part) {
+            held.append(part);
+            Matcher start = PSEUDONYM_START.matcher(held);
+            int ready = start.find() ? start.start() : held.length();
+            String text = restore(held.substring(0, ready));
+            held.delete(0, ready);
+            return text;
+        }
+
+        /** What was still held when the answer ended. */
+        public String rest() {
+            String text = restore(held.toString());
+            held.setLength(0);
+            return text;
+        }
     }
 
     private String pseudonymOf(MatchResult found) {

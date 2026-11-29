@@ -17,6 +17,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.core.io.ClassPathResource;
+import reactor.core.publisher.Flux;
 
 class MaskingAdvisorTest {
 
@@ -56,6 +57,68 @@ class MaskingAdvisorTest {
                 .content();
 
         assertThat(answer).isEqualTo("Anotei a placa BRA2E19.");
+    }
+
+    @Test
+    void theStreamedCallIsMaskedToo() {
+        ChatModel model = new ChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                throw new UnsupportedOperationException("this model only streams");
+            }
+
+            @Override
+            public Flux<ChatResponse> stream(Prompt prompt) {
+                prompts.add(prompt);
+                return Flux.just("Anotei a placa ", "PLACA-1", ".")
+                        .map(part -> new ChatResponse(List.of(new Generation(new AssistantMessage(part)))));
+            }
+        };
+
+        String answer = String.join(
+                "",
+                ChatClient.builder(model)
+                        .defaultAdvisors(new MaskingAdvisor())
+                        .build()
+                        .prompt()
+                        .user("Meu CPF é 123.456.789-09 e a placa é BRA2E19.")
+                        .stream()
+                        .content()
+                        .collectList()
+                        .block());
+
+        assertThat(prompts.getFirst().getUserMessage().getText()).isEqualTo("Meu CPF é [CPF] e a placa é PLACA-1.");
+        assertThat(answer).isEqualTo("Anotei a placa BRA2E19.");
+    }
+
+    @Test
+    void thePlateComesBackWhenThePseudonymArrivesInParts() {
+        // The parts in which qwen3:8b streamed the pseudonym in StreamingCheck (lesson 06-11).
+        List<String> parts =
+                streamed("A placa é BRA2E19.", "A", " pl", "aca", " PL", "ACA", "-", "1", " está", " correta.");
+
+        assertThat(String.join("", parts)).isEqualTo("A placa BRA2E19 está correta.");
+        assertThat(parts).noneMatch(part -> part.contains("PL"));
+    }
+
+    private List<String> streamed(String question, String... answer) {
+        ChatModel model = new ChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                throw new UnsupportedOperationException("this model only streams");
+            }
+
+            @Override
+            public Flux<ChatResponse> stream(Prompt prompt) {
+                return Flux.fromArray(answer)
+                        .map(part -> new ChatResponse(List.of(new Generation(new AssistantMessage(part)))));
+            }
+        };
+        return ChatClient.builder(model).defaultAdvisors(new MaskingAdvisor()).build().prompt().user(question).stream()
+                .content()
+                .collectList()
+                .blockOptional()
+                .orElseThrow();
     }
 
     @Test

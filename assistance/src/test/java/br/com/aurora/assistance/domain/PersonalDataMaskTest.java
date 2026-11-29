@@ -40,6 +40,17 @@ class PersonalDataMaskTest {
         assertThat(mask.restore("A PLACA-1 bateu na PLACA-2.")).isEqualTo("A BRA2E19 bateu na ABC1234.");
     }
 
+    @Test
+    void holdsAPseudonymAtTheEndOfAStreamUntilItEnds() {
+        mask.mask("A placa é BRA2E19.");
+        PersonalDataMask.Restoring restoring = mask.restoring();
+
+        assertThat(restoring.next("Anotei a ")).isEqualTo("Anotei a ");
+        assertThat(restoring.next("PLACA-")).isEmpty();
+        assertThat(restoring.next("1")).isEmpty();
+        assertThat(restoring.rest()).isEqualTo("BRA2E19");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"PLACA-1", "PLACA1", "placa-1"})
     void takesThePlateBackHoweverTheModelWroteThePseudonym(String pseudonym) {

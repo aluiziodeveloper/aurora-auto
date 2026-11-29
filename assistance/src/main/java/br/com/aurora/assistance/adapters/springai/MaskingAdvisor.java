@@ -2,33 +2,74 @@ package br.com.aurora.assistance.adapters.springai;
 
 import br.com.aurora.assistance.domain.PersonalDataMask;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.UnaryOperator;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
+import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
+import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.core.Ordered;
+import reactor.core.publisher.Flux;
 
 /**
- * RN04 as an advisor: the user messages are masked on the way to the model, and the plates come back in its answer.
- * Only the blocking call for now: a streamed answer splits a pseudonym across chunks (lesson 06-11).
+ * RN04 as an advisor: the user messages are masked on the way to the model, and the plates come back in its answer,
+ * in a blocking call and in a streamed one.
  */
-public final class MaskingAdvisor implements CallAdvisor {
+public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
 
     @Override
     public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
         PersonalDataMask mask = new PersonalDataMask();
+        return restored(chain.nextCall(masked(request, mask)), mask::restore);
+    }
+
+    // A CallAdvisor is skipped by stream(): without this, the streamed call sent the CPF to the model (lesson 06-11).
+    @Override
+    public Flux<ChatClientResponse> adviseStream(ChatClientRequest request, StreamAdvisorChain chain) {
+        PersonalDataMask mask = new PersonalDataMask();
+        // qwen3:8b streamed PLACA-1 as PL, ACA, - and 1: no part alone is a pseudonym (lesson 06-11).
+        PersonalDataMask.Restoring restoring = mask.restoring();
+        AtomicReference<@Nullable ChatClientResponse> last = new AtomicReference<>();
+        return chain.nextStream(masked(request, mask))
+                .map(part -> {
+                    last.set(part);
+                    return restored(part, restoring::next);
+                })
+                .concatWith(Flux.defer(() -> {
+                    String rest = restoring.rest();
+                    ChatClientResponse end = last.get();
+                    return rest.isEmpty() || end == null
+                            ? Flux.empty()
+                            : Flux.just(end.mutate()
+                                    .chatResponse(new ChatResponse(List.of(new Generation(new AssistantMessage(rest)))))
+                                    .build());
+                }));
+    }
+
+    private static ChatClientRequest masked(ChatClientRequest request, PersonalDataMask mask) {
         Prompt prompt = request.prompt();
         List<Message> masked = prompt.getInstructions().stream()
                 .map(message -> message instanceof UserMessage user ? masked(user, mask) : message)
                 .toList();
-        ChatClientResponse response = chain.nextCall(request.mutate()
-                .prompt(prompt.mutate().messages(masked).build())
-                .build());
+        return request.mutate().prompt(prompt.mutate().messages(masked).build()).build();
+    }
+
+    // A message with only a photo has no text, and nothing to mask in it.
+    private static Message masked(UserMessage user, PersonalDataMask mask) {
+        String text = user.getText();
+        return text == null ? user : user.mutate().text(mask.mask(text)).build();
+    }
+
+    private static ChatClientResponse restored(ChatClientResponse response, UnaryOperator<String> restore) {
         ChatResponse answer = response.chatResponse();
         if (answer == null) {
             return response;
@@ -40,7 +81,7 @@ public final class MaskingAdvisor implements CallAdvisor {
                     return text == null
                             ? generation
                             : new Generation(
-                                    output.mutate().content(mask.restore(text)).build(), generation.getMetadata());
+                                    output.mutate().content(restore.apply(text)).build(), generation.getMetadata());
                 })
                 .toList();
         return response.mutate()
@@ -49,12 +90,6 @@ public final class MaskingAdvisor implements CallAdvisor {
                         .generations(restored)
                         .build())
                 .build();
-    }
-
-    // A message with only a photo has no text, and nothing to mask in it.
-    private static Message masked(UserMessage user, PersonalDataMask mask) {
-        String text = user.getText();
-        return text == null ? user : user.mutate().text(mask.mask(text)).build();
     }
 
     @Override
