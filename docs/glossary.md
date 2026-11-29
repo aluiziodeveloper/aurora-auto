@@ -72,6 +72,7 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **ProblemDetail** | The body of an HTTP error by RFC 9457 (`application/problem+json`): status, title, detail and properties of its own (`cover`); `ClaimsProblems` turns each refusal of the claims context into one | 05-10 |
 | **assistant model** (modelo do atendimento) | `AssistantModel`: the port through which the assistance use cases ask a language model, in the words of the assistance (`Question`, `Answer`); `ChatClientAssistantModel` implements it with Spring AI | 06-04 |
 | **hand-off** (passagem para uma pessoa) | `Answer.HAND_OFF`: what the policyholder hears when the model gave no answer or could not be reached; a person goes on with the conversation, and nothing is made up in its place | 06-04 |
+| **system prompt** (prompt de sistema) | `SystemPrompt`: the assistant's instructions, in a versioned file (`prompts/assistant-system-v2.st`) chosen by `aurora.assistance.system-prompt`; v2 tells the model it has no policy data and must not state coverage, deductible, amounts, deadlines or claim status (INC-06) | 06-06 |
 
 ## Build and Java
 
@@ -121,3 +122,4 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **temperature** (temperatura) | How much the model varies its choice of the next word; Spring AI 2 sends none by default, so the model's own applies (0.6 for `qwen3:8b`). Zero makes the answer repeatable, not right | 06-03 |
 | **finish reason** (motivo de fim) | Why the model stopped; Spring AI 2.1 maps it to a category the same for every provider (`COMPLETED`, `TRUNCATED`, `TOOL_CALL`, `FILTERED`) | 06-03 |
 | **retry** (nova tentativa) | Spring AI calls the model again after a failure that may pass, waiting longer each time (`spring.ai.retry.*`). The default, 10 more attempts from 2 s up to 3 min apart, keeps a chat waiting for minutes; the assistance makes one more attempt, half a second later | 06-04 |
+| **prompt template** | Spring AI's `PromptTemplate`: a text with variables between braces (`{today}`), filled in by StringTemplate | 06-06 |

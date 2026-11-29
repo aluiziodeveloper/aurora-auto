@@ -20,3 +20,8 @@ spring:
       max-attempts: 1
       backoff:
         initial-interval: 500ms
+
+aurora:
+  assistance:
+    # v1 is the prompt of INC-06; v2 tells the model it has no policy data (lesson 06-06).
+    system-prompt: classpath:prompts/assistant-system-v2.st
