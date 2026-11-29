@@ -47,7 +47,7 @@ class AssistanceConfiguration {
     }
 
     @Bean
-    DraftNotice draftNotice(NoticeExtractor extractor) {
-        return new DraftNotice(extractor);
+    DraftNotice draftNotice(NoticeExtractor extractor, Clock clock) {
+        return new DraftNotice(extractor, clock);
     }
 }

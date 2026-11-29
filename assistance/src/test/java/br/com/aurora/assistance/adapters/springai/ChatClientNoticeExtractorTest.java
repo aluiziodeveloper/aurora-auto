@@ -26,16 +26,22 @@ class ChatClientNoticeExtractorTest {
             Clock.fixed(Instant.parse("2026-11-28T15:00:00Z"), ZoneOffset.UTC));
 
     private static final Question MESSAGE =
-            new Question("Ontem um caminhão bateu na traseira do meu carro, placa BRA2E19.");
+            new Question("Ontem um caminhão bateu na traseira do meu carro, placa bra-2e19, apólice aur 2026 000123.");
 
     private final List<Prompt> prompts = new ArrayList<>();
 
-    private NoticeDraft extract(String json) {
+    // The model answers with each JSON in turn, one per call, and repeats the last one.
+    private NoticeDraft extract(String... answers) {
+        return extract(MESSAGE, answers);
+    }
+
+    private NoticeDraft extract(Question message, String... answers) {
         ChatModel model = prompt -> {
             prompts.add(prompt);
+            String json = answers[Math.min(prompts.size(), answers.length) - 1];
             return new ChatResponse(List.of(new Generation(new AssistantMessage(json))));
         };
-        return new ChatClientNoticeExtractor(ChatClient.builder(model), PROMPT).extract(MESSAGE);
+        return new ChatClientNoticeExtractor(ChatClient.builder(model), PROMPT).extract(message);
     }
 
     @Test
@@ -71,5 +77,38 @@ class ChatClientNoticeExtractorTest {
         Prompt prompt = prompts.getFirst();
         assertThat(prompt.getSystemMessage().getText()).startsWith(PROMPT.render());
         assertThat(prompt.getUserMessage().getText()).startsWith(MESSAGE.text());
+    }
+
+    @Test
+    void asksAgainWhenTheAnswerBreaksTheSchema() {
+        NoticeDraft draft = extract("""
+                {"policyNumber": null, "plate": "bra-2e19", "eventDate": "2026-11-27"}""", """
+                {"policyNumber": null, "plate": "BRA2E19", "eventDate": "2026-11-27"}""");
+
+        assertThat(draft.plate()).isEqualTo("BRA2E19");
+        assertThat(prompts).hasSize(2);
+        // The second attempt carries the validation error back to the model.
+        assertThat(prompts.get(1).getUserMessage().getText())
+                .contains("Output JSON validation failed because of: does not match the regex pattern");
+    }
+
+    @Test
+    void aFieldThatNeverFitsTheSchemaIsDropped() {
+        // The first call and 3 more attempts; after the last one, validateSchema() logs a warning and hands over the
+        // answer as it came (lesson 06-08).
+        NoticeDraft draft = extract("""
+                {"policyNumber": null, "plate": "bra-2e19", "eventDate": "2026-11-27"}""");
+
+        assertThat(prompts).hasSize(4);
+        assertThat(draft).isEqualTo(new NoticeDraft(null, null, LocalDate.of(2026, 11, 27)));
+    }
+
+    @Test
+    void aValueTheMessageDoesNotHaveIsDropped() {
+        // qwen3:8b wrote AUR-2026-000123 for "a 2026-000123", with three wordings of the schema (lesson 06-08).
+        NoticeDraft draft = extract(new Question("Minha apólice é a 2026-000123 e a placa é BRA2E19. Bati hoje."), """
+                {"policyNumber": "AUR-2026-000123", "plate": "BRA2E19", "eventDate": "2026-11-28"}""");
+
+        assertThat(draft).isEqualTo(new NoticeDraft(null, "BRA2E19", LocalDate.of(2026, 11, 28)));
     }
 }

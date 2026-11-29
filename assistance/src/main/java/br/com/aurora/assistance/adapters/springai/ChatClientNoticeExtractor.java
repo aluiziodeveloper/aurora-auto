@@ -29,10 +29,12 @@ public final class ChatClientNoticeExtractor implements NoticeExtractor {
                     .system(systemPrompt.render())
                     .user(message.text())
                     .call()
-                    .entity(ExtractedNotice.class);
+                    // Checks the answer against the schema; on a mismatch, asks again with the error, up to 3 more
+                    // times.
+                    .entity(ExtractedNotice.class, spec -> spec.validateSchema());
         } catch (RestClientException | TransientAiException | NonTransientAiException failure) {
             throw new AssistantModelUnavailable(failure);
         }
-        return extracted == null ? NoticeDraft.EMPTY : extracted.toDraft();
+        return extracted == null ? NoticeDraft.EMPTY : extracted.toDraft(message);
     }
 }

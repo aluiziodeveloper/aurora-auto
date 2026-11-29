@@ -37,4 +37,13 @@ class NoticeDraftTest {
                 .isThrownBy(() -> new NoticeDraft("AUR-2026-000123", "", null))
                 .withMessage("a field of the notice is blank: say null instead");
     }
+
+    @Test
+    void anEventDateAfterTodayIsDropped() {
+        // No claim happens in the future: the assistant asks for the date again.
+        NoticeDraft draft = new NoticeDraft(null, "BRA2E19", LocalDate.of(2026, 11, 30));
+
+        assertThat(draft.asOf(LocalDate.of(2026, 11, 28)).eventDate()).isNull();
+        assertThat(draft.asOf(LocalDate.of(2026, 11, 30)).eventDate()).isEqualTo(LocalDate.of(2026, 11, 30));
+    }
 }

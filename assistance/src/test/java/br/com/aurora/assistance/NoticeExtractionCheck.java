@@ -2,6 +2,7 @@ package br.com.aurora.assistance;
 
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
+import br.com.aurora.assistance.application.DraftNotice;
 import br.com.aurora.assistance.domain.NoticeDraft;
 import br.com.aurora.assistance.domain.Question;
 import java.time.Clock;
@@ -71,7 +72,26 @@ class NoticeExtractionCheck {
                     "Batida leve em 3 de novembro, placa BRA2E19, apólice AUR-2026-000456.",
                     "AUR-2026-000456",
                     "BRA2E19",
-                    LocalDate.of(2026, 11, 3)));
+                    LocalDate.of(2026, 11, 3)),
+            // Written the way people write them (lesson 06-08).
+            new Case(
+                    "Bateram no meu carro hoje, placa bra-2e19, apólice aur 2026 000123.",
+                    "AUR-2026-000123",
+                    "BRA2E19",
+                    LocalDate.of(2026, 11, 28)),
+            new Case(
+                    "Colisão ontem com o carro de placa ABC 1234. Apólice número AUR2026000123.",
+                    "AUR-2026-000123",
+                    "ABC1234",
+                    LocalDate.of(2026, 11, 27)),
+            new Case(
+                    "Minha apólice é a 2026-000123 e a placa é BRA2E19. Bati hoje.",
+                    null,
+                    "BRA2E19",
+                    LocalDate.of(2026, 11, 28)),
+            new Case("Placa BRA 2E19. Bati no dia 25.", null, "BRA2E19", LocalDate.of(2026, 11, 25)),
+            // A date after today: no claim happens in the future (lesson 06-08).
+            new Case("Placa BRA2E19. Bati no dia 30.", null, "BRA2E19", null));
 
     @Autowired
     ChatModel ollama;
@@ -98,13 +118,23 @@ class NoticeExtractionCheck {
                 return ollama.getOptions();
             }
         };
-        var extractor = new ChatClientNoticeExtractor(ChatClient.builder(recording), new SystemPrompt(prompt, TODAY));
+        // Through the use case, as the assistant will call it: the domain rules apply too.
+        var draftNotice = new DraftNotice(
+                new ChatClientNoticeExtractor(ChatClient.builder(recording), new SystemPrompt(prompt, TODAY)), TODAY);
         int right = 0;
         int invented = 0;
         int blank = 0;
         int fields = 0;
+        int calls = 0;
+        @Nullable Prompt retried = null;
         for (Case c : CASES) {
-            NoticeDraft draft = extractor.extract(new Question(c.message()));
+            int before = prompts.size();
+            NoticeDraft draft = draftNotice.draft(new Question(c.message()));
+            int attempts = prompts.size() - before;
+            calls += attempts;
+            if (attempts > 1 && retried == null) {
+                retried = prompts.get(before + 1);
+            }
             String[] verdicts = {
                 verdict(c.policyNumber(), draft.policyNumber()),
                 verdict(c.plate(), draft.plate()),
@@ -114,15 +144,20 @@ class NoticeExtractionCheck {
             invented += (int) Arrays.stream(verdicts).filter("INVENTED"::equals).count();
             blank += (int) Arrays.stream(verdicts).filter("BLANK"::equals).count();
             fields += verdicts.length;
-            System.out.printf("%-60.60s | %s | %s%n", c.message(), String.join(" ", verdicts), draft);
+            System.out.printf("%-60.60s | %s | %d | %s%n", c.message(), String.join(" ", verdicts), attempts, draft);
         }
         System.out.printf(
-                "%s: right %d of %d fields, invented %d, blank %d%n",
-                prompt.getFilename(), right, fields, invented, blank);
+                "%s: right %d of %d fields, invented %d, blank %d; %d calls for %d messages%n",
+                prompt.getFilename(), right, fields, invented, blank, calls, CASES.size());
         Prompt first = prompts.getFirst();
         System.out.printf(
                 "--- system%n%s%n--- user%n%s%n",
                 first.getSystemMessage().getText(), first.getUserMessage().getText());
+        if (retried != null) {
+            // The second attempt of the first message that needed one: what the validation sent back.
+            System.out.println("--- second attempt");
+            retried.getInstructions().forEach(m -> System.out.printf("[%s] %s%n", m.getMessageType(), m.getText()));
+        }
     }
 
     private static String verdict(@Nullable Object expected, @Nullable Object actual) {

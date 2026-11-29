@@ -43,4 +43,12 @@ public record NoticeDraft(
     public boolean isComplete() {
         return missing().isEmpty();
     }
+
+    /** The draft as of today: an event date after today is dropped, because no claim happens in the future. */
+    public NoticeDraft asOf(LocalDate today) {
+        if (eventDate != null && eventDate.isAfter(today)) {
+            return new NoticeDraft(policyNumber, plate, null);
+        }
+        return this;
+    }
 }
