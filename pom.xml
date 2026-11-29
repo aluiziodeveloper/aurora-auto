@@ -25,6 +25,7 @@
     <error-prone.version>2.53.0</error-prone.version>
     <nullaway.version>0.14.4</nullaway.version>
     <spring-ai.version>2.1.0</spring-ai.version>
+    <spring-modulith.version>2.2.0</spring-modulith.version>
     <archunit.version>1.5.1</archunit.version>
     <jqwik.version>1.10.2</jqwik.version>
   </properties>
@@ -35,6 +36,7 @@
     <module>policy</module>
     <module>inspection</module>
     <module>claims</module>
+    <module>backoffice</module>
     <module>architecture-tests</module>
     <module>assistance</module>
     <module>labs/model-choice</module>
@@ -76,6 +78,13 @@
         <groupId>net.jqwik</groupId>
         <artifactId>jqwik</artifactId>
         <version>${jqwik.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.modulith</groupId>
+        <artifactId>spring-modulith-bom</artifactId>
+        <version>${spring-modulith.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
       <dependency>
         <groupId>org.springframework.ai</groupId>

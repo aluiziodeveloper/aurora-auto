@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import br.com.aurora.inspection.adapters.memory.InMemoryInspectionRepository;
 import br.com.aurora.inspection.domain.InspectionId;
 import br.com.aurora.shared.domain.Money;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +17,8 @@ class InspectionUseCasesTest {
 
     private final InMemoryInspectionRepository inspections = new InMemoryInspectionRepository();
     private final ScheduleInspection schedule = new ScheduleInspection(inspections);
-    private final CompleteInspection complete = new CompleteInspection(inspections);
+    private final List<InspectionCompleted> published = new ArrayList<>();
+    private final CompleteInspection complete = new CompleteInspection(inspections, published::add);
     private final InspectionQueries queries = new InspectionQueries(inspections);
 
     @Test
@@ -32,6 +35,7 @@ class InspectionUseCasesTest {
         assertThat(complete.complete(id, Money.of("47300.00")))
                 .isEqualTo(new InspectionReport(CLAIM, Money.of("47300.00")));
         assertThat(inspections.find(id).orElseThrow().damageEstimate()).contains(Money.of("47300.00"));
+        assertThat(published).containsExactly(new InspectionCompleted(CLAIM, Money.of("47300.00")));
     }
 
     @Test

@@ -66,6 +66,9 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **fake** | An in-memory implementation of a port for the use case tests (`InMemoryClaimRepository`); it must keep the promises the real adapter keeps, or the tests pass on a behavior production does not have | 05-08 |
 | **port contract test** (teste de contrato da porta) | One abstract suite of what a port promises (`ClaimRepositoryContract`), run on the fake and on the real adapter (`JpaClaimRepositoryIT`, PostgreSQL by Testcontainers); if both pass, the fake tells the truth | 05-08 |
 | **migration** (migração) | A versioned SQL script that Flyway applies once, in order (`V1__create_claims.sql`); Hibernate only validates the entities against it | 05-08 |
+| **modular monolith** (monólito modular) | One application, one deploy, with the contexts as modules whose borders are checked at build time: the `backoffice` | 05-09 |
+| **application module** (módulo da aplicação) | For Spring Modulith, each package right below the application's (`br.com.aurora.claims`); `@ApplicationModule` says which modules it may use | 05-09 |
+| **named interface** (interface nomeada) | The part of a module others may use (`@NamedInterface("application")`); the rest is internal, and using it fails `ModularityTest` | 05-09 |
 
 ## Build and Java
 

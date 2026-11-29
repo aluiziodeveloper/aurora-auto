@@ -3,6 +3,8 @@
  * domain.
  */
 @NullMarked
+@NamedInterface("application")
 package br.com.aurora.policy.application;
 
 import org.jspecify.annotations.NullMarked;
+import org.springframework.modulith.NamedInterface;
