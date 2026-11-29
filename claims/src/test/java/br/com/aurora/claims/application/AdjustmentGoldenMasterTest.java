@@ -11,6 +11,7 @@ import br.com.aurora.claims.domain.IdempotencyKey;
 import br.com.aurora.claims.domain.VehicleCondition;
 import br.com.aurora.inspection.adapters.memory.InMemoryInspectionRepository;
 import br.com.aurora.inspection.application.CompleteInspection;
+import br.com.aurora.inspection.application.InspectionQueries;
 import br.com.aurora.inspection.application.InspectionReport;
 import br.com.aurora.inspection.application.ScheduleInspection;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
@@ -94,7 +95,11 @@ class AdjustmentGoldenMasterTest {
         ClaimId id = new ReportClaim(claims, policyContext, (claim, plate) -> {}, publisher, CLOCK)
                 .report(new ReportClaimCommand(
                         new IdempotencyKey("golden"), "AUR-2026-000123", "BRA2E19", EVENT, VehicleCondition.DRIVABLE));
-        new StartInspection(claims, new InspectionContextGateway(new ScheduleInspection(inspections))).start(id);
+        new StartInspection(
+                        claims,
+                        new InspectionContextGateway(
+                                new ScheduleInspection(inspections), new InspectionQueries(inspections)))
+                .start(id);
         InspectionReport report = new CompleteInspection(inspections)
                 .complete(inspections.findByClaim(id.value()).orElseThrow().id(), Money.of(c[3]));
         new AdjustClaim(claims, policyContext, publisher, CLOCK)

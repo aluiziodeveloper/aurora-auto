@@ -3,6 +3,7 @@ package br.com.aurora.claims.domain;
 import br.com.aurora.claims.domain.ClaimEvent.ClaimDenied;
 import br.com.aurora.claims.domain.ClaimEvent.ClaimReported;
 import br.com.aurora.claims.domain.ClaimEvent.IndemnityPaid;
+import br.com.aurora.claims.domain.ClaimEvent.MarkedForReview;
 import br.com.aurora.claims.domain.ClaimEvent.RepairApproved;
 import br.com.aurora.claims.domain.ClaimEvent.TotalLossDeclared;
 import br.com.aurora.claims.domain.ClaimStatus.Completed;
@@ -65,6 +66,22 @@ public final class Claim {
 
     public Set<ReviewReason> reviewReasons() {
         return Set.copyOf(reviewReasons);
+    }
+
+    /**
+     * RN16: a signal marks the claim for a person's review and changes nothing else. Only the reasons the claim did
+     * not have yet are recorded, so screening twice does not mark twice.
+     */
+    public void markForReview(Set<ReviewReason> reasons) {
+        Set<ReviewReason> added = EnumSet.noneOf(ReviewReason.class);
+        for (ReviewReason reason : reasons) {
+            if (reviewReasons.add(reason)) {
+                added.add(reason);
+            }
+        }
+        if (!added.isEmpty()) {
+            events.add(new MarkedForReview(added));
+        }
     }
 
     public ClaimStatus status() {

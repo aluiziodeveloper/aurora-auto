@@ -48,6 +48,11 @@ class PolicyContextGatewayTest {
     }
 
     @Test
+    void answersTheStartOfTheCoverage() {
+        assertThat(gateway.coverageStartOf("AUR-2026-000123")).isEqualTo(LocalDate.parse("2026-01-10"));
+    }
+
+    @Test
     void translatesEachAssessmentOfThePolicyContext() {
         LocalDate inside = LocalDate.parse("2026-11-02");
         assertThat(gateway.assess("AUR-2026-000123", inside, Money.of("47300.00")))
