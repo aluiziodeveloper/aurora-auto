@@ -1,6 +1,7 @@
 package br.com.aurora.assistance.application;
 
 import br.com.aurora.assistance.domain.Answer;
+import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -9,11 +10,12 @@ import java.util.function.Consumer;
 public interface AssistantModel {
 
     /**
-     * Returns the model's answer, or empty when the model answered with no text.
+     * Returns the model's answer to a question of the conversation, written with what was said before in it, or empty
+     * when the model answered with no text.
      *
      * @throws AssistantModelUnavailable when the model could not be reached
      */
-    Optional<Answer> answer(Question question);
+    Optional<Answer> answer(ConversationId conversation, Question question);
 
     /**
      * Returns the model's answer, passing on each part of its text as it arrives. A model that does not stream gives
@@ -21,8 +23,8 @@ public interface AssistantModel {
      *
      * @throws AssistantModelUnavailable when the model could not be reached
      */
-    default Optional<Answer> answer(Question question, Consumer<String> parts) {
-        Optional<Answer> answer = answer(question);
+    default Optional<Answer> answer(ConversationId conversation, Question question, Consumer<String> parts) {
+        Optional<Answer> answer = answer(conversation, question);
         answer.ifPresent(whole -> parts.accept(whole.text()));
         return answer;
     }

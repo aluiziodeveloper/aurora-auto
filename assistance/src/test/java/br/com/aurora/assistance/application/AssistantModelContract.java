@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 
 import br.com.aurora.assistance.domain.Answer;
+import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -32,7 +33,7 @@ public abstract class AssistantModelContract {
 
     @Test
     void answersAQuestionWithText() {
-        Optional<Answer> answer = assertTimeout(patience(), () -> model().answer(QUESTION));
+        Optional<Answer> answer = assertTimeout(patience(), () -> model().answer(ConversationId.newOne(), QUESTION));
 
         assertThat(answer).hasValueSatisfying(text -> assertThat(text.text()).isNotBlank());
         assertThat(answer.orElseThrow().handedOff()).isFalse();
@@ -42,7 +43,8 @@ public abstract class AssistantModelContract {
     void theStreamedPartsMakeTheWholeAnswer() {
         List<String> parts = new ArrayList<>();
 
-        Optional<Answer> answer = assertTimeout(patience(), () -> model().answer(QUESTION, parts::add));
+        Optional<Answer> answer =
+                assertTimeout(patience(), () -> model().answer(ConversationId.newOne(), QUESTION, parts::add));
 
         assertThat(parts).isNotEmpty();
         assertThat(answer).map(Answer::text).contains(String.join("", parts));
@@ -50,12 +52,13 @@ public abstract class AssistantModelContract {
 
     @Test
     void aModelOutOfReachIsUnavailable() {
-        assertThatThrownBy(() -> unreachable().answer(QUESTION)).isInstanceOf(AssistantModelUnavailable.class);
+        assertThatThrownBy(() -> unreachable().answer(ConversationId.newOne(), QUESTION))
+                .isInstanceOf(AssistantModelUnavailable.class);
     }
 
     @Test
     void aModelOutOfReachIsUnavailableWhenStreamingToo() {
-        assertThatThrownBy(() -> unreachable().answer(QUESTION, part -> {}))
+        assertThatThrownBy(() -> unreachable().answer(ConversationId.newOne(), QUESTION, part -> {}))
                 .isInstanceOf(AssistantModelUnavailable.class);
     }
 }

@@ -3,6 +3,7 @@ package br.com.aurora.assistance;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
+import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.session.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +35,9 @@ class StreamingCheck {
 
     @Autowired
     ChatModel chatModel;
+
+    @Autowired
+    SessionService sessions;
 
     @Value("${aurora.assistance.system-prompt}")
     Resource prompt;
@@ -64,16 +69,17 @@ class StreamingCheck {
         };
         var model = new ChatClientAssistantModel(
                 ChatClient.builder(recording).defaultAdvisors(new MaskingAdvisor()),
-                new SystemPrompt(prompt, Clock.systemUTC()));
+                new SystemPrompt(prompt, Clock.systemUTC()),
+                sessions);
 
         // The first call loads the model in the Ollama: it is not timed.
-        model.answer(new Question("Bom dia."));
+        model.answer(ConversationId.newOne(), new Question("Bom dia."));
         fromModel.clear();
 
         List<String> parts = new ArrayList<>();
         List<Long> arrivals = new ArrayList<>();
         long start = System.nanoTime();
-        var answer = model.answer(QUESTION, part -> {
+        var answer = model.answer(ConversationId.newOne(), QUESTION, part -> {
             arrivals.add((System.nanoTime() - start) / 1_000_000);
             parts.add(part);
         });

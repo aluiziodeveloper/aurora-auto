@@ -11,6 +11,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.session.DefaultSessionService;
+import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.web.client.ResourceAccessException;
 
@@ -23,7 +25,11 @@ class ScriptedAssistantModelTest extends AssistantModelContract {
 
     private static AssistantModel over(ChatModel chatModel) {
         return new ChatClientAssistantModel(
-                ChatClient.builder(chatModel).defaultAdvisors(new MaskingAdvisor()), SYSTEM);
+                ChatClient.builder(chatModel).defaultAdvisors(new MaskingAdvisor()),
+                SYSTEM,
+                DefaultSessionService.builder()
+                        .sessionRepository(InMemorySessionRepository.builder().build())
+                        .build());
     }
 
     @Override

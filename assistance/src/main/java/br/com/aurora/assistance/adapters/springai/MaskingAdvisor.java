@@ -21,8 +21,8 @@ import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
 
 /**
- * RN04 as an advisor: the user messages are masked on the way to the model, and the plates come back in its answer,
- * in a blocking call and in a streamed one.
+ * RN04 as an advisor: the messages of the conversation are masked on the way to the model, and the plates come back in
+ * its answer, in a blocking call and in a streamed one.
  */
 public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
 
@@ -58,7 +58,13 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
     private static ChatClientRequest masked(ChatClientRequest request, PersonalDataMask mask) {
         Prompt prompt = request.prompt();
         List<Message> masked = prompt.getInstructions().stream()
-                .map(message -> message instanceof UserMessage user ? masked(user, mask) : message)
+                .map(message -> switch (message) {
+                    case UserMessage user -> masked(user, mask);
+                    // The session gives back the answers as the policyholder read them, with the plates restored.
+                    // Masking only the questions sent BRA2E19 to the model on the next call (lesson 07-02).
+                    case AssistantMessage answer -> masked(answer, mask);
+                    default -> message;
+                })
                 .toList();
         return request.mutate().prompt(prompt.mutate().messages(masked).build()).build();
     }
@@ -67,6 +73,12 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
     private static Message masked(UserMessage user, PersonalDataMask mask) {
         String text = user.getText();
         return text == null ? user : user.mutate().text(mask.mask(text)).build();
+    }
+
+    // An answer that only calls tools has no text.
+    private static Message masked(AssistantMessage answer, PersonalDataMask mask) {
+        String text = answer.getText();
+        return text == null ? answer : answer.mutate().content(mask.mask(text)).build();
     }
 
     private static ChatClientResponse restored(ChatClientResponse response, UnaryOperator<String> restore) {
