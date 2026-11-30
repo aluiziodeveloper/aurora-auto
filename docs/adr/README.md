@@ -10,3 +10,4 @@ new record supersedes it and the old one says so in its status.
 | [0003](0003-taming-the-legacy-claims.md) | Taming the legacy claims service: characterization, golden master, calisthenics, the claim aggregate, the total loss rule | Accepted |
 | [0004](0004-application-layer-and-adapters.md) | The application layer and adapters: use cases and ports, idempotency, contract tests, the modular monolith, the REST edge | Accepted |
 | [0005](0005-spring-ai-behind-ports.md) | Spring AI behind ports: the model ports, hand-off on failure, versioned prompts, checked structured output, the photo report, RN04 as an advisor, streaming, the provider by configuration, the port contract | Accepted |
+| [0006](0006-sessions.md) | The conversation as a session: behind the port, masked from every source, the view cut by turns, the summary trusted for nothing, the log in PostgreSQL, the search tool, no ChatMemory | Accepted |
