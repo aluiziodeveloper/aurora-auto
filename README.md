@@ -126,6 +126,7 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 | `assistance` | The assistance context: `AnswerQuestion` asks the `AssistantModel` port, which Spring AI implements in `adapters.springai` with the system prompt of `prompts/`; a model out of reach hands the policyholder off to a person; `DraftNotice` takes the claim notice fields from the policyholder's message with structured output, checked against a schema, against the message and against today's date; `MaskingAdvisor` masks the personal data of every call to the model (RN04), streamed or not; `spring.ai.model.chat` picks the provider, the Ollama API by default or the OpenAI API; `AssistantModelContract` is what any provider must do in its place |
 | `labs/model-choice` | Lab: which local model calls the Aurora tools right, on CPU ([results](labs/model-choice/README.md)) |
 | `labs/chat-client` | Lab: the first call through the Spring AI `ChatClient`, with the prompt of INC-06 ([notes](labs/chat-client/README.md)) |
+| `labs/chatmemory-migration` | Lab: an assistant on the deprecated `ChatMemory` API, moved to the Session API, with its old conversations ([notes](labs/chatmemory-migration/README.md)) |
 | `docker/dev.Dockerfile` | The development container (JDK 25, Maven 3.9.16) |
 | `docker/postgres/init.sql` | Enables pgvector when the database is created |
 | `compose.yaml` | Local services |
