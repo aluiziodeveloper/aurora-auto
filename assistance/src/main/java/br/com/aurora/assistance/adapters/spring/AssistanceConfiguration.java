@@ -6,14 +6,19 @@ import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
 import br.com.aurora.assistance.adapters.springai.CoverageTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
+import br.com.aurora.assistance.adapters.springai.SessionConversationTokens;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
+import br.com.aurora.assistance.adapters.springai.TokenUsageAdvisor;
+import br.com.aurora.assistance.adapters.springai.ToolCallLimitProblems;
 import br.com.aurora.assistance.adapters.springai.ToolProblems;
 import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
 import br.com.aurora.assistance.application.CheckCoverage;
+import br.com.aurora.assistance.application.ConversationTokens;
 import br.com.aurora.assistance.application.DraftNotice;
 import br.com.aurora.assistance.application.ListCoverages;
 import br.com.aurora.assistance.application.NoticeExtractor;
+import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
 import br.com.aurora.policy.application.PolicyQueries;
@@ -21,6 +26,7 @@ import java.time.Clock;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.session.compaction.ChatModelSummarizer;
@@ -31,6 +37,7 @@ import org.springframework.ai.session.compaction.WindowCompactionStrategy;
 import org.springframework.ai.session.tool.SessionRecallTools;
 import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
@@ -87,12 +94,15 @@ class AssistanceConfiguration {
             CompactionTrigger trigger,
             CompactionStrategy strategy,
             CheckCoverage checkCoverage,
-            ListCoverages listCoverages) {
+            ListCoverages listCoverages,
+            ConversationTokens tokens) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
         // checkCoverage and listCoverages: the model asks the policy, through a use case per question (08-03, 08-05).
         builder.defaultTools(
                 SessionRecallTools.builder(sessions).build(), new CoverageTools(checkCoverage, listCoverages));
+        // RN14: each turn adds what it spent to its conversation, every round of the tool loop counted (08-07).
+        builder.defaultAdvisors(new TokenUsageAdvisor(tokens));
         return new ChatClientAssistantModel(
                 builder,
                 systemPrompt,
@@ -121,6 +131,21 @@ class AssistanceConfiguration {
         return new ListCoverages(policies, clock);
     }
 
+    // RN14: the ToolCallingManager the auto-configuration builds, with the limits of spring.ai.tools.limits, wrapped so
+    // that the model reads a breached limit as a problem in Portuguese (lesson 08-07). A BeanPostProcessor keeps every
+    // setting of the auto-configured manager; static, because it runs before the other beans of this class.
+    @Bean
+    static BeanPostProcessor toolCallLimitProblems() {
+        return new BeanPostProcessor() {
+            @Override
+            public Object postProcessAfterInitialization(Object bean, String name) {
+                return bean instanceof ToolCallingManager manager && !(bean instanceof ToolCallLimitProblems)
+                        ? new ToolCallLimitProblems(manager)
+                        : bean;
+            }
+        };
+    }
+
     // What the model reads when a tool fails outside its use case: a problem with what to do, never the message of the
     // exception (lesson 08-06). The ToolCallingManager of Spring AI takes this bean in place of its default processor.
     @Bean
@@ -128,9 +153,18 @@ class AssistanceConfiguration {
         return new ToolProblems();
     }
 
+    // RN14: the tokens each conversation spent, as events of its session (lesson 08-07).
     @Bean
-    AnswerQuestion answerQuestion(AssistantModel model) {
-        return new AnswerQuestion(model);
+    ConversationTokens conversationTokens(SessionService sessions) {
+        return new SessionConversationTokens(sessions);
+    }
+
+    @Bean
+    AnswerQuestion answerQuestion(
+            AssistantModel model,
+            ConversationTokens tokens,
+            @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget) {
+        return new AnswerQuestion(model, tokens, new TokenBudget(tokenBudget));
     }
 
     @Bean

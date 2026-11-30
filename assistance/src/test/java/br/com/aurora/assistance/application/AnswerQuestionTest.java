@@ -6,8 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import br.com.aurora.assistance.domain.Answer;
 import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
+import br.com.aurora.assistance.domain.TokenBudget;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -17,10 +20,32 @@ class AnswerQuestionTest {
 
     private static final Question QUESTION = new Question("A minha apólice cobre a troca de vidros?");
 
+    private static final TokenBudget BUDGET = new TokenBudget(60_000);
+
+    /** The tokens each conversation spent, in memory. */
+    static final class SpentTokens implements ConversationTokens {
+
+        private final Map<ConversationId, Integer> spent = new HashMap<>();
+
+        @Override
+        public int spent(ConversationId conversation) {
+            return spent.getOrDefault(conversation, 0);
+        }
+
+        @Override
+        public void spend(ConversationId conversation, int tokens) {
+            spent.merge(conversation, tokens, Integer::sum);
+        }
+    }
+
+    private static AnswerQuestion answering(AssistantModel model) {
+        return new AnswerQuestion(model, new SpentTokens(), BUDGET);
+    }
+
     @Test
     void passesOnTheModelAnswer() {
         AnswerQuestion answerQuestion =
-                new AnswerQuestion((conversation, question) -> Optional.of(Answer.fromModel("Vou consultar.")));
+                answering((conversation, question) -> Optional.of(Answer.fromModel("Vou consultar.")));
 
         Answer answer = answerQuestion.answer(CONVERSATION, QUESTION);
 
@@ -30,7 +55,7 @@ class AnswerQuestionTest {
 
     @Test
     void handsOffWhenTheModelGivesNoAnswer() {
-        AnswerQuestion answerQuestion = new AnswerQuestion((conversation, question) -> Optional.empty());
+        AnswerQuestion answerQuestion = answering((conversation, question) -> Optional.empty());
 
         Answer answer = answerQuestion.answer(CONVERSATION, QUESTION);
 
@@ -40,7 +65,7 @@ class AnswerQuestionTest {
 
     @Test
     void handsOffWhenTheModelIsUnavailable() {
-        AnswerQuestion answerQuestion = new AnswerQuestion((conversation, question) -> {
+        AnswerQuestion answerQuestion = answering((conversation, question) -> {
             throw new AssistantModelUnavailable(new IllegalStateException("connection refused"));
         });
 
@@ -50,7 +75,7 @@ class AnswerQuestionTest {
     @Test
     void aModelThatDoesNotStreamGivesTheWholeAnswerAsOnePart() {
         AnswerQuestion answerQuestion =
-                new AnswerQuestion((conversation, question) -> Optional.of(Answer.fromModel("Vou consultar.")));
+                answering((conversation, question) -> Optional.of(Answer.fromModel("Vou consultar.")));
         List<String> parts = new ArrayList<>();
 
         Answer answer = answerQuestion.answer(CONVERSATION, QUESTION, parts::add);
@@ -61,11 +86,38 @@ class AnswerQuestionTest {
 
     @Test
     void handsOffWhenTheStreamingModelIsUnavailable() {
-        AnswerQuestion answerQuestion = new AnswerQuestion((conversation, question) -> {
+        AnswerQuestion answerQuestion = answering((conversation, question) -> {
             throw new AssistantModelUnavailable(new IllegalStateException("connection refused"));
         });
 
         assertThat(answerQuestion.answer(CONVERSATION, QUESTION, part -> {})).isEqualTo(Answer.HAND_OFF);
+    }
+
+    // RN14: past the budget, the conversation goes to a person before the model is called (lesson 08-07).
+    @Test
+    void handsOffAConversationPastItsTokenBudgetWithoutCallingTheModel() {
+        SpentTokens tokens = new SpentTokens();
+        tokens.spend(CONVERSATION, 60_000);
+        AnswerQuestion answerQuestion = new AnswerQuestion(
+                (conversation, question) -> {
+                    throw new AssertionError("the model was called");
+                },
+                tokens,
+                BUDGET);
+
+        assertThat(answerQuestion.answer(CONVERSATION, QUESTION)).isEqualTo(Answer.HAND_OFF);
+        assertThat(answerQuestion.answer(CONVERSATION, QUESTION, part -> {})).isEqualTo(Answer.HAND_OFF);
+    }
+
+    @Test
+    void anotherConversationKeepsItsOwnBudget() {
+        SpentTokens tokens = new SpentTokens();
+        tokens.spend(CONVERSATION, 60_000);
+        AnswerQuestion answerQuestion = new AnswerQuestion(
+                (conversation, question) -> Optional.of(Answer.fromModel("Vou consultar.")), tokens, BUDGET);
+
+        assertThat(answerQuestion.answer(ConversationId.newOne(), QUESTION).text())
+                .isEqualTo("Vou consultar.");
     }
 
     @Test
