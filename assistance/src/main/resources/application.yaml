@@ -49,3 +49,9 @@ aurora:
     # v1 is the prompt of INC-06; v2 tells the model it has no policy data (lesson 06-06).
     system-prompt: classpath:prompts/assistant-system-v2.st
     notice-extraction-prompt: classpath:prompts/notice-extraction-v2.st
+    # The active view of a conversation (lesson 07-03). In lesson 07-01, a turn added about 100 tokens to the
+    # request, and qwen3:8b runs with a context of 4,096 tokens: past ten turns, the view keeps the last six.
+    conversation:
+      max-turns: 10
+      keep-turns: 6
+      summarize: true
