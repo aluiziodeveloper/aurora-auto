@@ -11,6 +11,9 @@ import br.com.aurora.assistance.application.NoticeExtractor;
 import java.time.Clock;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
+import org.springframework.ai.session.InMemorySessionRepository;
+import org.springframework.ai.session.SessionRepository;
+import org.springframework.ai.session.SessionService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,9 +39,18 @@ class AssistanceConfiguration {
         return new SystemPrompt(resource, clock);
     }
 
+    // Where the conversations are kept. Spring AI builds the SessionService on it. In memory, a restart loses every
+    // conversation: lesson 07-04 keeps them in Postgres.
     @Bean
-    AssistantModel assistantModel(ChatClient.Builder builder, SystemPrompt systemPrompt) {
-        return new ChatClientAssistantModel(builder, systemPrompt);
+    SessionRepository sessionRepository() {
+        return InMemorySessionRepository.builder().build();
+    }
+
+    // Only the assistant keeps sessions: the notice extraction reads one message, and a session advisor refuses a
+    // call with no session id.
+    @Bean
+    AssistantModel assistantModel(ChatClient.Builder builder, SystemPrompt systemPrompt, SessionService sessions) {
+        return new ChatClientAssistantModel(builder, systemPrompt, sessions);
     }
 
     @Bean

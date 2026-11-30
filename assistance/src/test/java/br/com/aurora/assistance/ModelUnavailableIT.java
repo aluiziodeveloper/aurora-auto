@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.domain.Answer;
+import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,8 @@ class ModelUnavailableIT {
     @Test
     @Timeout(value = 10, unit = TimeUnit.SECONDS)
     void handsOffWithinSecondsWhenTheModelIsOutOfReach() {
-        Answer answer = answerQuestion.answer(new Question("A minha apólice cobre a troca de vidros?"));
+        Answer answer = answerQuestion.answer(
+                ConversationId.newOne(), new Question("A minha apólice cobre a troca de vidros?"));
 
         assertThat(answer).isEqualTo(Answer.HAND_OFF);
     }

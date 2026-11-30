@@ -1,11 +1,13 @@
 package br.com.aurora.assistance.adapters.springai;
 
 import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.failure;
+import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.aurora.assistance.application.AssistantModelUnavailable;
 import br.com.aurora.assistance.domain.Answer;
+import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
 import com.openai.errors.OpenAIIoException;
 import java.net.ConnectException;
@@ -19,10 +21,14 @@ import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.session.DefaultSessionService;
+import org.springframework.ai.session.InMemorySessionRepository;
+import org.springframework.ai.session.SessionService;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -31,6 +37,8 @@ import org.springframework.web.reactive.function.client.WebClientRequestExceptio
 import reactor.core.publisher.Flux;
 
 class ChatClientAssistantModelTest {
+
+    private static final ConversationId CONVERSATION = new ConversationId("conversa-1");
 
     private static final Question QUESTION = new Question("A minha apólice cobre a troca de vidros?");
 
@@ -65,35 +73,86 @@ class ChatClientAssistantModelTest {
         };
     }
 
-    private static ChatClientAssistantModel model(ChatModel chatModel) {
-        return new ChatClientAssistantModel(ChatClient.builder(chatModel), SYSTEM);
+    // The conversations of one test, in memory.
+    private final SessionService sessions = DefaultSessionService.builder()
+            .sessionRepository(InMemorySessionRepository.builder().build())
+            .build();
+
+    private ChatClientAssistantModel model(ChatModel chatModel) {
+        return new ChatClientAssistantModel(ChatClient.builder(chatModel), SYSTEM, sessions);
     }
 
     @Test
     void sendsTheSystemPromptAndTheQuestion() {
-        model(answering("Vou consultar a sua apólice.")).answer(QUESTION);
+        model(answering("Vou consultar a sua apólice.")).answer(CONVERSATION, QUESTION);
 
         Prompt prompt = prompts.getFirst();
         assertThat(prompt.getSystemMessage().getText()).isEqualTo(SYSTEM.render());
         assertThat(prompt.getUserMessage().getText()).isEqualTo(QUESTION.text());
     }
 
+    // INC-07: the second question goes to the model with the first one and its answer (lesson 07-02).
+    @Test
+    void answersWithWhatWasSaidBeforeInTheConversation() {
+        var chatModel =
+                ScriptedChatModel.of(text("Anotei. O guincho está a caminho."), text("Você informou a BRA2E19."));
+        var model = model(chatModel);
+
+        model.answer(CONVERSATION, new Question("A placa é BRA2E19 e preciso de guincho."));
+        model.answer(CONVERSATION, new Question("Qual placa você anotou?"));
+
+        assertThat(chatModel.prompts().getLast().getInstructions())
+                .extracting(Message::getText)
+                .containsExactly(
+                        SYSTEM.render(),
+                        "A placa é BRA2E19 e preciso de guincho.",
+                        "Anotei. O guincho está a caminho.",
+                        "Qual placa você anotou?");
+    }
+
+    @Test
+    void anotherConversationStartsWithNothingSaid() {
+        var chatModel = ScriptedChatModel.of(text("Anotei."), text("Qual placa?"));
+        var model = model(chatModel);
+
+        model.answer(CONVERSATION, new Question("A placa é BRA2E19."));
+        model.answer(new ConversationId("conversa-2"), new Question("Qual placa você anotou?"));
+
+        assertThat(chatModel.prompts().getLast().getInstructions())
+                .extracting(Message::getText)
+                .containsExactly(SYSTEM.render(), "Qual placa você anotou?");
+    }
+
+    @Test
+    void aStreamedAnswerIsPartOfTheConversationToo() {
+        var chatModel = ScriptedChatModel.of(text("Anotei ", "a placa."), text("A BRA2E19."));
+        var model = model(chatModel);
+
+        model.answer(CONVERSATION, new Question("A placa é BRA2E19."), part -> {});
+        model.answer(CONVERSATION, new Question("Qual placa você anotou?"));
+
+        assertThat(chatModel.prompts().getLast().getInstructions())
+                .extracting(Message::getText)
+                .contains("Anotei a placa.");
+    }
+
     @Test
     void turnsTheTextIntoAnAnswer() {
-        assertThat(model(answering("Vou consultar a sua apólice.")).answer(QUESTION))
+        assertThat(model(answering("Vou consultar a sua apólice.")).answer(CONVERSATION, QUESTION))
                 .contains(Answer.fromModel("Vou consultar a sua apólice."));
     }
 
     @Test
     void anAnswerWithNoTextIsEmpty() {
-        assertThat(model(answering("  ")).answer(QUESTION)).isEmpty();
+        assertThat(model(answering("  ")).answer(CONVERSATION, QUESTION)).isEmpty();
     }
 
     @Test
     void streamsTheAnswerInParts() {
         List<String> parts = new ArrayList<>();
 
-        var answer = model(streaming("Vou ", "consultar ", "a sua apólice.")).answer(QUESTION, parts::add);
+        var answer =
+                model(streaming("Vou ", "consultar ", "a sua apólice.")).answer(CONVERSATION, QUESTION, parts::add);
 
         assertThat(parts).containsExactly("Vou ", "consultar ", "a sua apólice.");
         assertThat(answer).contains(Answer.fromModel("Vou consultar a sua apólice."));
@@ -118,7 +177,7 @@ class ChatClientAssistantModelTest {
             }
         };
 
-        assertThatThrownBy(() -> model(outOfReach).answer(QUESTION, part -> {}))
+        assertThatThrownBy(() -> model(outOfReach).answer(CONVERSATION, QUESTION, part -> {}))
                 .isInstanceOf(AssistantModelUnavailable.class)
                 .hasCauseInstanceOf(WebClientRequestException.class);
     }
@@ -132,10 +191,10 @@ class ChatClientAssistantModelTest {
                 failure(new CompletionException(
                         new OpenAIIoException("Request failed", new ConnectException("Connection refused")))));
 
-        assertThatThrownBy(() -> model(outOfReach).answer(QUESTION))
+        assertThatThrownBy(() -> model(outOfReach).answer(CONVERSATION, QUESTION))
                 .isInstanceOf(AssistantModelUnavailable.class)
                 .hasCauseInstanceOf(OpenAIIoException.class);
-        assertThatThrownBy(() -> model(outOfReach).answer(QUESTION, part -> {}))
+        assertThatThrownBy(() -> model(outOfReach).answer(CONVERSATION, QUESTION, part -> {}))
                 .isInstanceOf(AssistantModelUnavailable.class)
                 .hasCauseInstanceOf(OpenAIIoException.class);
     }
@@ -146,7 +205,7 @@ class ChatClientAssistantModelTest {
             throw new ResourceAccessException("I/O error on POST request for \"http://ollama:1/api/chat\"");
         };
 
-        assertThatThrownBy(() -> model(outOfReach).answer(QUESTION))
+        assertThatThrownBy(() -> model(outOfReach).answer(CONVERSATION, QUESTION))
                 .isInstanceOf(AssistantModelUnavailable.class)
                 .hasCauseInstanceOf(ResourceAccessException.class);
     }

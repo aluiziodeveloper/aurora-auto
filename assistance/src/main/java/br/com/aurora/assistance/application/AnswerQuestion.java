@@ -1,6 +1,7 @@
 package br.com.aurora.assistance.application;
 
 import br.com.aurora.assistance.domain.Answer;
+import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
 import java.util.function.Consumer;
 
@@ -13,18 +14,18 @@ public final class AnswerQuestion {
         this.model = model;
     }
 
-    public Answer answer(Question question) {
+    public Answer answer(ConversationId conversation, Question question) {
         try {
-            return model.answer(question).orElse(Answer.HAND_OFF);
+            return model.answer(conversation, question).orElse(Answer.HAND_OFF);
         } catch (AssistantModelUnavailable unavailable) {
             return Answer.HAND_OFF;
         }
     }
 
     /** Answers in parts, for a chat that shows the text as the model writes it. */
-    public Answer answer(Question question, Consumer<String> parts) {
+    public Answer answer(ConversationId conversation, Question question, Consumer<String> parts) {
         try {
-            return model.answer(question, parts).orElse(Answer.HAND_OFF);
+            return model.answer(conversation, question, parts).orElse(Answer.HAND_OFF);
         } catch (AssistantModelUnavailable unavailable) {
             return Answer.HAND_OFF;
         }
