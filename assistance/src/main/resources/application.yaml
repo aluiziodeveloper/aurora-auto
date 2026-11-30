@@ -42,6 +42,13 @@ spring:
       repository:
         jdbc:
           initialize-schema: always
+    tools:
+      # RN14: a turn has a budget of tool calls. The default allows 40 calls of each tool and 150 in all; a model that
+      # insisted made 40, and the policyholder read the message of the limit, in English (lesson 08-07). The Aurora
+      # has five coverages: the most a question needs of one tool is five calls, and one more for another tool.
+      limits:
+        max-calls-per-tool-default: 5
+        max-total-tool-calls: 6
     retry:
       # The default makes 10 more attempts, waiting 2 s, 10 s, 50 s, then 3 min: with the model out of reach,
       # 22 minutes (lesson 06-04). A policyholder in a chat gets one more attempt, half a second later.
@@ -65,3 +72,6 @@ aurora:
       max-turns: 10
       keep-turns: 6
       summarize: true
+      # RN14: the tokens a conversation may spend with the model, the rounds of the tool loop included. In lesson 08-07,
+      # a conversation of 12 questions spent 33,726 tokens, 2,810 a turn on average: about 20 turns at that pace.
+      token-budget: 60000

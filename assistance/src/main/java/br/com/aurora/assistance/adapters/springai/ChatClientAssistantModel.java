@@ -9,8 +9,12 @@ import com.openai.errors.OpenAIException;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.ai.retry.TransientAiException;
 import org.springframework.ai.session.SessionService;
@@ -23,6 +27,8 @@ import org.springframework.web.reactive.function.client.WebClientException;
  * put what was said before in the prompt, and keep the question and the answer.
  */
 public final class ChatClientAssistantModel implements AssistantModel {
+
+    private static final System.Logger LOG = System.getLogger(ChatClientAssistantModel.class.getName());
 
     private final ChatClient chatClient;
     private final SystemPrompt systemPrompt;
@@ -43,13 +49,17 @@ public final class ChatClientAssistantModel implements AssistantModel {
         String text;
         // OpenAIException: the OpenAI API out of reach or refusing; ProviderContractCheck found it (lesson 06-12).
         try {
-            text = chatClient
+            ChatResponse response = chatClient
                     .prompt()
                     .system(systemPrompt.render())
                     .user(question.text())
                     .advisors(SessionAdvisors.session(conversation.value()))
                     .call()
-                    .content();
+                    .chatResponse();
+            if (response == null || response.getResult() == null || pastTheBudgetOfToolCalls(response)) {
+                return Optional.empty();
+            }
+            text = response.getResult().getOutput().getText();
         } catch (OpenAIException | RestClientException | TransientAiException | NonTransientAiException failure) {
             throw new AssistantModelUnavailable(failure);
         }
@@ -59,6 +69,7 @@ public final class ChatClientAssistantModel implements AssistantModel {
     @Override
     public Optional<Answer> answer(ConversationId conversation, Question question, Consumer<String> parts) {
         List<String> text;
+        AtomicBoolean pastTheBudget = new AtomicBoolean();
         try {
             text = chatClient
                     .prompt()
@@ -66,7 +77,17 @@ public final class ChatClientAssistantModel implements AssistantModel {
                     .user(question.text())
                     .advisors(SessionAdvisors.session(conversation.value()))
                     .stream()
-                    .content()
+                    .chatResponse()
+                    // The message of the limit comes as the last part: it never reaches the policyholder.
+                    .filter(response -> {
+                        if (pastTheBudgetOfToolCalls(response)) {
+                            pastTheBudget.set(true);
+                        }
+                        return !pastTheBudget.get();
+                    })
+                    .mapNotNull(response -> response.getResult() == null
+                            ? null
+                            : response.getResult().getOutput().getText())
                     .doOnNext(parts)
                     .collectList()
                     .block();
@@ -83,7 +104,26 @@ public final class ChatClientAssistantModel implements AssistantModel {
             }
             throw wrapped;
         }
+        if (pastTheBudget.get()) {
+            return Optional.empty();
+        }
         String whole = text == null ? "" : String.join("", text);
         return whole.isBlank() ? Optional.empty() : Optional.of(Answer.fromModel(whole));
+    }
+
+    // RN14: past the limits of spring.ai.tools.limits, the ToolCallingAdvisor ends the turn with the message of the
+    // limit
+    // as the answer. The policyholder gets the hand-off instead, and the log keeps the reason (lesson 08-07).
+    private static boolean pastTheBudgetOfToolCalls(ChatResponse response) {
+        Generation result = response.getResult();
+        if (result == null
+                || !ToolCallLimitExceededException.FINISH_REASON.equals(
+                        result.getMetadata().getFinishReason())) {
+            return false;
+        }
+        LOG.log(
+                System.Logger.Level.WARNING,
+                "Turn past the budget of tool calls: " + result.getOutput().getText());
+        return true;
     }
 }
