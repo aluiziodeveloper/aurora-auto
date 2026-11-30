@@ -26,6 +26,10 @@ public final class Coverages {
         return new Coverages(items);
     }
 
+    public List<Coverage> asList() {
+        return items;
+    }
+
     public Optional<Coverage> find(CoverageType type) {
         return items.stream().filter(c -> c.type() == type).findFirst();
     }

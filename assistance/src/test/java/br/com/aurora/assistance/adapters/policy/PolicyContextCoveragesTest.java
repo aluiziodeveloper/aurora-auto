@@ -3,6 +3,7 @@ package br.com.aurora.assistance.adapters.policy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.aurora.assistance.domain.Coverage;
+import br.com.aurora.assistance.domain.CoverageList;
 import br.com.aurora.assistance.domain.CoverageStatus;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
@@ -55,5 +56,18 @@ class PolicyContextCoveragesTest {
         assertThat(coverages.statusOf("AUR-2026-999999", Coverage.COLLISION, inside))
                 .isEqualTo(new CoverageStatus(
                         "AUR-2026-999999", Coverage.COLLISION, CoverageStatus.Status.UNKNOWN_POLICY, null));
+    }
+
+    @Test
+    void translatesTheCoveragesOfThePolicy() {
+        assertThat(coverages.coveragesOf("AUR-2026-000123", LocalDate.parse("2026-11-30")))
+                .isEqualTo(new CoverageList(
+                        "AUR-2026-000123",
+                        CoverageList.Status.IN_FORCE,
+                        List.of(new CoverageList.Line(Coverage.COLLISION, new BigDecimal("2500.00")))));
+        assertThat(coverages.coveragesOf("AUR-2026-000123", LocalDate.parse("2027-01-11")))
+                .isEqualTo(new CoverageList("AUR-2026-000123", CoverageList.Status.OUTSIDE_PERIOD, List.of()));
+        assertThat(coverages.coveragesOf("AUR-2026-999999", LocalDate.parse("2026-11-30")))
+                .isEqualTo(new CoverageList("AUR-2026-999999", CoverageList.Status.UNKNOWN_POLICY, List.of()));
     }
 }

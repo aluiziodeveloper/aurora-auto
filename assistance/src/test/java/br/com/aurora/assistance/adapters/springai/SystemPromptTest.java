@@ -63,6 +63,16 @@ class SystemPromptTest {
     }
 
     @Test
+    void v5LeavesTheChoiceOfTheToolToTheDescriptions() {
+        assertThat(prompt("v5").render())
+                .contains("consulte as ferramentas da apólice")
+                .doesNotContain("checkCoverage", "listCoverages")
+                .contains("nunca informe valor de indenização, prazo ou status de sinistro")
+                .contains("procure com a ferramenta conversation_search")
+                .doesNotContain("{", "}");
+    }
+
+    @Test
     void aMissingPromptFailsAtStartup() {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> prompt("v9"))

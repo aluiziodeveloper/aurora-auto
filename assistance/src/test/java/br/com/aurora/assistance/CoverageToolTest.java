@@ -37,7 +37,10 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
-/** The model asks the policy through checkCoverage, and the answer of the policy reaches it (lesson 08-03). */
+/**
+ * The model asks the policy through checkCoverage (lesson 08-03) and listCoverages (lesson 08-05), and the answer of the
+ * policy reaches it.
+ */
 @SpringBootTest
 class CoverageToolTest {
 
@@ -100,6 +103,21 @@ class CoverageToolTest {
     }
 
     @Test
+    void theOpenQuestionGoesToTheListOfTheCoveragesInOneCall() {
+        model = ScriptedChatModel.of(
+                toolCall("listCoverages", "{\"policyNumber\": \"AUR-2026-000123\"}"),
+                text("A sua apólice tem a cobertura de colisão, com franquia de R$ 2.500,00."));
+
+        answerQuestion.answer(
+                ConversationId.newOne(), new Question("Quais coberturas a minha apólice AUR-2026-000123 tem?"));
+
+        assertThat(model.prompts()).hasSize(2);
+        assertThat(toolResults(model.prompts().get(1)))
+                .containsExactly("{\"policyNumber\":\"AUR-2026-000123\",\"status\":\"IN_FORCE\","
+                        + "\"coverages\":[{\"coverage\":\"COLLISION\",\"deductible\":2500.00}]}");
+    }
+
+    @Test
     void theSchemaOffersOnlyTheCoveragesOfTheAurora() {
         answerQuestion.answer(ConversationId.newOne(), new Question("A minha apólice cobre vidros?"));
 
@@ -113,6 +131,25 @@ class CoverageToolTest {
                 .inputSchema();
         assertThat(schema.replaceAll("\\s", ""))
                 .contains("\"enum\":[\"COLLISION\",\"THEFT\",\"FIRE\",\"GLASS\",\"THIRD_PARTY\"]");
+    }
+
+    // The decisions measured by ToolDescriptionsCheck (lesson 08-05): each status explained, and no number to copy.
+    @Test
+    void theDescriptionsExplainTheStatusAndOfferNoNumberToCopy() {
+        answerQuestion.answer(ConversationId.newOne(), new Question("A minha apólice cobre vidros?"));
+
+        var options = (ToolCallingChatOptions)
+                Objects.requireNonNull(model.prompts().getFirst().getOptions());
+        for (var tool : Objects.requireNonNull(options.getToolCallbacks())) {
+            var definition = tool.getToolDefinition();
+            if (definition.name().equals("conversation_search")) {
+                continue;
+            }
+            assertThat(definition.description()).contains("OUTSIDE_PERIOD (a apólice não está vigente hoje");
+            assertThat(definition.inputSchema())
+                    .contains("Nunca use um número que o segurado não escreveu")
+                    .doesNotContainPattern("AUR-\\d{4}-\\d{6}");
+        }
     }
 
     private static List<String> toolResults(Prompt prompt) {

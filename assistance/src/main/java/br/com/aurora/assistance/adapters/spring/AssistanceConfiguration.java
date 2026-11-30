@@ -11,6 +11,7 @@ import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
 import br.com.aurora.assistance.application.CheckCoverage;
 import br.com.aurora.assistance.application.DraftNotice;
+import br.com.aurora.assistance.application.ListCoverages;
 import br.com.aurora.assistance.application.NoticeExtractor;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
@@ -83,11 +84,13 @@ class AssistanceConfiguration {
             SessionService sessions,
             CompactionTrigger trigger,
             CompactionStrategy strategy,
-            CheckCoverage checkCoverage) {
+            CheckCoverage checkCoverage,
+            ListCoverages listCoverages) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
-        // checkCoverage: the model asks the policy, through the CheckCoverage use case (lesson 08-03).
-        builder.defaultTools(SessionRecallTools.builder(sessions).build(), new CoverageTools(checkCoverage));
+        // checkCoverage and listCoverages: the model asks the policy, through a use case per question (08-03, 08-05).
+        builder.defaultTools(
+                SessionRecallTools.builder(sessions).build(), new CoverageTools(checkCoverage, listCoverages));
         return new ChatClientAssistantModel(
                 builder,
                 systemPrompt,
@@ -102,9 +105,18 @@ class AssistanceConfiguration {
     }
 
     @Bean
-    CheckCoverage checkCoverage(InMemoryPolicyRepository policies, Clock clock) {
-        var queries = new PolicyQueries(policies, new InMemoryVehicleValueTable());
-        return new CheckCoverage(new PolicyContextCoverages(queries), clock);
+    PolicyContextCoverages policyCoverages(InMemoryPolicyRepository policies) {
+        return new PolicyContextCoverages(new PolicyQueries(policies, new InMemoryVehicleValueTable()));
+    }
+
+    @Bean
+    CheckCoverage checkCoverage(PolicyContextCoverages policies, Clock clock) {
+        return new CheckCoverage(policies, clock);
+    }
+
+    @Bean
+    ListCoverages listCoverages(PolicyContextCoverages policies, Clock clock) {
+        return new ListCoverages(policies, clock);
     }
 
     @Bean
