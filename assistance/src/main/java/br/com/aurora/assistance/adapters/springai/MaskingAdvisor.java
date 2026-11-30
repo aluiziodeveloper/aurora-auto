@@ -56,7 +56,10 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
     }
 
     private static ChatClientRequest masked(ChatClientRequest request, PersonalDataMask mask) {
-        Prompt prompt = request.prompt();
+        return request.mutate().prompt(masked(request.prompt(), mask)).build();
+    }
+
+    static Prompt masked(Prompt prompt, PersonalDataMask mask) {
         List<Message> masked = prompt.getInstructions().stream()
                 .map(message -> switch (message) {
                     case UserMessage user -> masked(user, mask);
@@ -66,7 +69,7 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
                     default -> message;
                 })
                 .toList();
-        return request.mutate().prompt(prompt.mutate().messages(masked).build()).build();
+        return prompt.mutate().messages(masked).build();
     }
 
     // A message with only a photo has no text, and nothing to mask in it.
@@ -83,9 +86,12 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
 
     private static ChatClientResponse restored(ChatClientResponse response, UnaryOperator<String> restore) {
         ChatResponse answer = response.chatResponse();
-        if (answer == null) {
-            return response;
-        }
+        return answer == null
+                ? response
+                : response.mutate().chatResponse(restored(answer, restore)).build();
+    }
+
+    static ChatResponse restored(ChatResponse answer, UnaryOperator<String> restore) {
         List<Generation> restored = answer.getResults().stream()
                 .map(generation -> {
                     var output = generation.getOutput();
@@ -96,12 +102,7 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
                                     output.mutate().content(restore.apply(text)).build(), generation.getMetadata());
                 })
                 .toList();
-        return response.mutate()
-                .chatResponse(ChatResponse.builder()
-                        .from(answer)
-                        .generations(restored)
-                        .build())
-                .build();
+        return ChatResponse.builder().from(answer).generations(restored).build();
     }
 
     @Override

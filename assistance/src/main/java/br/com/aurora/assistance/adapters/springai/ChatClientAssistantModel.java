@@ -28,9 +28,13 @@ public final class ChatClientAssistantModel implements AssistantModel {
     private final SystemPrompt systemPrompt;
 
     public ChatClientAssistantModel(ChatClient.Builder builder, SystemPrompt systemPrompt, SessionService sessions) {
-        this.chatClient = builder.defaultAdvisors(
-                        SessionAdvisors.builder(sessions).build())
-                .build();
+        this(builder, systemPrompt, SessionAdvisors.builder(sessions));
+    }
+
+    /** With the session advisors already set up, with the compaction of the configuration (lesson 07-03). */
+    public ChatClientAssistantModel(
+            ChatClient.Builder builder, SystemPrompt systemPrompt, SessionAdvisors.Builder sessions) {
+        this.chatClient = builder.defaultAdvisors(sessions.build()).build();
         this.systemPrompt = systemPrompt;
     }
 
