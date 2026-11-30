@@ -13,6 +13,7 @@ import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -66,6 +67,9 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
                     // The session gives back the answers as the policyholder read them, with the plates restored.
                     // Masking only the questions sent BRA2E19 to the model on the next call (lesson 07-02).
                     case AssistantMessage answer -> masked(answer, mask);
+                    // A tool result carries what the tool read: conversation_search reads the log, with the plates as
+                    // the policyholder wrote them (lesson 07-04).
+                    case ToolResponseMessage results -> masked(results, mask);
                     default -> message;
                 })
                 .toList();
@@ -82,6 +86,16 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
     private static Message masked(AssistantMessage answer, PersonalDataMask mask) {
         String text = answer.getText();
         return text == null ? answer : answer.mutate().content(mask.mask(text)).build();
+    }
+
+    private static Message masked(ToolResponseMessage results, PersonalDataMask mask) {
+        return ToolResponseMessage.builder()
+                .responses(results.getResponses().stream()
+                        .map(result -> new ToolResponseMessage.ToolResponse(
+                                result.id(), result.name(), mask.mask(result.responseData())))
+                        .toList())
+                .metadata(results.getMetadata())
+                .build();
     }
 
     private static ChatClientResponse restored(ChatClientResponse response, UnaryOperator<String> restore) {

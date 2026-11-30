@@ -30,14 +30,15 @@
       <artifactId>spring-ai-starter-model-openai</artifactId>
     </dependency>
     <!-- The conversation as a session of events: the advisors for the ChatClient, and the SessionService bean
-         (lesson 07-02). -->
+         (lesson 07-02), on a JdbcSessionRepository (lesson 07-04). -->
     <dependency>
       <groupId>org.springframework.ai</groupId>
-      <artifactId>spring-ai-session-advisor</artifactId>
+      <artifactId>spring-ai-starter-model-session-jdbc</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.springframework.ai</groupId>
-      <artifactId>spring-ai-autoconfigure-model-session</artifactId>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.jspecify</groupId>
@@ -60,8 +61,15 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.postgresql</groupId>
-      <artifactId>postgresql</artifactId>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-testcontainers</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- The tests that start the application keep the sessions in an H2 in memory, with no database to run: Spring
+         Boot creates it when no URL is configured (lesson 07-04). -->
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
