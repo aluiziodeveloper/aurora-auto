@@ -51,6 +51,17 @@ class SystemPromptTest {
                 .doesNotContain("{", "}");
     }
 
+    // The policy through checkCoverage (lesson 08-03): the coverage is no longer forbidden, it comes from the tool.
+    @Test
+    void v4AsksThePolicyThroughCheckCoverage() {
+        assertThat(prompt("v4").render())
+                .contains("consulte a ferramenta checkCoverage")
+                .doesNotContain("nunca afirme que uma apólice cobre ou não cobre algo")
+                .contains("nunca informe valor de indenização, prazo ou status de sinistro")
+                .contains("procure com a ferramenta conversation_search")
+                .doesNotContain("{", "}");
+    }
+
     @Test
     void aMissingPromptFailsAtStartup() {
         assertThatIllegalArgumentException()

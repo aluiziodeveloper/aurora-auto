@@ -1,14 +1,20 @@
 package br.com.aurora.assistance.adapters.spring;
 
+import br.com.aurora.assistance.adapters.policy.PolicyContextCoverages;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
+import br.com.aurora.assistance.adapters.springai.CoverageTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
 import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
+import br.com.aurora.assistance.application.CheckCoverage;
 import br.com.aurora.assistance.application.DraftNotice;
 import br.com.aurora.assistance.application.NoticeExtractor;
+import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
+import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
+import br.com.aurora.policy.application.PolicyQueries;
 import java.time.Clock;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
@@ -76,14 +82,29 @@ class AssistanceConfiguration {
             SystemPrompt systemPrompt,
             SessionService sessions,
             CompactionTrigger trigger,
-            CompactionStrategy strategy) {
+            CompactionStrategy strategy,
+            CheckCoverage checkCoverage) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
-        builder.defaultTools(SessionRecallTools.builder(sessions).build());
+        // checkCoverage: the model asks the policy, through the CheckCoverage use case (lesson 08-03).
+        builder.defaultTools(SessionRecallTools.builder(sessions).build(), new CoverageTools(checkCoverage));
         return new ChatClientAssistantModel(
                 builder,
                 systemPrompt,
                 SessionAdvisors.builder(sessions).compaction(trigger, strategy).sessionIdInToolContext(true));
+    }
+
+    // Until the MCP client of module 12, the assistant asks the policy context in the same process (D49). The policies
+    // stay in memory, as in the backoffice, until the policy context gets a database.
+    @Bean
+    InMemoryPolicyRepository policyRepository() {
+        return new InMemoryPolicyRepository();
+    }
+
+    @Bean
+    CheckCoverage checkCoverage(InMemoryPolicyRepository policies, Clock clock) {
+        var queries = new PolicyQueries(policies, new InMemoryVehicleValueTable());
+        return new CheckCoverage(new PolicyContextCoverages(queries), clock);
     }
 
     @Bean
