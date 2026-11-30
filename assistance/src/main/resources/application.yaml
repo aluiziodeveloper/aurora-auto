@@ -36,6 +36,12 @@ spring:
         seed: 42
         # Ollama sizes its threads from the host CPUs, not from the container quota (lesson 01-07).
         num-thread: ${AURORA_OLLAMA_NUM_THREAD:4}
+    # The conversations, in the database of spring.datasource.url: the Postgres of the compose for the checks, an H2
+    # in memory for the tests. Outside an embedded database, the schema is created only with always (lesson 07-04).
+    session:
+      repository:
+        jdbc:
+          initialize-schema: always
     retry:
       # The default makes 10 more attempts, waiting 2 s, 10 s, 50 s, then 3 min: with the model out of reach,
       # 22 minutes (lesson 06-04). A policyholder in a chat gets one more attempt, half a second later.
@@ -46,8 +52,9 @@ spring:
 
 aurora:
   assistance:
-    # v1 is the prompt of INC-06; v2 tells the model it has no policy data (lesson 06-06).
-    system-prompt: classpath:prompts/assistant-system-v2.st
+    # v1 is the prompt of INC-06; v2 tells the model it has no policy data (lesson 06-06). v3 tells it the whole
+    # conversation is kept, and to search it with conversation_search (lesson 07-04).
+    system-prompt: classpath:prompts/assistant-system-v3.st
     notice-extraction-prompt: classpath:prompts/notice-extraction-v2.st
     # The active view of a conversation (lesson 07-03). In lesson 07-01, a turn added about 100 tokens to the
     # request, and qwen3:8b runs with a context of 4,096 tokens: past ten turns, the view keeps the last six.

@@ -24,8 +24,9 @@ public final class MaskingChatModel implements ChatModel {
         return MaskingAdvisor.restored(model.call(MaskingAdvisor.masked(prompt, mask)), mask::restore);
     }
 
+    // getOptions, and not getDefaultOptions: the ChatClient reads this one (lesson 07-04).
     @Override
-    public ChatOptions getDefaultOptions() {
-        return model.getDefaultOptions();
+    public ChatOptions getOptions() {
+        return model.getOptions();
     }
 }

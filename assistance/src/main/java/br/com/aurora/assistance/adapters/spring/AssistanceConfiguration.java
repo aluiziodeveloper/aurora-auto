@@ -13,8 +13,6 @@ import java.time.Clock;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.session.InMemorySessionRepository;
-import org.springframework.ai.session.SessionRepository;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.session.compaction.ChatModelSummarizer;
@@ -22,6 +20,7 @@ import org.springframework.ai.session.compaction.CompactionStrategy;
 import org.springframework.ai.session.compaction.CompactionTrigger;
 import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
+import org.springframework.ai.session.tool.SessionRecallTools;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -45,13 +44,6 @@ class AssistanceConfiguration {
     @Bean
     SystemPrompt systemPrompt(@Value("${aurora.assistance.system-prompt}") Resource resource, Clock clock) {
         return new SystemPrompt(resource, clock);
-    }
-
-    // Where the conversations are kept. Spring AI builds the SessionService on it. In memory, a restart loses every
-    // conversation: lesson 07-04 keeps them in Postgres.
-    @Bean
-    SessionRepository sessionRepository() {
-        return InMemorySessionRepository.builder().build();
     }
 
     // When the active view of a conversation is cut: past max-turns turns (lesson 07-03).
@@ -85,8 +77,13 @@ class AssistanceConfiguration {
             SessionService sessions,
             CompactionTrigger trigger,
             CompactionStrategy strategy) {
+        // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
+        // session advisors put the id of the conversation in the tool context, where the tool looks for it.
+        builder.defaultTools(SessionRecallTools.builder(sessions).build());
         return new ChatClientAssistantModel(
-                builder, systemPrompt, SessionAdvisors.builder(sessions).compaction(trigger, strategy));
+                builder,
+                systemPrompt,
+                SessionAdvisors.builder(sessions).compaction(trigger, strategy).sessionIdInToolContext(true));
     }
 
     @Bean

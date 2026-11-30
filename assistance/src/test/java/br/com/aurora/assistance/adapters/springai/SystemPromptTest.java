@@ -42,6 +42,15 @@ class SystemPromptTest {
         assertThat(prompt("v2").render()).doesNotContain("{", "}");
     }
 
+    // v2 and the rules of INC-06, and the search in the conversation (lesson 07-04).
+    @Test
+    void v3KeepsV2AndNamesTheSearchTool() {
+        assertThat(prompt("v3").render())
+                .startsWith(prompt("v2").render().strip())
+                .contains("procure com a ferramenta conversation_search")
+                .doesNotContain("{", "}");
+    }
+
     @Test
     void aMissingPromptFailsAtStartup() {
         assertThatIllegalArgumentException()
