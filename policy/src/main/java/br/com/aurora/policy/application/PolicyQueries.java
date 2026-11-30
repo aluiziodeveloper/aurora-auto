@@ -7,6 +7,7 @@ import br.com.aurora.policy.domain.Policy;
 import br.com.aurora.policy.domain.PolicyNumber;
 import br.com.aurora.shared.domain.Money;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 /** The questions other contexts ask about a policy. They send text and get answers; the domain types stay here. */
@@ -53,6 +54,23 @@ public final class PolicyQueries {
                 .map(c -> new CoverageAnswer(
                         CoverageAnswer.Status.COVERED, c.deductible().amount()))
                 .orElse(new CoverageAnswer(CoverageAnswer.Status.NOT_COVERED, null));
+    }
+
+    /** The coverages of the policy on a date, each with its deductible. A malformed number is refused. */
+    public CoveragesAnswer coveragesOf(String policyNumber, LocalDate date) {
+        Optional<Policy> found = policies.find(PolicyNumber.parse(policyNumber));
+        if (found.isEmpty()) {
+            return new CoveragesAnswer(CoveragesAnswer.Status.UNKNOWN_POLICY, List.of());
+        }
+        if (!found.get().isInForceOn(date)) {
+            return new CoveragesAnswer(CoveragesAnswer.Status.OUTSIDE_PERIOD, List.of());
+        }
+        return new CoveragesAnswer(
+                CoveragesAnswer.Status.IN_FORCE,
+                found.get().coveragesOn(date).stream()
+                        .map(c -> new CoveragesAnswer.Line(
+                                c.type().name(), c.deductible().amount()))
+                        .toList());
     }
 
     /** RN16: the first day of the coverage. The policy must exist: a claim was only reported if it did. */

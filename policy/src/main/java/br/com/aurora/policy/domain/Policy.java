@@ -2,6 +2,7 @@ package br.com.aurora.policy.domain;
 
 import br.com.aurora.shared.domain.Money;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
@@ -44,6 +45,14 @@ public final class Policy {
 
     public AdjustmentFactor adjustmentFactor() {
         return adjustmentFactor;
+    }
+
+    /** RN01: the coverages of the policy on a date; none outside the period. */
+    public List<Coverage> coveragesOn(LocalDate date) {
+        if (!period.covers(date)) {
+            return List.of();
+        }
+        return coverages.asList();
     }
 
     public Optional<Coverage> coverageFor(CoverageType type, LocalDate eventDate) {
