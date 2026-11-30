@@ -53,8 +53,9 @@ spring:
 aurora:
   assistance:
     # v1 is the prompt of INC-06; v2 tells the model it has no policy data (lesson 06-06). v3 tells it the whole
-    # conversation is kept, and to search it with conversation_search (lesson 07-04).
-    system-prompt: classpath:prompts/assistant-system-v3.st
+    # conversation is kept, and to search it with conversation_search (lesson 07-04). v4 tells it to ask the policy
+    # with checkCoverage, and to say of a coverage only what the tool returns (lesson 08-03).
+    system-prompt: classpath:prompts/assistant-system-v4.st
     notice-extraction-prompt: classpath:prompts/notice-extraction-v2.st
     # The active view of a conversation (lesson 07-03). In lesson 07-01, a turn added about 100 tokens to the
     # request, and qwen3:8b runs with a context of 4,096 tokens: past ten turns, the view keeps the last six.

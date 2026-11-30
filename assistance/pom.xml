@@ -15,6 +15,11 @@
   <description>The assistance application: the entry point that the agents will live in</description>
 
   <dependencies>
+    <!-- Until the MCP client of module 12, the assistant asks the policy context in the same process (D49). -->
+    <dependency>
+      <groupId>br.com.aurora</groupId>
+      <artifactId>policy</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>

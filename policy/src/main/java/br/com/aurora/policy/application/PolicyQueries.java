@@ -1,5 +1,6 @@
 package br.com.aurora.policy.application;
 
+import br.com.aurora.policy.domain.CoverageType;
 import br.com.aurora.policy.domain.LicensePlate;
 import br.com.aurora.policy.domain.LossAssessment;
 import br.com.aurora.policy.domain.Policy;
@@ -35,6 +36,23 @@ public final class PolicyQueries {
             return CoverAnswer.OTHER_VEHICLE;
         }
         return CoverAnswer.COVERED;
+    }
+
+    /** A coverage of the policy on a date, with its deductible. A malformed number or an unknown coverage is refused. */
+    public CoverageAnswer coverageOf(String policyNumber, String coverage, LocalDate date) {
+        CoverageType type = CoverageType.valueOf(coverage);
+        Optional<Policy> found = policies.find(PolicyNumber.parse(policyNumber));
+        if (found.isEmpty()) {
+            return new CoverageAnswer(CoverageAnswer.Status.UNKNOWN_POLICY, null);
+        }
+        if (!found.get().isInForceOn(date)) {
+            return new CoverageAnswer(CoverageAnswer.Status.OUTSIDE_PERIOD, null);
+        }
+        return found.get()
+                .coverageFor(type, date)
+                .map(c -> new CoverageAnswer(
+                        CoverageAnswer.Status.COVERED, c.deductible().amount()))
+                .orElse(new CoverageAnswer(CoverageAnswer.Status.NOT_COVERED, null));
     }
 
     /** RN16: the first day of the coverage. The policy must exist: a claim was only reported if it did. */

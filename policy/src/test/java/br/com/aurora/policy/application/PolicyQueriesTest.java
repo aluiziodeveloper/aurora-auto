@@ -74,6 +74,26 @@ class PolicyQueriesTest {
     }
 
     @Test
+    void answersACoverageOfThePolicyWithItsDeductible() {
+        assertThat(queries.coverageOf("AUR-2026-000123", "COLLISION", LocalDate.parse("2026-11-02")))
+                .isEqualTo(new CoverageAnswer(CoverageAnswer.Status.COVERED, Money.of("2500.00")));
+    }
+
+    @Test
+    void answersACoverageThePolicyDoesNotHave() {
+        assertThat(queries.coverageOf("AUR-2026-000123", "GLASS", LocalDate.parse("2026-11-02")))
+                .isEqualTo(new CoverageAnswer(CoverageAnswer.Status.NOT_COVERED, null));
+    }
+
+    @Test
+    void answersNoCoverageOutsideThePeriodAndForAnUnknownPolicy() {
+        assertThat(queries.coverageOf("AUR-2026-000123", "COLLISION", LocalDate.parse("2027-01-11")))
+                .isEqualTo(new CoverageAnswer(CoverageAnswer.Status.OUTSIDE_PERIOD, null));
+        assertThat(queries.coverageOf("AUR-2026-999999", "COLLISION", LocalDate.parse("2026-11-02")))
+                .isEqualTo(new CoverageAnswer(CoverageAnswer.Status.UNKNOWN_POLICY, null));
+    }
+
+    @Test
     void refusesAMalformedPlateWithTheMessageOfThePlate() {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> queries.coverFor("AUR-2026-000123", "BRA-2E1", LocalDate.parse("2026-11-02")))
