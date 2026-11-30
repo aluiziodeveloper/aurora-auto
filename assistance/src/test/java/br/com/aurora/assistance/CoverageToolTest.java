@@ -2,6 +2,7 @@ package br.com.aurora.assistance;
 
 import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.text;
 import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.toolCall;
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.aurora.assistance.adapters.springai.ScriptedChatModel;
@@ -23,6 +24,7 @@ import br.com.aurora.shared.domain.Money;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -97,8 +99,8 @@ class CoverageToolTest {
 
         assertThat(model.prompts()).hasSize(2);
         assertThat(toolResults(model.prompts().get(1)))
-                .containsExactly("{\"policyNumber\":\"AUR-2026-000123\",\"coverage\":\"GLASS\","
-                        + "\"status\":\"NOT_COVERED\",\"deductible\":null}");
+                .containsExactly("{\"answer\":{\"policyNumber\":\"AUR-2026-000123\",\"coverage\":\"GLASS\","
+                        + "\"status\":\"NOT_COVERED\",\"deductible\":null}}");
         assertThat(answer.text()).isEqualTo("A sua apólice não cobre vidros.");
     }
 
@@ -113,12 +115,28 @@ class CoverageToolTest {
 
         assertThat(model.prompts()).hasSize(2);
         assertThat(toolResults(model.prompts().get(1)))
-                .containsExactly("{\"policyNumber\":\"AUR-2026-000123\",\"status\":\"IN_FORCE\","
-                        + "\"coverages\":[{\"coverage\":\"COLLISION\",\"deductible\":2500.00}]}");
+                .containsExactly("{\"answer\":{\"policyNumber\":\"AUR-2026-000123\",\"status\":\"IN_FORCE\","
+                        + "\"coverages\":[{\"coverage\":\"COLLISION\",\"deductible\":2500.00}]}}");
     }
 
+    // The ToolCallingManager of the assistant reports a failure with ToolProblems (lesson 08-06).
     @Test
-    void theSchemaOffersOnlyTheCoveragesOfTheAurora() {
+    void anArgumentOutsideTheSchemaReachesTheModelAsAProblem() {
+        model = ScriptedChatModel.of(
+                toolCall("checkCoverage", "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"FLOOD\"}"),
+                text("Um atendente da Aurora vai confirmar."));
+
+        answerQuestion.answer(ConversationId.newOne(), new Question("A minha apólice AUR-2026-000123 cobre enchente?"));
+
+        assertThat(toolResults(model.prompts().get(1)))
+                .singleElement(as(InstanceOfAssertFactories.STRING))
+                .startsWith("{\"problem\":\"Os argumentos não seguem o esquema de checkCoverage.\"")
+                .doesNotContain("Coverage`", "tools.jackson");
+    }
+
+    // The five coverages of the Aurora, and OTHER for anything else (lesson 08-06).
+    @Test
+    void theSchemaOffersTheCoveragesOfTheAuroraAndOther() {
         answerQuestion.answer(ConversationId.newOne(), new Question("A minha apólice cobre vidros?"));
 
         var options = (ToolCallingChatOptions)
@@ -130,10 +148,11 @@ class CoverageToolTest {
                 .getToolDefinition()
                 .inputSchema();
         assertThat(schema.replaceAll("\\s", ""))
-                .contains("\"enum\":[\"COLLISION\",\"THEFT\",\"FIRE\",\"GLASS\",\"THIRD_PARTY\"]");
+                .contains("\"enum\":[\"COLLISION\",\"THEFT\",\"FIRE\",\"GLASS\",\"THIRD_PARTY\",\"OTHER\"]");
     }
 
-    // The decisions measured by ToolDescriptionsCheck (lesson 08-05): each status explained, and no number to copy.
+    // The decisions measured by ToolDescriptionsCheck (lesson 08-05): each status explained, and no number to copy. An
+    // unknown policy is a problem now, and not a status (lesson 08-06).
     @Test
     void theDescriptionsExplainTheStatusAndOfferNoNumberToCopy() {
         answerQuestion.answer(ConversationId.newOne(), new Question("A minha apólice cobre vidros?"));
@@ -145,7 +164,9 @@ class CoverageToolTest {
             if (definition.name().equals("conversation_search")) {
                 continue;
             }
-            assertThat(definition.description()).contains("OUTSIDE_PERIOD (a apólice não está vigente hoje");
+            assertThat(definition.description())
+                    .contains("OUTSIDE_PERIOD (a apólice não está vigente hoje")
+                    .doesNotContain("UNKNOWN_POLICY");
             assertThat(definition.inputSchema())
                     .contains("Nunca use um número que o segurado não escreveu")
                     .doesNotContainPattern("AUR-\\d{4}-\\d{6}");

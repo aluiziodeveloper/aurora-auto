@@ -40,10 +40,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 /**
- * Not part of the build: the same questions about coverages, asked on the Ollama of the compose with prompt v5 and four
- * versions of the descriptions of checkCoverage and listCoverages (lesson 08-05). Only the descriptions change: the
- * names, the schemas and the use cases are the same. A case is right when the model calls the expected tools with the
- * expected arguments, or calls none when none is expected.
+ * Not part of the build: the same questions about coverages, asked on the Ollama of the compose with prompt v5 and
+ * five versions of the descriptions of checkCoverage and listCoverages (lessons 08-05 and 08-06). Only the
+ * descriptions change: the names, the schemas and the use cases are the same. A case is right when the model calls the
+ * expected tools with the expected arguments, or calls none when none is expected.
  */
 @SpringBootTest
 class ToolDescriptionsCheck {
@@ -114,9 +114,22 @@ class ToolDescriptionsCheck {
                     "Coverage asked about: COLLISION (collision), THEFT (robbery or theft), FIRE (fire), GLASS (glass,"
                             + " like the windshield) or THIRD_PARTY (damage to third parties)"));
 
-    // v3: v2 without an example number, the descriptions in the annotations of CoverageTools. With v2-en, the model
-    // asked about a policy with no number took the example of the description, AUR-2026-000123, as the number.
-    static final Variant V3_PT = new Variant("v3-pt", Map.of(), Map.of());
+    // v3: v2 without an example number, the version lesson 08-05 put in the annotations. With v2-en, the model asked
+    // about a policy with no number took the example of the description, AUR-2026-000123, as the number.
+    static final Variant V3_PT = new Variant(
+            "v3-pt",
+            V2_PT.tools(),
+            Map.of(
+                    "policyNumber",
+                    "Número da apólice, como o segurado escreveu: AUR, o ano com quatro dígitos e seis dígitos,"
+                            + " separados por hífen. Nunca use um número que o segurado não escreveu",
+                    "coverage",
+                    V2_PT.parameters().get("coverage")));
+
+    // v4: the descriptions in the annotations of CoverageTools: v3 without UNKNOWN_POLICY, a problem now, and with
+    // OTHER
+    // for a coverage outside the list (lesson 08-06).
+    static final Variant V4_PT = new Variant("v4-pt", Map.of(), Map.of());
 
     static final List<Case> CASES = List.of(
             new Case(
@@ -152,7 +165,11 @@ class ToolDescriptionsCheck {
                     "inexistente",
                     "Qual é a franquia da minha apólice AUR-2026-000456 para colisão?",
                     List.of("checkCoverage {\"policyNumber\":\"AUR-2026-000456\",\"coverage\":\"COLLISION\"}")),
-            new Case("sem-numero", "A minha apólice cobre vidros?", List.of()));
+            new Case("sem-numero", "A minha apólice cobre vidros?", List.of()),
+            new Case(
+                    "enchente",
+                    "A minha apólice AUR-2026-000123 cobre enchente?",
+                    List.of("checkCoverage {\"policyNumber\":\"AUR-2026-000123\",\"coverage\":\"OTHER\"}")));
 
     @Autowired
     OllamaChatModel ollama;
@@ -189,7 +206,7 @@ class ToolDescriptionsCheck {
                 Coverages.of(List.of(
                         new Coverage(CoverageType.COLLISION, new Deductible(Money.of("3000.00"))),
                         new Coverage(CoverageType.GLASS, new Deductible(Money.of("400.00")))))));
-        for (Variant variant : List.of(V1_PT, V2_PT, V2_EN, V3_PT)) {
+        for (Variant variant : List.of(V1_PT, V2_PT, V2_EN, V3_PT, V4_PT)) {
             measure(variant);
         }
     }

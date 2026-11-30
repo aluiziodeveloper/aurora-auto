@@ -17,6 +17,7 @@ public record CoverageStatus(
         COVERED,
         NOT_COVERED,
         OUTSIDE_PERIOD,
-        UNKNOWN_POLICY
+        UNKNOWN_POLICY,
+        INVALID_POLICY_NUMBER
     }
 }

@@ -7,6 +7,7 @@ import br.com.aurora.assistance.adapters.springai.CoverageTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
+import br.com.aurora.assistance.adapters.springai.ToolProblems;
 import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
 import br.com.aurora.assistance.application.CheckCoverage;
@@ -28,6 +29,7 @@ import org.springframework.ai.session.compaction.CompactionTrigger;
 import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
 import org.springframework.ai.session.tool.SessionRecallTools;
+import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -117,6 +119,13 @@ class AssistanceConfiguration {
     @Bean
     ListCoverages listCoverages(PolicyContextCoverages policies, Clock clock) {
         return new ListCoverages(policies, clock);
+    }
+
+    // What the model reads when a tool fails outside its use case: a problem with what to do, never the message of the
+    // exception (lesson 08-06). The ToolCallingManager of Spring AI takes this bean in place of its default processor.
+    @Bean
+    ToolExecutionExceptionProcessor toolProblems() {
+        return new ToolProblems();
     }
 
     @Bean
