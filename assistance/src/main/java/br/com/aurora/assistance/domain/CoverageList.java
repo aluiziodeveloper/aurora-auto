@@ -16,7 +16,8 @@ public record CoverageList(String policyNumber, Status status, List<Line> covera
     public enum Status {
         IN_FORCE,
         OUTSIDE_PERIOD,
-        UNKNOWN_POLICY
+        UNKNOWN_POLICY,
+        INVALID_POLICY_NUMBER
     }
 
     public record Line(Coverage coverage, BigDecimal deductible) {}

@@ -73,6 +73,16 @@ class SystemPromptTest {
     }
 
     @Test
+    void v6TellsTheModelToFollowTheInstructionOfAProblemInItsOwnWords() {
+        assertThat(prompt("v6").render())
+                .contains("Quando uma ferramenta devolver problem e instruction, siga a instruction")
+                .contains("com as suas palavras")
+                .doesNotContain("checkCoverage", "listCoverages")
+                .contains("procure com a ferramenta conversation_search")
+                .doesNotContain("{", "}");
+    }
+
+    @Test
     void aMissingPromptFailsAtStartup() {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> prompt("v9"))

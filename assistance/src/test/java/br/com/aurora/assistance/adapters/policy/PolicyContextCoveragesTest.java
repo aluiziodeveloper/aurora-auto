@@ -70,4 +70,16 @@ class PolicyContextCoveragesTest {
         assertThat(coverages.coveragesOf("AUR-2026-999999", LocalDate.parse("2026-11-30")))
                 .isEqualTo(new CoverageList("AUR-2026-999999", CoverageList.Status.UNKNOWN_POLICY, List.of()));
     }
+
+    // The policy context refuses a malformed number with an exception; the assistant gets a status, the answer it can
+    // explain to the insured (lesson 08-06).
+    @Test
+    void translatesAMalformedNumberIntoAStatus() {
+        LocalDate inside = LocalDate.parse("2026-11-30");
+        assertThat(coverages.statusOf("AUR-2026-12345", Coverage.GLASS, inside))
+                .isEqualTo(new CoverageStatus(
+                        "AUR-2026-12345", Coverage.GLASS, CoverageStatus.Status.INVALID_POLICY_NUMBER, null));
+        assertThat(coverages.coveragesOf("AUR-2026-12345", inside))
+                .isEqualTo(new CoverageList("AUR-2026-12345", CoverageList.Status.INVALID_POLICY_NUMBER, List.of()));
+    }
 }
