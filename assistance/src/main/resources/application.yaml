@@ -10,6 +10,9 @@ spring:
         speech: none
         transcription: none
       moderation: none
+      # Decision models answer a question with one of a known set of answers, and a probability. Each starter turns
+      # one on, and no part of the assistant asks one: the tool search is off (lesson 08-08).
+      decision: none
     # AURORA_CHAT_PROVIDER=openai: the OpenAI API. By default, the one the same Ollama serves at /v1, so the switch
     # runs locally; for the OpenAI itself, AURORA_OPENAI_BASE_URL=https://api.openai.com/v1 and the key in
     # OPENAI_API_KEY (the Ollama ignores the key).
