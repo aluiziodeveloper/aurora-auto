@@ -117,6 +117,8 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **MRR** (mean reciprocal rank) | The mean of 1/position of the right passage over the questions: 1.0 when it always comes first | 09-03 |
 | **corpus** (corpus) | The documents the Aurora answers from: its general conditions and official SUSEP and CNSP regulations. Nothing about a claim or a person enters it | 09-04 |
 | **corpus manifest** (manifesto do corpus) | `corpus.json`: each document with its id, version, source, the day it was checked as the one in force, and its sha256. A file it does not list, or a text changed under the same version, fails the build (`Corpus.problems`) | 09-04 |
+| **passage** (trecho) | `Passage`: a piece of a corpus document, the unit the index stores and the answer cites: one clause of the conditions or one article of a regulation, with its document, version, section and page | 09-05 |
+| **ETL** (extração, transformação e carga) | Read the documents, split them into passages with metadata, and hand them to the vector store; in the Aurora, `CorpusDocuments` | 09-05 |
 | **Ollama** | The server that runs the language models locally, at `http://ollama:11434` | 01-07 |
 | **`num_thread`** | The Ollama option with the number of threads for the model; it must match the container's CPU quota (INC-01) | 01-07 |
 | **tool calling** | The model answering with the tool to call and its arguments, instead of text | 01-08 |
