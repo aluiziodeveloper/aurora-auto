@@ -127,6 +127,7 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 | `labs/model-choice` | Lab: which local model calls the Aurora tools right, on CPU ([results](labs/model-choice/README.md)) |
 | `labs/chat-client` | Lab: the first call through the Spring AI `ChatClient`, with the prompt of INC-06 ([notes](labs/chat-client/README.md)) |
 | `labs/chatmemory-migration` | Lab: an assistant on the deprecated `ChatMemory` API, moved to the Session API, with its old conversations ([notes](labs/chatmemory-migration/README.md)) |
+| `labs/embeddings` | Lab: which local embedding model finds the right clause of the general conditions ([results](labs/embeddings/README.md)) |
 | `docker/dev.Dockerfile` | The development container (JDK 25, Maven 3.9.16) |
 | `docker/postgres/init.sql` | Enables pgvector when the database is created |
 | `compose.yaml` | Local services |

@@ -112,6 +112,9 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **healthcheck** | The command Compose runs to tell when a service is ready (`healthy`) | 01-07 |
 | **pgvector** | The PostgreSQL extension with the `vector` type and its distance operators (`<->`, `<=>`) | 01-07 |
 | **cosine distance** (distância de cosseno) | How far apart two vectors point, ignoring their length: the `<=>` operator | 01-09 |
+| **embedding** | A vector of fixed size that an embedding model gives to a text; texts of close meaning get vectors pointing in close directions. Vectors of two models never compare | 09-03 |
+| **embedding prefix** (prefixo de *embedding*) | The text a model card asks to put before a query or a document (`task: search result \| query: ` in `embeddinggemma`); Spring AI sends the text as it is | 09-03 |
+| **MRR** (mean reciprocal rank) | The mean of 1/position of the right passage over the questions: 1.0 when it always comes first | 09-03 |
 | **Ollama** | The server that runs the language models locally, at `http://ollama:11434` | 01-07 |
 | **`num_thread`** | The Ollama option with the number of threads for the model; it must match the container's CPU quota (INC-01) | 01-07 |
 | **tool calling** | The model answering with the tool to call and its arguments, instead of text | 01-08 |

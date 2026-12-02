@@ -1,0 +1,39 @@
+{
+  "passages": [
+    {"id": "cg-04", "text": "Cláusula 4, Colisão. A cobertura de colisão paga o reparo do veículo segurado danificado em colisão, capotamento ou abalroamento, descontada a franquia de colisão da apólice."},
+    {"id": "cg-05", "text": "Cláusula 5, Roubo e furto. A cobertura de roubo e furto indeniza o veículo segurado subtraído, com ou sem violência. O segurado registra o boletim de ocorrência e avisa a Aurora."},
+    {"id": "cg-06", "text": "Cláusula 6, Fenômenos da natureza. Quando contratada, paga os danos ao veículo causados por alagamento, inundação, granizo, vendaval ou queda de árvore."},
+    {"id": "cg-07", "text": "Cláusula 7, Vidros. Quando contratada, a cobertura de vidros paga o reparo ou a troca de para-brisa, vigia traseiro e vidros laterais danificados por acidente, como o impacto de uma pedra. Sem ela, a troca não é indenizada."},
+    {"id": "cg-08", "text": "Cláusula 8, Responsabilidade civil. A cobertura de danos a terceiros paga os prejuízos materiais e corporais que o veículo segurado causar a outras pessoas, até o limite contratado."},
+    {"id": "cg-09", "text": "Cláusula 9, Franquia. A franquia é a parte do prejuízo que fica com o segurado em cada sinistro de perda parcial. Ela é descontada do orçamento autorizado e não se aplica à perda total."},
+    {"id": "cg-10", "text": "Cláusula 10, Assistência 24 horas. Em pane ou acidente, a Aurora envia guincho, chaveiro ou socorro mecânico ao local, a qualquer hora, dentro do limite de quilometragem da apólice."},
+    {"id": "cg-11", "text": "Cláusula 11, Carro reserva. Quando contratado, o segurado recebe um veículo de locadora enquanto o seu está em reparo por sinistro coberto, pelo número de diárias da apólice."},
+    {"id": "cg-12", "text": "Cláusula 12, Aviso do sinistro. O segurado deve avisar o sinistro em até 30 dias corridos da data do evento. O aviso fora do prazo não é recusado, mas vai para análise."},
+    {"id": "cg-13", "text": "Cláusula 13, Perda total. Quando o orçamento do reparo atinge 75% do valor de referência do veículo, o sinistro é de perda total, e a Aurora indeniza o valor de referência, sem franquia."},
+    {"id": "cg-14", "text": "Cláusula 14, Riscos excluídos. Não há indenização quando o condutor estava sob efeito de álcool ou drogas, participava de competição ou racha, ou não tinha habilitação."}
+  ],
+  "questions": [
+    {"id": "q01", "expected": "cg-07", "text": "Uma pedra rachou o vidro da frente do meu carro. O seguro paga?"},
+    {"id": "q02", "expected": "cg-05", "text": "Levaram meu carro da porta de casa ontem à noite. O que eu faço?"},
+    {"id": "q03", "expected": "cg-06", "text": "A rua encheu de água e entrou água no carro até o banco."},
+    {"id": "q04", "expected": "cg-08", "text": "Encostei no carro de outra pessoa no estacionamento. Quem paga o conserto dela?"},
+    {"id": "q05", "expected": "cg-09", "text": "O que é essa tal de franquia que eu tenho que pagar?"},
+    {"id": "q06", "expected": "cg-10", "text": "Meu carro morreu no meio da estrada e não liga mais. Vocês mandam alguém?"},
+    {"id": "q07", "expected": "cg-11", "text": "Vou ficar a pé enquanto meu carro está na oficina?"},
+    {"id": "q08", "expected": "cg-12", "text": "Bati há duas semanas e ainda não contei para a seguradora. Ainda dá tempo?"},
+    {"id": "q09", "expected": "cg-13", "text": "O conserto ficou quase o preço do carro. O que acontece?"},
+    {"id": "q10", "expected": "cg-04", "text": "Bati de frente num poste. A Aurora conserta?"},
+    {"id": "q11", "expected": "cg-05", "text": "My car was stolen last night. Am I covered?"},
+    {"id": "q12", "expected": "cg-14", "text": "Tomei umas cervejas, peguei o carro e bati. O seguro cobre?"}
+  ],
+  "pairs": [
+    {"label": "paraphrase", "a": "Meu para-brisa trincou com uma pedra na estrada.", "b": "Uma pedra rachou o vidro da frente do meu carro."},
+    {"label": "english", "a": "Meu para-brisa trincou com uma pedra na estrada.", "b": "My windshield was cracked by a stone on the highway."},
+    {"label": "negation", "a": "Meu para-brisa trincou com uma pedra na estrada.", "b": "Meu para-brisa não trincou com a pedra na estrada."}
+  ],
+  "prefixes": {
+    "qwen3-embedding:0.6b": {"question": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:", "passage": ""},
+    "embeddinggemma": {"question": "task: search result | query: ", "passage": "title: none | text: "},
+    "nomic-embed-text": {"question": "search_query: ", "passage": "search_document: "}
+  }
+}

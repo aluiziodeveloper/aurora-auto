@@ -42,6 +42,7 @@
     <module>labs/model-choice</module>
     <module>labs/chat-client</module>
     <module>labs/chatmemory-migration</module>
+    <module>labs/embeddings</module>
   </modules>
 
   <dependencyManagement>
