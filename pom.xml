@@ -36,6 +36,7 @@
     <module>policy</module>
     <module>inspection</module>
     <module>claims</module>
+    <module>knowledge</module>
     <module>backoffice</module>
     <module>architecture-tests</module>
     <module>assistance</module>
@@ -70,6 +71,11 @@
       <dependency>
         <groupId>br.com.aurora</groupId>
         <artifactId>claims</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.com.aurora</groupId>
+        <artifactId>knowledge</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
