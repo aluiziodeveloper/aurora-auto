@@ -161,7 +161,8 @@ class CoverageToolTest {
                 Objects.requireNonNull(model.prompts().getFirst().getOptions());
         for (var tool : Objects.requireNonNull(options.getToolCallbacks())) {
             var definition = tool.getToolDefinition();
-            if (definition.name().equals("conversation_search")) {
+            // The tools of the policy; authorizeRepair speaks of a repair estimate (lesson 08-10).
+            if (!definition.name().equals("checkCoverage") && !definition.name().equals("listCoverages")) {
                 continue;
             }
             assertThat(definition.description())

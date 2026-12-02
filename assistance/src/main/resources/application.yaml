@@ -78,3 +78,6 @@ aurora:
       # RN14: the tokens a conversation may spend with the model, the rounds of the tool loop included. In lesson 08-07,
       # a conversation of 12 questions spent 33,726 tokens, 2,810 a turn on average: about 20 turns at that pace.
       token-budget: 60000
+    # The claims API of the back office, where the repair estimates are (lesson 08-10). Until the MCP client of module
+    # 12, the assistant asks it over HTTP (D55).
+    claims-api-url: ${AURORA_CLAIMS_API_URL:http://localhost:8080}

@@ -12,8 +12,10 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.model.tool.ToolCallDecisions;
 import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.ai.retry.TransientAiException;
@@ -32,6 +34,7 @@ public final class ChatClientAssistantModel implements AssistantModel {
 
     private final ChatClient chatClient;
     private final SystemPrompt systemPrompt;
+    private final PausedCalls pausedCalls;
 
     public ChatClientAssistantModel(ChatClient.Builder builder, SystemPrompt systemPrompt, SessionService sessions) {
         this(builder, systemPrompt, SessionAdvisors.builder(sessions));
@@ -40,8 +43,18 @@ public final class ChatClientAssistantModel implements AssistantModel {
     /** With the session advisors already set up, with the compaction of the configuration (lesson 07-03). */
     public ChatClientAssistantModel(
             ChatClient.Builder builder, SystemPrompt systemPrompt, SessionAdvisors.Builder sessions) {
+        this(builder, systemPrompt, sessions, PausedCalls.NONE);
+    }
+
+    /** With where the calls that wait for an adjuster are answered (lesson 08-10). */
+    public ChatClientAssistantModel(
+            ChatClient.Builder builder,
+            SystemPrompt systemPrompt,
+            SessionAdvisors.Builder sessions,
+            PausedCalls pausedCalls) {
         this.chatClient = builder.defaultAdvisors(sessions.build()).build();
         this.systemPrompt = systemPrompt;
+        this.pausedCalls = pausedCalls;
     }
 
     @Override
@@ -59,6 +72,9 @@ public final class ChatClientAssistantModel implements AssistantModel {
             if (response == null || response.getResult() == null || pastTheBudgetOfToolCalls(response)) {
                 return Optional.empty();
             }
+            if (waitsForAnAdjuster(conversation, response)) {
+                return Optional.of(Answer.WITH_ADJUSTER);
+            }
             text = response.getResult().getOutput().getText();
         } catch (OpenAIException | RestClientException | TransientAiException | NonTransientAiException failure) {
             throw new AssistantModelUnavailable(failure);
@@ -70,6 +86,7 @@ public final class ChatClientAssistantModel implements AssistantModel {
     public Optional<Answer> answer(ConversationId conversation, Question question, Consumer<String> parts) {
         List<String> text;
         AtomicBoolean pastTheBudget = new AtomicBoolean();
+        AtomicBoolean waiting = new AtomicBoolean();
         try {
             text = chatClient
                     .prompt()
@@ -83,7 +100,11 @@ public final class ChatClientAssistantModel implements AssistantModel {
                         if (pastTheBudgetOfToolCalls(response)) {
                             pastTheBudget.set(true);
                         }
-                        return !pastTheBudget.get();
+                        // The pause is the last part, with the tool calls and their keys (lesson 08-10).
+                        if (waitsForAnAdjuster(conversation, response)) {
+                            waiting.set(true);
+                        }
+                        return !pastTheBudget.get() && !waiting.get();
                     })
                     .mapNotNull(response -> response.getResult() == null
                             ? null
@@ -107,8 +128,31 @@ public final class ChatClientAssistantModel implements AssistantModel {
         if (pastTheBudget.get()) {
             return Optional.empty();
         }
+        if (waiting.get()) {
+            return Optional.of(Answer.WITH_ADJUSTER);
+        }
         String whole = text == null ? "" : String.join("", text);
         return whole.isBlank() ? Optional.empty() : Optional.of(Answer.fromModel(whole));
+    }
+
+    // RN02: a tool call the confirmation policy stopped. No call of the turn ran, and the text of the reply is the
+    // model's, often empty: only the response tells the pause apart. Keeping the call for the adjuster is the work of
+    // module 15; the log keeps it until then, and the session answers it for the next turn (lesson 08-10).
+    private boolean waitsForAnAdjuster(ConversationId conversation, ChatResponse response) {
+        if (!ToolCallDecisions.isAwaitingDecision(response)) {
+            return false;
+        }
+        Generation result = response.getResult();
+        List<AssistantMessage.ToolCall> calls =
+                result == null ? List.of() : result.getOutput().getToolCalls();
+        LOG.log(
+                System.Logger.Level.WARNING,
+                "Turn waits for an adjuster: "
+                        + calls.stream()
+                                .map(call -> call.name() + " " + call.arguments())
+                                .toList());
+        pausedCalls.waiting(conversation, calls);
+        return true;
     }
 
     // RN14: past the limits of spring.ai.tools.limits, the ToolCallingAdvisor ends the turn with the message of the

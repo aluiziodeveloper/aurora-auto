@@ -1,23 +1,29 @@
 package br.com.aurora.assistance.adapters.spring;
 
+import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.policy.PolicyContextCoverages;
+import br.com.aurora.assistance.adapters.springai.ApprovalLimitConfirmation;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
 import br.com.aurora.assistance.adapters.springai.CoverageTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
+import br.com.aurora.assistance.adapters.springai.RepairTools;
 import br.com.aurora.assistance.adapters.springai.SessionConversationTokens;
+import br.com.aurora.assistance.adapters.springai.SessionPausedCalls;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
 import br.com.aurora.assistance.adapters.springai.TokenUsageAdvisor;
 import br.com.aurora.assistance.adapters.springai.ToolCallLimitProblems;
 import br.com.aurora.assistance.adapters.springai.ToolProblems;
 import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
+import br.com.aurora.assistance.application.AuthorizeRepair;
 import br.com.aurora.assistance.application.CheckCoverage;
 import br.com.aurora.assistance.application.ConversationTokens;
 import br.com.aurora.assistance.application.DraftNotice;
 import br.com.aurora.assistance.application.ListCoverages;
 import br.com.aurora.assistance.application.NoticeExtractor;
+import br.com.aurora.assistance.application.RepairEstimates;
 import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
@@ -41,6 +47,7 @@ import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
+import org.springframework.web.client.RestClient;
 
 @Configuration(proxyBeanMethods = false)
 class AssistanceConfiguration {
@@ -95,18 +102,24 @@ class AssistanceConfiguration {
             CompactionStrategy strategy,
             CheckCoverage checkCoverage,
             ListCoverages listCoverages,
+            AuthorizeRepair authorizeRepair,
             ConversationTokens tokens) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
         // checkCoverage and listCoverages: the model asks the policy, through a use case per question (08-03, 08-05).
+        // authorizeRepair: the model asks for the authorization of a repair; RN02 says who answers (08-10).
         builder.defaultTools(
-                SessionRecallTools.builder(sessions).build(), new CoverageTools(checkCoverage, listCoverages));
+                SessionRecallTools.builder(sessions).build(),
+                new CoverageTools(checkCoverage, listCoverages),
+                new RepairTools(authorizeRepair));
         // RN14: each turn adds what it spent to its conversation, every round of the tool loop counted (08-07).
         builder.defaultAdvisors(new TokenUsageAdvisor(tokens));
         return new ChatClientAssistantModel(
                 builder,
                 systemPrompt,
-                SessionAdvisors.builder(sessions).compaction(trigger, strategy).sessionIdInToolContext(true));
+                SessionAdvisors.builder(sessions).compaction(trigger, strategy).sessionIdInToolContext(true),
+                // RN02: a call that waits for an adjuster is answered in the session, for the next turn (08-10).
+                new SessionPausedCalls(sessions));
     }
 
     // Until the MCP client of module 12, the assistant asks the policy context in the same process (D49). The policies
@@ -129,6 +142,26 @@ class AssistanceConfiguration {
     @Bean
     ListCoverages listCoverages(PolicyContextCoverages policies, Clock clock) {
         return new ListCoverages(policies, clock);
+    }
+
+    // The repair estimates are in the claims API of the back office, asked over HTTP until the MCP client of module 12
+    // (D55).
+    @Bean
+    RepairEstimates repairEstimates(
+            RestClient.Builder builder, @Value("${aurora.assistance.claims-api-url}") String claimsApiUrl) {
+        return new HttpRepairEstimates(builder.baseUrl(claimsApiUrl).build());
+    }
+
+    @Bean
+    AuthorizeRepair authorizeRepair(RepairEstimates estimates) {
+        return new AuthorizeRepair(estimates);
+    }
+
+    // RN02: above the approval limit, a call to authorizeRepair waits for an adjuster. The auto-configured
+    // ToolCallingManager adds every ToolCallConfirmationPolicy bean to the ones of the annotation and the properties.
+    @Bean
+    ApprovalLimitConfirmation approvalLimitConfirmation(AuthorizeRepair authorizeRepair) {
+        return new ApprovalLimitConfirmation(authorizeRepair);
     }
 
     // RN14: the ToolCallingManager the auto-configuration builds, with the limits of spring.ai.tools.limits, wrapped so
