@@ -16,6 +16,9 @@ public final class Passages {
     private static final Pattern CONTINUATION = Pattern.compile("^Continuação d[aoe] .+");
     private static final Pattern PAGE_NUMBER = Pattern.compile("^\\d+$");
     private static final Pattern CLAUSE = Pattern.compile("^## (.+)$");
+    // A definition in a list of them: "XIX - limite máximo de garantia: …" in a regulation, "2.6. **Franquia**: …" in
+    // the conditions.
+    private static final Pattern DEFINITION = Pattern.compile("^(?:([IVXLC]+) - |(\\d+\\.\\d+)\\. )");
 
     private Passages() {}
 
@@ -87,8 +90,70 @@ public final class Passages {
             @Nullable Integer page,
             List<String> lines) {
         String text = String.join("\n", lines).strip();
-        if (!text.isEmpty()) {
-            passages.add(new Passage(document.id(), document.version(), section, page, text));
+        if (text.isEmpty()) {
+            return;
+        }
+        if (isListOfDefinitions(section, lines)) {
+            addDefinitions(passages, document, section, page, lines);
+            return;
+        }
+        passages.add(new Passage(document.id(), document.version(), section, page, text));
+    }
+
+    // "Para fins desta Resolução, define-se:" in a regulation; the clause "Definições" in the conditions.
+    private static boolean isListOfDefinitions(String section, List<String> lines) {
+        return section.endsWith("Definições")
+                || lines.stream().anyMatch(line -> line.strip().endsWith("define-se:"));
+    }
+
+    /**
+     * One passage per definition, each with the line that introduces the list, so it still says where it comes from.
+     * A question about one term is close to its definition, not to a list of thirty-eight (lesson 09-10). The page
+     * is the one where the article starts.
+     */
+    private static void addDefinitions(
+            List<Passage> passages,
+            CorpusDocument document,
+            String section,
+            @Nullable Integer page,
+            List<String> lines) {
+        String introduction = "";
+        @Nullable String item = null;
+        List<String> definition = new ArrayList<>();
+        for (String line : lines) {
+            Matcher found = DEFINITION.matcher(line.strip());
+            if (found.find()) {
+                addDefinition(passages, document, section, page, introduction, item, definition);
+                item = found.group(1) != null ? found.group(1) : found.group(2);
+                definition = new ArrayList<>();
+            } else if (item == null) {
+                if (!line.isBlank()) {
+                    introduction = line.strip();
+                }
+                continue;
+            }
+            if (!line.isBlank()) {
+                definition.add(line.strip());
+            }
+        }
+        addDefinition(passages, document, section, page, introduction, item, definition);
+    }
+
+    private static void addDefinition(
+            List<Passage> passages,
+            CorpusDocument document,
+            String section,
+            @Nullable Integer page,
+            String introduction,
+            @Nullable String item,
+            List<String> definition) {
+        if (item != null) {
+            passages.add(new Passage(
+                    document.id(),
+                    document.version(),
+                    section + ", " + item,
+                    page,
+                    introduction + "\n" + String.join("\n", definition)));
         }
     }
 }
