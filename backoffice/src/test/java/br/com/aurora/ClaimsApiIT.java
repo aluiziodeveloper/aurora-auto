@@ -205,4 +205,47 @@ class ClaimsApiIT {
         assertThat(missing).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(missing).bodyJson().extractingPath("$.title").isEqualTo("Repair estimate not found");
     }
+
+    private String anEstimateOf(String amount) {
+        String claim = report(UUID.randomUUID().toString(), notice("AUR-2026-000123"))
+                .getResponse()
+                .getHeader("Location");
+        return api.post()
+                .uri(claim + "/repair-estimates")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"shop\": \"Oficina Central\", \"amount\": %s}".formatted(amount))
+                .exchange()
+                .getResponse()
+                .getHeader("Location");
+    }
+
+    // RN02: the API tells who authorizes an estimate; the rule is the claims context's, not its client's (lesson
+    // 08-10).
+    @Test
+    void showsARepairEstimateWithWhoAuthorizesIt() {
+        MvcTestResult small = api.get().uri(anEstimateOf("3200.00")).exchange();
+        MvcTestResult large = api.get().uri(anEstimateOf("7800.00")).exchange();
+
+        assertThat(small).hasStatusOk();
+        assertThat(small).bodyJson().extractingPath("$.status").isEqualTo("Open");
+        assertThat(small).bodyJson().extractingPath("$.approver").isEqualTo("AUTOMATIC");
+        assertThat(large).bodyJson().extractingPath("$.amount").isEqualTo(7800.0);
+        assertThat(large).bodyJson().extractingPath("$.approver").isEqualTo("ADJUSTER");
+    }
+
+    @Test
+    void authorizesARepairEstimateOnce() {
+        String estimate = anEstimateOf("3200.00");
+
+        MvcTestResult authorized = api.post().uri(estimate + "/authorization").exchange();
+        MvcTestResult again = api.post().uri(estimate + "/authorization").exchange();
+
+        assertThat(authorized).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(api.get().uri(estimate).exchange())
+                .bodyJson()
+                .extractingPath("$.status")
+                .isEqualTo("Authorized");
+        assertThat(again).hasStatus(HttpStatus.CONFLICT);
+        assertThat(again).bodyJson().extractingPath("$.detail").isEqualTo("Only an open estimate can be authorized");
+    }
 }

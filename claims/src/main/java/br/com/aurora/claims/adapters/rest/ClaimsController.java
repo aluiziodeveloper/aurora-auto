@@ -2,8 +2,11 @@ package br.com.aurora.claims.adapters.rest;
 
 import static br.com.aurora.claims.adapters.rest.ReportClaimRequest.required;
 
+import br.com.aurora.claims.application.AuthorizeRepairEstimate;
 import br.com.aurora.claims.application.ClaimNotFound;
 import br.com.aurora.claims.application.ClaimRepository;
+import br.com.aurora.claims.application.RepairEstimateNotFound;
+import br.com.aurora.claims.application.RepairEstimateRepository;
 import br.com.aurora.claims.application.ReportClaim;
 import br.com.aurora.claims.application.ReviseRepairEstimate;
 import br.com.aurora.claims.application.StartInspection;
@@ -30,19 +33,25 @@ class ClaimsController {
     private final StartInspection startInspection;
     private final SubmitRepairEstimate submitRepairEstimate;
     private final ReviseRepairEstimate reviseRepairEstimate;
+    private final AuthorizeRepairEstimate authorizeRepairEstimate;
     private final ClaimRepository claims;
+    private final RepairEstimateRepository estimates;
 
     ClaimsController(
             ReportClaim reportClaim,
             StartInspection startInspection,
             SubmitRepairEstimate submitRepairEstimate,
             ReviseRepairEstimate reviseRepairEstimate,
-            ClaimRepository claims) {
+            AuthorizeRepairEstimate authorizeRepairEstimate,
+            ClaimRepository claims,
+            RepairEstimateRepository estimates) {
         this.reportClaim = reportClaim;
         this.startInspection = startInspection;
         this.submitRepairEstimate = submitRepairEstimate;
         this.reviseRepairEstimate = reviseRepairEstimate;
+        this.authorizeRepairEstimate = authorizeRepairEstimate;
         this.claims = claims;
+        this.estimates = estimates;
     }
 
     /**
@@ -87,6 +96,22 @@ class ClaimsController {
                 reviseRepairEstimate.revise(new RepairEstimateId(id), new Money(required(request.amount(), "amount")));
         return ResponseEntity.created(URI.create("/repair-estimates/" + estimate.value()))
                 .build();
+    }
+
+    @GetMapping("/repair-estimates/{id}")
+    RepairEstimateView findEstimate(@PathVariable UUID id) {
+        RepairEstimateId estimate = new RepairEstimateId(id);
+        return RepairEstimateView.of(estimates.find(estimate).orElseThrow(() -> new RepairEstimateNotFound(estimate)));
+    }
+
+    /**
+     * RN02 is not checked here: up to the limit no person needs to authorize, and above it the adjuster already did,
+     * when the assistant asks (lesson 08-10). Who may call this route is the work of module 13.
+     */
+    @PostMapping("/repair-estimates/{id}/authorization")
+    ResponseEntity<Void> authorizeEstimate(@PathVariable UUID id) {
+        authorizeRepairEstimate.authorize(new RepairEstimateId(id));
+        return ResponseEntity.noContent().build();
     }
 
     private ClaimView view(ClaimId id) {

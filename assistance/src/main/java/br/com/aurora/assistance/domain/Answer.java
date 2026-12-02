@@ -9,6 +9,12 @@ public record Answer(String text, boolean handedOff) {
     public static final Answer HAND_OFF = new Answer(
             "Não consegui responder agora. Um atendente da Aurora vai continuar esta conversa com você.", true);
 
+    /** RN02: the request is past the automatic limit, and a person decides it. The assistant never approves. */
+    public static final Answer WITH_ADJUSTER = new Answer(
+            "Esse pedido passa da alçada automática da Aurora. Um regulador vai analisar, e a decisão é de uma"
+                    + " pessoa.",
+            true);
+
     public Answer {
         if (text.isBlank()) {
             throw new IllegalArgumentException("the answer is blank");

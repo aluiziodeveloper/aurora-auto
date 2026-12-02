@@ -60,7 +60,8 @@ public final class RepairEstimate {
 
     public void authorize() {
         if (!(status instanceof Open)) {
-            throw new IllegalStateException("Only an open estimate can be authorized");
+            // A rule of the business, answered as a conflict by the API (lesson 08-10).
+            throw new ClaimStepRefused("Only an open estimate can be authorized");
         }
         this.status = new Authorized();
     }
