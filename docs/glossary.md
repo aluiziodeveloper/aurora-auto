@@ -123,6 +123,8 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **exact search** (busca exata) | A search that measures the distance to every vector, without a vector index (HNSW, IVFFlat); with 163 passages it takes tens of milliseconds and never misses a filtered passage | 09-06 |
 | **reader** (leitor) | `Reader`: who asks the index, someone not identified or the policyholder of one policy; it comes from who is authenticated, never from the question or the model (RN03) | 09-07 |
 | **access filter** (filtro de acesso) | The metadata filter of each search: only the passages whose `reader` is `public` or the policy of who asks (`AccessPolicy.readableBy`); built with `FilterExpressionBuilder`, never by joining text | 09-07 |
+| **citation** (citação) | `Citation`: where a claim of an answer comes from, the document, its version, the section, the page and the day from which the document applies; the model cites a passage by its number, `[n]` | 09-08 |
+| **no source, no answer** (sem fonte, sem resposta) | `Answer.of`: an answer is shown only when it cites at least one of the passages it was given and none it was not; otherwise the policyholder gets no answer. It checks that the citations exist, not that the passage says what the answer says | 09-08 |
 | **Ollama** | The server that runs the language models locally, at `http://ollama:11434` | 01-07 |
 | **`num_thread`** | The Ollama option with the number of threads for the model; it must match the container's CPU quota (INC-01) | 01-07 |
 | **tool calling** | The model answering with the tool to call and its arguments, instead of text | 01-08 |

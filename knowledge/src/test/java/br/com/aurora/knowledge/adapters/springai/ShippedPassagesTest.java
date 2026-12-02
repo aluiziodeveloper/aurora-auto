@@ -56,6 +56,19 @@ class ShippedPassagesTest {
     }
 
     @Test
+    void everyPassageSaysFromWhenItsDocumentApplies() {
+        // Clause 17 follows Circular 621 (30 days to pay); Resolution 496 splits 30 to settle and 30 to pay, only for
+        // contracts formed or renewed from its art. 50 date. Which one answers depends on the date (D58).
+        assertThat(section("aurora-condicoes-gerais-auto", "Cláusula 17. Documentos e prazo de pagamento")
+                        .getMetadata())
+                .containsEntry("applies_from", "2026-01-01");
+        assertThat(section("circular-susep-621-2021", "Art. 43").getMetadata())
+                .containsEntry("applies_from", "2021-03-01");
+        assertThat(section("resolucao-cnsp-496-2026", "Art. 29").getMetadata())
+                .containsEntry("applies_from", "2027-01-05");
+    }
+
+    @Test
     void everyArticleOfARegulationIsAPassageInOrder() {
         for (String regulation :
                 List.of("circular-susep-639-2021", "circular-susep-621-2021", "resolucao-cnsp-496-2026")) {

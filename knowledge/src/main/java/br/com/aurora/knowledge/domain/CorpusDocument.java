@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param id stable name of the document, the same in every version
  * @param version the version of the text; a new text is a new version
+ * @param appliesFrom the day from which the document applies to the contracts, as the document itself says
  * @param file path of the file, relative to the corpus folder
  * @param source where the file was downloaded from; null for the documents the Aurora writes
  * @param checkedOn the day someone checked this version is the one in force
@@ -20,6 +21,7 @@ public record CorpusDocument(
         String title,
         String publisher,
         String version,
+        LocalDate appliesFrom,
         String file,
         @Nullable URI source,
         LocalDate checkedOn,

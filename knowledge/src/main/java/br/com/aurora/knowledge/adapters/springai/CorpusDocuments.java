@@ -22,6 +22,9 @@ public final class CorpusDocuments {
     /** The metadata key with who reads a passage (RN03): {@link AccessPolicy#PUBLIC} or one policy. */
     public static final String READER = "reader";
 
+    /** The metadata key with the day from which the document applies to the contracts, as an ISO date. */
+    public static final String APPLIES_FROM = "applies_from";
+
     private CorpusDocuments() {}
 
     /**
@@ -45,6 +48,7 @@ public final class CorpusDocuments {
         Map<String, Object> metadata = new HashMap<>();
         metadata.put("document_id", document.id());
         metadata.put("version", document.version());
+        metadata.put(APPLIES_FROM, document.appliesFrom().toString());
         metadata.put("title", document.title());
         metadata.put("publisher", document.publisher());
         metadata.put("section", passage.section());
