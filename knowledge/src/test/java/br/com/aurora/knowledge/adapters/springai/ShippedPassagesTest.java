@@ -48,6 +48,14 @@ class ShippedPassagesTest {
     }
 
     @Test
+    void everyPassageOfTheCorpusIsReadByEveryone() {
+        assertThat(documents.stream()
+                        .map(document -> String.valueOf(document.getMetadata().get("reader")))
+                        .distinct())
+                .containsExactly("public");
+    }
+
+    @Test
     void everyArticleOfARegulationIsAPassageInOrder() {
         for (String regulation :
                 List.of("circular-susep-639-2021", "circular-susep-621-2021", "resolucao-cnsp-496-2026")) {
