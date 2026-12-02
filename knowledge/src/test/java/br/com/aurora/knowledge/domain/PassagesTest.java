@@ -130,4 +130,51 @@ class PassagesTest {
                         + "12.2. Estas condições não fixam prazo máximo para o aviso.");
         assertThat(passages.get(1).page()).isNull();
     }
+
+    @Test
+    void aListOfDefinitionsIsOnePassagePerDefinition() {
+        // "O que é limite máximo de garantia?" is close to one definition, not to a list of thirty-eight (lesson
+        // 09-10).
+        List<Page> definitions = List.of(new Page(2, """
+                CAPÍTULO I
+                DEFINIÇÕES
+                Art. 4º Para fins desta Resolução, define-se:
+                I - apólice: documento emitido pela seguradora quando da aceitação da proposta que contém os
+                elementos essenciais do contrato de seguro;
+                II - beneficiário: pessoa natural ou jurídica a quem será devida a indenização em caso de sinistro;
+                Art. 5º O contrato de seguro de danos tem por objetivo garantir interesse legítimo.
+                """));
+
+        List<Passage> passages = Passages.byArticle(CIRCULAR, definitions);
+
+        assertThat(passages).extracting(Passage::section).containsExactly("Art. 4, I", "Art. 4, II", "Art. 5");
+        assertThat(passages.getFirst().text())
+                .isEqualTo("Art. 4º Para fins desta Resolução, define-se:\n"
+                        + "I - apólice: documento emitido pela seguradora quando da aceitação da proposta que contém os\n"
+                        + "elementos essenciais do contrato de seguro;");
+        assertThat(passages.get(1).page()).isEqualTo(2);
+    }
+
+    @Test
+    void theDefinitionsOfTheConditionsAreOnePassageEach() {
+        String markdown = """
+                ## Cláusula 2. Definições
+
+                2.6. **Franquia**: a parte do prejuízo que fica com o segurado.
+
+                2.13. **Regulação**: a análise do sinistro pela Aurora.
+
+                ## Cláusula 3. Vigência
+
+                3.1. O seguro vale das 24 horas da data de início.
+                """;
+
+        List<Passage> passages = Passages.byClause(CONDITIONS, markdown);
+
+        assertThat(passages)
+                .extracting(Passage::section)
+                .containsExactly("Cláusula 2. Definições, 2.6", "Cláusula 2. Definições, 2.13", "Cláusula 3. Vigência");
+        assertThat(passages.get(1).text())
+                .isEqualTo("## Cláusula 2. Definições\n2.13. **Regulação**: a análise do sinistro pela Aurora.");
+    }
 }

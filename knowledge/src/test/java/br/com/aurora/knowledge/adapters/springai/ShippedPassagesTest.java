@@ -83,10 +83,13 @@ class ShippedPassagesTest {
     void everyArticleOfARegulationIsAPassageInOrder() {
         for (String regulation :
                 List.of("circular-susep-639-2021", "circular-susep-621-2021", "resolucao-cnsp-496-2026")) {
-            List<Object> articles = documents.stream()
+            List<String> articles = documents.stream()
                     .filter(document -> regulation.equals(document.getMetadata().get("document_id")))
-                    .map(document -> document.getMetadata().get("section"))
+                    .map(document -> String.valueOf(document.getMetadata().get("section")))
                     .filter(section -> !"preâmbulo".equals(section))
+                    // A list of definitions is one passage per definition: "Art. 4, I", "Art. 4, II" (lesson 09-10).
+                    .map(section -> section.split(", ")[0])
+                    .distinct()
                     .toList();
 
             assertThat(articles)
@@ -98,10 +101,28 @@ class ShippedPassagesTest {
     }
 
     @Test
+    void everyListOfDefinitionsIsOnePassagePerDefinition() {
+        // The only three lists of the corpus: "define-se:" in two regulations, and the clause of definitions.
+        assertThat(definitions("resolucao-cnsp-496-2026", "Art. 4")).isEqualTo(38);
+        assertThat(definitions("circular-susep-621-2021", "Art. 2")).isEqualTo(3);
+        assertThat(definitions("aurora-condicoes-gerais-auto", "Cláusula 2. Definições"))
+                .isEqualTo(15);
+    }
+
+    private static long definitions(String documentId, String section) {
+        return documents.stream()
+                .filter(document -> documentId.equals(document.getMetadata().get("document_id")))
+                .filter(document ->
+                        String.valueOf(document.getMetadata().get("section")).startsWith(section + ", "))
+                .count();
+    }
+
+    @Test
     void theLigaturesOfTheResolutionAreRead() {
         // Spring AI 2.1.0 PagePdfDocumentReader reads this line as "XIX - limite máximo   de  garanta:" (lesson 09-05).
-        assertThat(section("resolucao-cnsp-496-2026", "Art. 4").getText())
-                .contains("XIX - limite máximo de garantia: valor máximo de responsabilidade assumido pela seguradora");
+        assertThat(section("resolucao-cnsp-496-2026", "Art. 4, XIX").getText())
+                .startsWith("Art. 4º Para fins desta Resolução, define-se:\n"
+                        + "XIX - limite máximo de garantia: valor máximo de responsabilidade assumido pela seguradora");
     }
 
     @Test

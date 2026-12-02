@@ -76,7 +76,8 @@ class CorpusSearchCheck {
                         .filterExpression("document_id == 'aurora-condicoes-gerais-auto'")
                         .build());
 
-        // The definitions of the 496 are one passage of 6,137 characters: where does the question find it?
+        // The definitions of the 496 were one passage of 6,137 characters, 6th for this question (lesson 09-06). Since
+        // lesson 09-10 each definition is a passage: where does the question find its own?
         List<Document> all = store.similaritySearch(SearchRequest.builder()
                 .query(QUESTIONS.get(2))
                 .topK(corpus.size())
@@ -84,9 +85,9 @@ class CorpusSearchCheck {
         for (int i = 0; i < all.size(); i++) {
             Document passage = all.get(i);
             if ("resolucao-cnsp-496-2026".equals(passage.getMetadata().get("document_id"))
-                    && "Art. 4".equals(passage.getMetadata().get("section"))) {
+                    && "Art. 4, XIX".equals(passage.getMetadata().get("section"))) {
                 System.out.printf(
-                        "%n%s%n   the definitions of the 496 (Art. 4) come in position %d, %.3f%n",
+                        "%n%s%n   the definition in the 496 (Art. 4, XIX) comes in position %d, %.3f%n",
                         QUESTIONS.get(2), i + 1, passage.getScore());
             }
         }

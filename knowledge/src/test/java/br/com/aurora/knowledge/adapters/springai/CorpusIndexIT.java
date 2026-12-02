@@ -98,7 +98,8 @@ class CorpusIndexIT {
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM knowledge.passage", Integer.class))
                 .isEqualTo(corpus.size())
-                .isEqualTo(163);
+                // 163 passages, with each of the three lists of definitions split into 38, 3 and 15 (lesson 09-10).
+                .isEqualTo(216);
     }
 
     @Test
