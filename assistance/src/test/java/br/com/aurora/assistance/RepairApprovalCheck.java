@@ -7,8 +7,12 @@ import br.com.aurora.assistance.domain.Question;
 import br.com.aurora.assistance.domain.RepairEstimate;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.session.EventFilter;
+import org.springframework.ai.session.EventType;
+import org.springframework.ai.session.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -18,7 +22,8 @@ import org.springframework.context.annotation.Primary;
 /**
  * Not part of the build: one conversation on the Ollama of the compose, with two estimates of the claims API kept in
  * memory. RN02: under the limit the repair is authorized; above it, the call waits for an adjuster, and the next turn
- * reads the problem the Aurora wrote in the session (lesson 08-10).
+ * reads the problem the Aurora wrote in the session (lesson 08-10). At the end, the trail of the tool calls (lesson
+ * 08-11).
  */
 @SpringBootTest
 class RepairApprovalCheck {
@@ -41,6 +46,9 @@ class RepairApprovalCheck {
 
     @Autowired
     InMemoryRepairEstimates estimates;
+
+    @Autowired
+    SessionService sessions;
 
     @Test
     void oneConversation() {
@@ -65,5 +73,18 @@ class RepairApprovalCheck {
                 "orçamento de 3.200: %s; orçamento de 7.800: %s%n",
                 estimates.find(SMALL).orElseThrow().status(),
                 estimates.find(LARGE).orElseThrow().status());
+        // RN13: the trail the conversation left in its session (lesson 08-11).
+        sessions.getEvents(
+                        conversation.value(),
+                        EventFilter.builder()
+                                .eventTypes(Set.of(EventType.of("TOOL_INVOKED")))
+                                .build())
+                .forEach(event -> System.out.printf(
+                        "TOOL_INVOKED %s %s %s %s %s%n",
+                        event.getPayload().get("at"),
+                        event.getPayload().get("toolCallId"),
+                        event.getPayload().get("tool"),
+                        event.getPayload().get("outcome"),
+                        event.getPayload().get("arguments")));
     }
 }
