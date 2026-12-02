@@ -1,3 +1,5 @@
 # The wrapper scripts keep their line endings on every system.
 mvnw text eol=lf
 *.cmd text eol=crlf
+# The corpus is pinned by sha256 in corpus.json: Git never changes its line endings.
+knowledge/src/main/resources/corpus/** -text

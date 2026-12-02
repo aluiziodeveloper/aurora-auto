@@ -1,0 +1,44 @@
+{
+  "documents": [
+    {
+      "id": "aurora-condicoes-gerais-auto",
+      "title": "Condições gerais do seguro de automóvel da Aurora Auto",
+      "publisher": "Aurora Auto",
+      "version": "2026.1",
+      "file": "aurora/condicoes-gerais-auto-2026.1.md",
+      "source": null,
+      "checkedOn": "2026-12-02",
+      "sha256": "4f76b0c837b6802cc50611cde5ebd77275590abe8bafeb6fe4e6d3e7638f38e7"
+    },
+    {
+      "id": "circular-susep-639-2021",
+      "title": "Circular SUSEP nº 639, de 9 de agosto de 2021: regras e critérios para operação de seguros do grupo automóvel",
+      "publisher": "SUSEP",
+      "version": "versão compilada publicada pela SUSEP",
+      "file": "susep/circular-susep-639-2021.pdf",
+      "source": "https://www2.susep.gov.br/safe/scripts/bnweb/bnmapi.exe?router=upload/29525",
+      "checkedOn": "2026-12-02",
+      "sha256": "cd6480f6d5a8497659d5fb04295ee967ebe88a8550724ab0e1429286d4842e82"
+    },
+    {
+      "id": "circular-susep-621-2021",
+      "title": "Circular SUSEP nº 621, de 12 de fevereiro de 2021: regras de funcionamento e critérios para operação das coberturas dos seguros de danos",
+      "publisher": "SUSEP",
+      "version": "versão compilada publicada pela SUSEP",
+      "file": "susep/circular-susep-621-2021.pdf",
+      "source": "https://www2.susep.gov.br/safe/scripts/bnweb/bnmapi.exe?router=upload/29524",
+      "checkedOn": "2026-12-02",
+      "sha256": "788101960fe754d6cf69a7ae2f24054e5bdf97923caef7e2acabc29e133cf9ae"
+    },
+    {
+      "id": "resolucao-cnsp-496-2026",
+      "title": "Resolução CNSP nº 496, de 17 de agosto de 2026: características gerais dos contratos de seguros de danos",
+      "publisher": "CNSP",
+      "version": "versão original",
+      "file": "susep/resolucao-cnsp-496-2026.pdf",
+      "source": "https://www2.susep.gov.br/safe/scripts/bnweb/bnmapi.exe?router=upload/33901",
+      "checkedOn": "2026-12-02",
+      "sha256": "76a13a2f867e6ce907330cb7eaccedf1e6c23363377de656b8f700572638eb1b"
+    }
+  ]
+}

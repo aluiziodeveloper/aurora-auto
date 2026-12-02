@@ -115,6 +115,8 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **embedding** | A vector of fixed size that an embedding model gives to a text; texts of close meaning get vectors pointing in close directions. Vectors of two models never compare | 09-03 |
 | **embedding prefix** (prefixo de *embedding*) | The text a model card asks to put before a query or a document (`task: search result \| query: ` in `embeddinggemma`); Spring AI sends the text as it is | 09-03 |
 | **MRR** (mean reciprocal rank) | The mean of 1/position of the right passage over the questions: 1.0 when it always comes first | 09-03 |
+| **corpus** (corpus) | The documents the Aurora answers from: its general conditions and official SUSEP and CNSP regulations. Nothing about a claim or a person enters it | 09-04 |
+| **corpus manifest** (manifesto do corpus) | `corpus.json`: each document with its id, version, source, the day it was checked as the one in force, and its sha256. A file it does not list, or a text changed under the same version, fails the build (`Corpus.problems`) | 09-04 |
 | **Ollama** | The server that runs the language models locally, at `http://ollama:11434` | 01-07 |
 | **`num_thread`** | The Ollama option with the number of threads for the model; it must match the container's CPU quota (INC-01) | 01-07 |
 | **tool calling** | The model answering with the tool to call and its arguments, instead of text | 01-08 |
