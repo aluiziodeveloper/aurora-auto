@@ -119,6 +119,8 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **corpus manifest** (manifesto do corpus) | `corpus.json`: each document with its id, version, source, the day it was checked as the one in force, and its sha256. A file it does not list, or a text changed under the same version, fails the build (`Corpus.problems`) | 09-04 |
 | **passage** (trecho) | `Passage`: a piece of a corpus document, the unit the index stores and the answer cites: one clause of the conditions or one article of a regulation, with its document, version, section and page | 09-05 |
 | **ETL** (extração, transformação e carga) | Read the documents, split them into passages with metadata, and hand them to the vector store; in the Aurora, `CorpusDocuments` | 09-05 |
+| **vector store** (*vector store*) | Where the passages and their embeddings are kept and searched by distance; in the Aurora, the Spring AI `PgVectorStore` on the table `knowledge.passage` | 09-06 |
+| **exact search** (busca exata) | A search that measures the distance to every vector, without a vector index (HNSW, IVFFlat); with 163 passages it takes tens of milliseconds and never misses a filtered passage | 09-06 |
 | **Ollama** | The server that runs the language models locally, at `http://ollama:11434` | 01-07 |
 | **`num_thread`** | The Ollama option with the number of threads for the model; it must match the container's CPU quota (INC-01) | 01-07 |
 | **tool calling** | The model answering with the tool to call and its arguments, instead of text | 01-08 |

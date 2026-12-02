@@ -45,6 +45,11 @@
       <artifactId>pdfbox</artifactId>
       <version>3.0.7</version>
     </dependency>
+    <!-- Adapters only (adapters.springai): the passages and their vectors in PostgreSQL (lesson 09-06). -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-pgvector-store</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
@@ -53,6 +58,23 @@
     <dependency>
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- CorpusIndexIT and CorpusSearchCheck: a real PostgreSQL with pgvector, started by Testcontainers (lesson 09-06). -->
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- CorpusSearchCheck embeds with the embeddinggemma of the Compose Ollama (lesson 09-06). -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-ollama</artifactId>
       <scope>test</scope>
     </dependency>
     <!-- CorpusReadingCheck compares the Spring AI readers with the ETL of the Aurora (lesson 09-05). -->
