@@ -40,12 +40,16 @@ class CitedAnswersTest {
     private final List<Prompt> prompts = new ArrayList<>();
 
     private Answer ask(List<Document> passages, String reply) {
+        return ask("O para-brisa está coberto?", passages, reply);
+    }
+
+    private Answer ask(String question, List<Document> passages, String reply) {
         ChatModel model = prompt -> {
             prompts.add(prompt);
             return new ChatResponse(List.of(new Generation(new AssistantMessage(reply))));
         };
         return new CitedAnswers(ChatClient.builder(model), new ClassPathResource("prompts/cited-answer-v1.st"))
-                .answer("O para-brisa está coberto?", passages);
+                .answer(question, passages);
     }
 
     @Test
@@ -87,5 +91,13 @@ class CitedAnswersTest {
         // Asked with nothing to cite, the model answers from what it learned, and nobody can check it.
         assertThat(ask(List.of(), "Sim, está coberto.")).isEqualTo(new Answer.NoSource("no passage was found"));
         assertThat(prompts).isEmpty();
+    }
+
+    @Test
+    void thePersonalDataOfTheQuestionDoesNotReachTheModel() {
+        ask("Meu CPF é 123.456.789-09 e a placa BRA2E19. O para-brisa está coberto?", List.of(GLASS), "Sim [1].");
+
+        assertThat(prompts.getFirst().getUserMessage().getText())
+                .endsWith("Pergunta: Meu CPF é [CPF] e a placa [placa]. O para-brisa está coberto?");
     }
 }

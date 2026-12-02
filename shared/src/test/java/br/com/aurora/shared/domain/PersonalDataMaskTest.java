@@ -1,4 +1,4 @@
-package br.com.aurora.assistance.domain;
+package br.com.aurora.shared.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -58,6 +58,15 @@ class PersonalDataMaskTest {
         mask.mask("A placa é BRA2E19.");
 
         assertThat(mask.restore("{\"plate\": \"" + pseudonym + "\"}")).isEqualTo("{\"plate\": \"BRA2E19\"}");
+    }
+
+    @Test
+    void redactsForGoodWhatIsStored() {
+        // A stored PLACA-1 would come back, through restore, as the plate of whoever asks next (lesson 09-09).
+        assertThat(
+                        PersonalDataMask.redact(
+                                "Segurada Marina, CPF 123.456.789-09, telefone (11) 98765-4321, placa QRS4T56, Rua das Acácias."))
+                .isEqualTo("Segurada Marina, CPF [CPF], telefone [telefone], placa [placa], Rua das Acácias.");
     }
 
     @ParameterizedTest

@@ -3,6 +3,7 @@ package br.com.aurora.knowledge.adapters.springai;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.aurora.knowledge.adapters.classpath.ClasspathCorpus;
+import br.com.aurora.shared.domain.PersonalDataMask;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeAll;
@@ -66,6 +67,16 @@ class ShippedPassagesTest {
                 .containsEntry("applies_from", "2021-03-01");
         assertThat(section("resolucao-cnsp-496-2026", "Art. 29").getMetadata())
                 .containsEntry("applies_from", "2027-01-05");
+    }
+
+    @Test
+    void theCorpusHasNothingTheIndexWouldRedact() {
+        // The index redacts every passage (RN04). On the corpus it changes nothing: a passage it would change is
+        // personal data that came in, or a number of a regulation read as one, and both need someone to look.
+        assertThat(documents)
+                .allSatisfy(document -> assertThat(PersonalDataMask.redact(String.valueOf(document.getText())))
+                        .as(String.valueOf(document.getMetadata().get("section")))
+                        .isEqualTo(document.getText()));
     }
 
     @Test

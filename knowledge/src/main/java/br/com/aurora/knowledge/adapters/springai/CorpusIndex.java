@@ -1,5 +1,6 @@
 package br.com.aurora.knowledge.adapters.springai;
 
+import br.com.aurora.shared.domain.PersonalDataMask;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,10 +47,11 @@ public final class CorpusIndex {
 
     /**
      * Stores the passages. A passage with the same id is replaced; the passages of an older version of the same
-     * document go away, so a question never finds two versions of one clause.
+     * document go away, so a question never finds two versions of one clause. Nothing personal is kept, and the
+     * embedding model reads nothing personal (RN04): each passage is redacted before both.
      */
     public void index(List<Document> passages) {
-        store.add(passages);
+        store.add(passages.stream().map(CorpusIndex::redacted).toList());
         Map<String, String> versions = new LinkedHashMap<>();
         for (Document passage : passages) {
             versions.put(
@@ -60,5 +62,12 @@ public final class CorpusIndex {
         versions.forEach((document, version) -> store.delete(
                 Objects.requireNonNull(filter.and(filter.eq("document_id", document), filter.ne("version", version))
                         .build())));
+    }
+
+    // The id and the metadata stay; the corpus passes unchanged (lesson 09-09).
+    private static Document redacted(Document passage) {
+        return passage.mutate()
+                .text(PersonalDataMask.redact(Objects.requireNonNullElse(passage.getText(), "")))
+                .build();
     }
 }
