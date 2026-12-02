@@ -1,6 +1,6 @@
 package br.com.aurora.assistance.adapters.springai;
 
-import br.com.aurora.assistance.domain.PersonalDataMask;
+import br.com.aurora.shared.domain.PersonalDataMask;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;

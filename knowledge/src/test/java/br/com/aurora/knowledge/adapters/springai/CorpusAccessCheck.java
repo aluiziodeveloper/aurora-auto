@@ -39,7 +39,7 @@ class CorpusAccessCheck {
 
     // Owner, section and text; fictitious, as in lesson 09-01. Here only to show the filter: reports never enter the
     // corpus (D58).
-    private static final List<List<String>> REPORTS = List.of(
+    static final List<List<String>> REPORTS = List.of(
             List.of(
                     "AUR-2026-000456",
                     "Parecer SIN-2026-000398",

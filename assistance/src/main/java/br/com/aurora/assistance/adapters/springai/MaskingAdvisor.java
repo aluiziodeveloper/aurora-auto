@@ -1,6 +1,6 @@
 package br.com.aurora.assistance.adapters.springai;
 
-import br.com.aurora.assistance.domain.PersonalDataMask;
+import br.com.aurora.shared.domain.PersonalDataMask;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.UnaryOperator;

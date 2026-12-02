@@ -1,4 +1,4 @@
-package br.com.aurora.assistance.domain;
+package br.com.aurora.shared.domain;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 /**
  * RN04: the personal data of a text, out of reach of the model. The CPF, the CNH, the phone and the e-mail become
  * placeholders, with no way back: the model never needs them. The plate becomes a pseudonym, PLACA-1, PLACA-2, and
- * {@link #restore} puts it back in the answer, because the notice needs it. One mask per call to the model.
+ * {@link #restore} puts it back in the answer, because the notice needs it. One mask per call to the model; what is
+ * stored, as the passages of the index, is {@link #redact redacted}, the plate too.
  */
 public final class PersonalDataMask {
 
@@ -33,11 +34,22 @@ public final class PersonalDataMask {
     private final Map<String, String> pseudonyms = new LinkedHashMap<>();
 
     public String mask(String text) {
+        return PLATE.matcher(withoutContacts(text)).replaceAll(found -> Matcher.quoteReplacement(pseudonymOf(found)));
+    }
+
+    /**
+     * The personal data of a text that is stored, as the index: no way back for any of it. A stored pseudonym would
+     * come back, through {@link #restore}, as the plate of whoever asks next.
+     */
+    public static String redact(String text) {
+        return PLATE.matcher(withoutContacts(text)).replaceAll("[placa]");
+    }
+
+    private static String withoutContacts(String text) {
         String masked = EMAIL.matcher(text).replaceAll("[e-mail]");
         masked = CNH.matcher(masked).replaceAll("$1[CNH]");
         masked = CPF.matcher(masked).replaceAll("[CPF]");
-        masked = PHONE.matcher(masked).replaceAll("[telefone]");
-        return PLATE.matcher(masked).replaceAll(found -> Matcher.quoteReplacement(pseudonymOf(found)));
+        return PHONE.matcher(masked).replaceAll("[telefone]");
     }
 
     /** The plates back in the model's answer. */

@@ -12,7 +12,7 @@
 
   <artifactId>shared</artifactId>
   <name>Aurora Auto · Shared kernel</name>
-  <description>Value objects every bounded context speaks: money, for now</description>
+  <description>What every bounded context speaks: money, and the personal data mask of RN04</description>
 
   <dependencies>
     <dependency>

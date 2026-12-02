@@ -15,6 +15,11 @@
   <description>Bounded context of the knowledge: the corpus of the general conditions and the SUSEP regulations</description>
 
   <dependencies>
+    <!-- The personal data mask of RN04, the same one the assistant uses (lesson 09-09). -->
+    <dependency>
+      <groupId>br.com.aurora</groupId>
+      <artifactId>shared</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.jspecify</groupId>
       <artifactId>jspecify</artifactId>

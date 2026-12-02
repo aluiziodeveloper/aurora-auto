@@ -2,6 +2,7 @@ package br.com.aurora.knowledge.adapters.springai;
 
 import br.com.aurora.knowledge.domain.Answer;
 import br.com.aurora.knowledge.domain.Citation;
+import br.com.aurora.shared.domain.PersonalDataMask;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
@@ -35,7 +36,8 @@ public final class CitedAnswers {
         String reply = chatClient
                 .prompt()
                 .system(systemPrompt)
-                .user(userText(question, passages, sources))
+                // RN04: the passages come redacted from the index, the question comes as the policyholder wrote it.
+                .user(PersonalDataMask.redact(userText(question, passages, sources)))
                 .call()
                 .content();
         return Answer.of(Objects.requireNonNullElse(reply, ""), sources);
