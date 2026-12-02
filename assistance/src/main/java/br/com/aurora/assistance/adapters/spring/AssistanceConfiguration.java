@@ -3,6 +3,7 @@ package br.com.aurora.assistance.adapters.spring;
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.policy.PolicyContextCoverages;
 import br.com.aurora.assistance.adapters.springai.ApprovalLimitConfirmation;
+import br.com.aurora.assistance.adapters.springai.AuditedToolCalls;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
 import br.com.aurora.assistance.adapters.springai.CoverageTools;
@@ -11,6 +12,7 @@ import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
 import br.com.aurora.assistance.adapters.springai.RepairTools;
 import br.com.aurora.assistance.adapters.springai.SessionConversationTokens;
 import br.com.aurora.assistance.adapters.springai.SessionPausedCalls;
+import br.com.aurora.assistance.adapters.springai.SessionToolAudit;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
 import br.com.aurora.assistance.adapters.springai.TokenUsageAdvisor;
 import br.com.aurora.assistance.adapters.springai.ToolCallLimitProblems;
@@ -24,6 +26,7 @@ import br.com.aurora.assistance.application.DraftNotice;
 import br.com.aurora.assistance.application.ListCoverages;
 import br.com.aurora.assistance.application.NoticeExtractor;
 import br.com.aurora.assistance.application.RepairEstimates;
+import br.com.aurora.assistance.application.ToolInvocations;
 import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
@@ -42,8 +45,10 @@ import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
 import org.springframework.ai.session.tool.SessionRecallTools;
 import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
@@ -167,16 +172,35 @@ class AssistanceConfiguration {
     // RN14: the ToolCallingManager the auto-configuration builds, with the limits of spring.ai.tools.limits, wrapped so
     // that the model reads a breached limit as a problem in Portuguese (lesson 08-07). A BeanPostProcessor keeps every
     // setting of the auto-configured manager; static, because it runs before the other beans of this class.
+    // RN13: outside it, every call becomes a ToolInvoked, with the result the model read (lesson 08-11). The beans it
+    // needs are looked up when the manager is created, and the port when a call ends.
     @Bean
-    static BeanPostProcessor toolCallLimitProblems() {
+    static BeanPostProcessor toolCallLimitProblems(
+            ObjectProvider<ToolInvocations> invocations, ObjectProvider<Clock> clock) {
         return new BeanPostProcessor() {
             @Override
             public Object postProcessAfterInitialization(Object bean, String name) {
-                return bean instanceof ToolCallingManager manager && !(bean instanceof ToolCallLimitProblems)
-                        ? new ToolCallLimitProblems(manager)
+                return bean instanceof ToolCallingManager manager
+                                && !(bean instanceof ToolCallLimitProblems)
+                                && !(bean instanceof AuditedToolCalls)
+                        ? new AuditedToolCalls(
+                                new ToolCallLimitProblems(manager),
+                                event -> invocations.getObject().invoked(event),
+                                clock.getObject())
                         : bean;
             }
         };
+    }
+
+    // RN13: the ToolInvoked events, published to Spring; the session of the conversation keeps them (lesson 08-11).
+    @Bean
+    ToolInvocations toolInvocations(ApplicationEventPublisher publisher) {
+        return new SpringToolInvocations(publisher);
+    }
+
+    @Bean
+    SessionToolAudit sessionToolAudit(SessionService sessions) {
+        return new SessionToolAudit(sessions);
     }
 
     // What the model reads when a tool fails outside its use case: a problem with what to do, never the message of the
