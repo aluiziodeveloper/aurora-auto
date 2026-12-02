@@ -70,6 +70,14 @@
       <artifactId>spring-boot-testcontainers</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Tool search, measured on the catalog planned for the Aurora by ToolSearchCheck: the model gets one tool,
+         toolSearchTool, and the tools it finds with it. Its auto-configuration stays off without
+         spring.ai.chat.client.tool-search-advisor.enabled=true, and the assistant does not use it (lesson 08-08). -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-starter-tool-search-advisor</artifactId>
+      <scope>test</scope>
+    </dependency>
     <!-- The tests that start the application keep the sessions in an H2 in memory, with no database to run: Spring
          Boot creates it when no URL is configured (lesson 07-04). -->
     <dependency>
