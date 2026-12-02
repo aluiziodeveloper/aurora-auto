@@ -15,6 +15,7 @@ class CorpusDocumentTest {
                 "Condições gerais",
                 "Aurora Auto",
                 "2026.1",
+                LocalDate.of(2026, 1, 1),
                 file,
                 null,
                 LocalDate.of(2026, 12, 2),

@@ -50,6 +50,11 @@
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-pgvector-store</artifactId>
     </dependency>
+    <!-- Adapters only (adapters.springai): the portable ChatClient API, for the answer with citations (lesson 09-08). -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-client-chat</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>

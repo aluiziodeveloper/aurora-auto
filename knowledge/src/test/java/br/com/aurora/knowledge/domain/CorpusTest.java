@@ -19,6 +19,7 @@ class CorpusTest {
                 "Condições gerais",
                 "Aurora Auto",
                 "2026.1",
+                LocalDate.of(2026, 1, 1),
                 "aurora/conditions.md",
                 null,
                 LocalDate.of(2026, 12, 2),
