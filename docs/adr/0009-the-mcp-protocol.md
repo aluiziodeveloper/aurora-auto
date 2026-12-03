@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Module:** 10, MCP: fundamentals and the 2026-07-28 spec
+- **Amended:** 2026-12-03, one consequence corrected by a measurement of lesson 11-01 (ADR 0010)
 
 ## Context
 
@@ -106,9 +107,12 @@ that compose.
 - The modern client does not contact the server when the application starts, so a server that is
   down or on another protocol shows up at the first question of a policyholder, not at the
   deploy.
-- The Spring AI client lists the tools once and opens no `subscriptions/listen`: a catalog that
-  changes is not seen until the next listing, and the snapshot in the build is what catches it
-  (INC-11, module 11).
+- The Spring AI client opens no `subscriptions/listen`. The modern client keeps `tools/list` for
+  the `ttlMs` the server allows and, with 0, lists before each use (measured in lesson 11-01; the
+  single listing of lesson 10-04 was one question). It sees a changed catalog at the next use and
+  hands it to the model word for word, so seeing the change does not protect the policyholder: the
+  snapshot in the build is what catches it (INC-11, module 11). *Amended on 2026-12-03: this
+  consequence first said that the client lists the tools once.*
 - `@McpTool` declares `destructiveHint: true` by default, and the prototype tools, which only
   read, are published as destructive; module 11 declares the hints (lesson 11-03).
 - The Spring AI 2.1 reference describes a prefix only for repeated names (`alt_1_`); the version
