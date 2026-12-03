@@ -5,6 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.aurora.inspection.application.InspectionRepository;
 import br.com.aurora.inspection.application.ScheduleInspection;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -15,6 +20,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.cfg.JsonNodeFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -38,6 +45,15 @@ class InspectionServerTest {
     InspectionRepository inspections;
 
     final JsonMapper json = JsonMapper.builder().build();
+
+    // The snapshot of the catalog: keys in order, one per line, so the diff of a pull request shows the word that
+    // changed. The published catalog is written to target, to be compared and, on purpose, copied over the snapshot.
+    static final Path SNAPSHOT = Path.of("src/test/resources/catalog/tools.json");
+    static final Path PUBLISHED = Path.of("target/catalog/tools.json");
+    static final JsonMapper CANONICAL = JsonMapper.builder()
+            .enable(JsonNodeFeature.WRITE_PROPERTIES_SORTED)
+            .enable(SerializationFeature.INDENT_OUTPUT)
+            .build();
 
     @Test
     void theCatalogHasTheToolOfTheProgressOfAnInspection() {
@@ -104,6 +120,32 @@ class InspectionServerTest {
                         .close())
                 .rootCause()
                 .hasMessageContaining("AURORA_MCP_REQUEST_STATE_SECRET");
+    }
+
+    // Lesson 11-09: the catalog is a contract with no version number (ADR 0009, decision 7). The tools the server
+    // publishes are compared with the snapshot in the repository, word by word; a change fails the build until someone
+    // copies the new catalog over the snapshot, in the same pull request, where the diff is reviewed (INC-11).
+    @Test
+    void theCatalogIsTheOneInTheSnapshot() throws IOException {
+        // In the order of the names: the order of tools/list is not part of the contract.
+        List<JsonNode> tools = request("tools/list", null, "{}")
+                .get("result")
+                .get("tools")
+                .valueStream()
+                .sorted(Comparator.comparing(tool -> tool.get("name").asString()))
+                .toList();
+        String published = CANONICAL.writeValueAsString(tools) + "\n";
+        Files.createDirectories(PUBLISHED.getParent());
+        Files.writeString(PUBLISHED, published);
+
+        // The paths from the root of the repository, where the developer runs diff and cp.
+        String module = Path.of("").toAbsolutePath().getFileName().toString();
+        assertThat(published)
+                .as(
+                        "The catalog changed. Review it with diff -u %2$s/%3$s %2$s/%1$s; if the change is on purpose,"
+                                + " cp %2$s/%1$s %2$s/%3$s",
+                        PUBLISHED, module, SNAPSHOT)
+                .isEqualTo(Files.readString(SNAPSHOT));
     }
 
     private JsonNode request(String method, @Nullable String name, String params) {

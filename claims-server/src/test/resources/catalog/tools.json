@@ -1,0 +1,23 @@
+[ {
+  "annotations" : {
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : false,
+    "title" : ""
+  },
+  "description" : "Autoriza o reparo do veículo pelo orçamento que a oficina enviou. Use quando o segurado pedir para autorizar o reparo de um orçamento. Acima da alçada automática da Aurora, um regulador decide antes de a autorização valer. O status é AUTHORIZED (o reparo está autorizado).",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "estimateId" : {
+        "description" : "Código do orçamento, como está no documento da oficina: 36 caracteres, com letras, números e hífens. Nunca use um código que o segurado não escreveu",
+        "type" : "string"
+      }
+    },
+    "required" : [ "estimateId" ],
+    "type" : "object"
+  },
+  "name" : "authorizeRepair",
+  "title" : "authorizeRepair"
+} ]
