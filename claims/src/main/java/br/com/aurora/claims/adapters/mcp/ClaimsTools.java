@@ -21,8 +21,17 @@ public final class ClaimsTools {
         this.authorize = authorize;
     }
 
+    // Unlike the policy tools, this one writes: an authorized estimate does not change again (RN11), so it is
+    // destructive, and a second call changes nothing, so it is idempotent. Declared even where the default agrees,
+    // because the hint is a choice of the catalog, not of the library (ADR 0009).
     @McpTool(
             name = "authorizeRepair",
+            annotations =
+                    @McpTool.McpAnnotations(
+                            readOnlyHint = false,
+                            destructiveHint = true,
+                            idempotentHint = true,
+                            openWorldHint = false),
             description = "Autoriza o reparo do veículo pelo orçamento que a oficina enviou. Use quando o segurado"
                     + " pedir para autorizar o reparo de um orçamento. Acima da alçada automática da Aurora, um"
                     + " regulador decide antes de a autorização valer. O status é AUTHORIZED (o reparo está"

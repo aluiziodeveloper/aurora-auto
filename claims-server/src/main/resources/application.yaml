@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: aurora-claims
+  ai:
+    mcp:
+      server:
+        # What the server says it is, in the serverInfo of every result (lesson 10-06).
+        name: aurora-claims
+        version: 0.0.1
+        # The 2026-07-28 spec, written, never the default (ADR 0009, INC-10).
+        protocol: MODERN
