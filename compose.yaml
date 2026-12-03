@@ -23,6 +23,8 @@ services:
       - .:/src
       - m2:/home/dev/.m2
       - /var/run/docker.sock:/var/run/docker.sock
+    # The Aurora side: on its own network and on the network of each partner, which it calls (lesson 11-11).
+    networks: [default, repair-shop, tow]
     init: true
     command: sleep infinity
 
@@ -57,6 +59,30 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  # The partners: other companies, simulated (D22, lesson 11-11). Each on a network of its own: a partner reaches no
+  # other partner and nothing of the Aurora but the dev container, the only one that reaches it. No published ports. Started with --profile partners, after the
+  # jars are built; the folder is mounted read-only, never a jar that may not exist yet.
+  repair-shop:
+    image: eclipse-temurin:25-jdk
+    profiles: [partners]
+    command: ["java", "-jar", "/partners/repair-shop-server/target/repair-shop-server-0.0.1-SNAPSHOT.jar"]
+    volumes:
+      - ./partners:/partners:ro
+    networks: [repair-shop]
+
+  tow:
+    image: eclipse-temurin:25-jdk
+    profiles: [partners]
+    command: ["java", "-jar", "/partners/tow-server/target/tow-server-0.0.1-SNAPSHOT.jar"]
+    volumes:
+      - ./partners:/partners:ro
+    networks: [tow]
+
+networks:
+  default:
+  repair-shop:
+  tow:
 
 volumes:
   m2:

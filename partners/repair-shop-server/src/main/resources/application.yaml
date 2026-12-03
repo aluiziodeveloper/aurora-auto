@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: oficina-centro
+  ai:
+    mcp:
+      server:
+        name: oficina-centro
+        version: 1.4.2
+        protocol: MODERN

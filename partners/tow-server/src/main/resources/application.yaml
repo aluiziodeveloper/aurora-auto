@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: guincho-rapido
+  ai:
+    mcp:
+      server:
+        name: guincho-rapido
+        version: 3.2.0
+        protocol: MODERN
