@@ -9,3 +9,7 @@ spring:
         version: 0.0.1
         # The 2026-07-28 spec, written, never the default (ADR 0009, INC-10).
         protocol: MODERN
+        modern:
+          # Seals the requestState: the same key on every instance of the server, from the environment, at least 32
+          # bytes (ADR 0009, decision 6). No default; the application refuses to start without it (lesson 11-07).
+          request-state-secret: ${AURORA_MCP_REQUEST_STATE_SECRET}
