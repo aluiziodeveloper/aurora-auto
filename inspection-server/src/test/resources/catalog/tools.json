@@ -1,0 +1,23 @@
+[ {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : ""
+  },
+  "description" : "Responde em que pé está a vistoria do veículo de um sinistro. Use quando o segurado perguntar pela vistoria. O status é SCHEDULED (a vistoria está agendada, e a Aurora entra em contato com o segurado) ou COMPLETED (o vistoriador concluiu a vistoria, e o sinistro segue para a regulação). A resposta não traz valores.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "claimId" : {
+        "description" : "Código do sinistro: 36 caracteres, com letras, números e hífens. Nunca use um código que o segurado não escreveu",
+        "type" : "string"
+      }
+    },
+    "required" : [ "claimId" ],
+    "type" : "object"
+  },
+  "name" : "inspectionStatus",
+  "title" : "inspectionStatus"
+} ]

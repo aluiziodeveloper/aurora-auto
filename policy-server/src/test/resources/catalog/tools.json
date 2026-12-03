@@ -1,0 +1,50 @@
+[ {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : ""
+  },
+  "description" : "Responde se a apólice do segurado tem hoje uma cobertura específica e, se tiver, a franquia em reais. Use quando o segurado perguntar por uma cobertura; para saber todas, use listCoverages. O status é COVERED (a apólice tem a cobertura), NOT_COVERED (a apólice não inclui essa cobertura) ou OUTSIDE_PERIOD (a apólice não está vigente hoje).",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "coverage" : {
+        "description" : "Cobertura perguntada: COLLISION (colisão), THEFT (roubo ou furto), FIRE (incêndio), GLASS (vidros, como o para-brisa), THIRD_PARTY (danos a terceiros) ou OTHER (qualquer outra, que não está nesta lista)",
+        "enum" : [ "COLLISION", "THEFT", "FIRE", "GLASS", "THIRD_PARTY", "OTHER" ],
+        "type" : "string"
+      },
+      "policyNumber" : {
+        "description" : "Número da apólice, como o segurado escreveu: AUR, o ano com quatro dígitos e seis dígitos, separados por hífen. Nunca use um número que o segurado não escreveu",
+        "type" : "string"
+      }
+    },
+    "required" : [ "policyNumber" ],
+    "type" : "object"
+  },
+  "name" : "checkCoverage",
+  "title" : "checkCoverage"
+}, {
+  "annotations" : {
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false,
+    "readOnlyHint" : true,
+    "title" : ""
+  },
+  "description" : "Lista todas as coberturas que a apólice do segurado tem hoje, cada uma com a franquia em reais. Use quando o segurado perguntar quais coberturas tem, ou quais são as franquias. O status é IN_FORCE (a apólice está vigente) ou OUTSIDE_PERIOD (a apólice não está vigente hoje, e não há coberturas).",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "properties" : {
+      "policyNumber" : {
+        "description" : "Número da apólice, como o segurado escreveu: AUR, o ano com quatro dígitos e seis dígitos, separados por hífen. Nunca use um número que o segurado não escreveu",
+        "type" : "string"
+      }
+    },
+    "required" : [ "policyNumber" ],
+    "type" : "object"
+  },
+  "name" : "listCoverages",
+  "title" : "listCoverages"
+} ]
