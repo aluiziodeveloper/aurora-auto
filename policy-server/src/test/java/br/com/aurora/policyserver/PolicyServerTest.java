@@ -30,7 +30,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The policy server answers the requests of the 2026-07-28 spec, built by hand as in lesson 10-05: a POST with the
- * method in Mcp-Method and the version in MCP-Protocol-Version and in _meta. A real MCP client is lesson 11-08.
+ * method in Mcp-Method and the version in MCP-Protocol-Version and in _meta. What a real MCP client sees is in
+ * PolicyServerMcpClientTest (lesson 11-08).
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,

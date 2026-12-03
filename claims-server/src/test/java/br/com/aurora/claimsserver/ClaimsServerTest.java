@@ -21,8 +21,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The claims server answers the requests of the 2026-07-28 spec, built by hand as in lesson 10-05. A real MCP client is
- * lesson 11-08.
+ * The claims server answers the requests of the 2026-07-28 spec, built by hand as in lesson 10-05. What a real MCP
+ * client sees is in ClaimsServerMcpClientTest (lesson 11-08).
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
