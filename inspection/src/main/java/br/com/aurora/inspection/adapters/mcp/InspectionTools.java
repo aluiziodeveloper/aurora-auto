@@ -20,8 +20,15 @@ public final class InspectionTools {
         this.queries = queries;
     }
 
+    // It only reads, the same answer twice, and only the data of the Aurora: the hints of the policy tools (11-03).
     @McpTool(
             name = "inspectionStatus",
+            annotations =
+                    @McpTool.McpAnnotations(
+                            readOnlyHint = true,
+                            destructiveHint = false,
+                            idempotentHint = true,
+                            openWorldHint = false),
             description = "Responde em que pé está a vistoria do veículo de um sinistro. Use quando o segurado"
                     + " perguntar pela vistoria. O status é SCHEDULED (a vistoria está agendada, e a Aurora entra em"
                     + " contato com o segurado) ou COMPLETED (o vistoriador concluiu a vistoria, e o sinistro segue"
