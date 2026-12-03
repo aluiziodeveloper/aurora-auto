@@ -3,6 +3,7 @@ package br.com.aurora.policy.adapters.mcp;
 import br.com.aurora.policy.application.CoverageAnswer;
 import br.com.aurora.policy.application.CoveragesAnswer;
 import br.com.aurora.policy.application.PolicyQueries;
+import br.com.aurora.policy.domain.CoverageType;
 import java.time.Clock;
 import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
@@ -102,9 +103,8 @@ public final class PolicyTools {
                         ? CoverageList.Status.IN_FORCE
                         : CoverageList.Status.OUTSIDE_PERIOD,
                 answer.lines().stream()
-                        // The five coverages of the domain are the first five of the catalog.
                         .map(line -> new CoverageList.Line(
-                                AskedCoverage.valueOf(line.coverage()),
+                                AskedCoverage.of(CoverageType.valueOf(line.coverage())),
                                 line.deductible().amount()))
                         .toList()));
     }
