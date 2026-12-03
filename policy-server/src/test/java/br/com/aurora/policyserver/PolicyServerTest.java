@@ -66,6 +66,21 @@ class PolicyServerTest {
                         .doesNotContainPattern("AUR-\\d{4}-\\d{6}"));
     }
 
+    // The hints are for the clients of other companies: the Aurora decides confirmation by the tool name (ADR 0009).
+    @Test
+    void theToolsSayTheyOnlyReadTheDataOfTheAurora() {
+        JsonNode tools = request("tools/list", null, "{}").get("result").get("tools");
+
+        assertThat(tools.valueStream().map(tool -> tool.get("annotations")))
+                .hasSize(2)
+                .allSatisfy(hints -> {
+                    assertThat(hints.get("readOnlyHint").asBoolean()).isTrue();
+                    assertThat(hints.get("destructiveHint").asBoolean()).isFalse();
+                    assertThat(hints.get("idempotentHint").asBoolean()).isTrue();
+                    assertThat(hints.get("openWorldHint").asBoolean()).isFalse();
+                });
+    }
+
     @Test
     void aCallAnswersWithTheJsonTheModelReadInModule08() {
         JsonNode result = request(

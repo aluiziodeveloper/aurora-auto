@@ -3,6 +3,7 @@ package br.com.aurora.policy.adapters.mcp;
 import br.com.aurora.policy.application.CoverageAnswer;
 import br.com.aurora.policy.application.CoveragesAnswer;
 import br.com.aurora.policy.application.PolicyQueries;
+import br.com.aurora.policy.domain.CoverageType;
 import java.time.Clock;
 import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
@@ -27,8 +28,16 @@ public final class PolicyTools {
         this.clock = clock;
     }
 
+    // Hints for whoever reads the catalog: they only read, the same answer twice, and only the data of the Aurora. The
+    // default of @McpTool is the opposite (destructive, open world); a hint is not a rule (ADR 0009).
     @McpTool(
             name = "checkCoverage",
+            annotations =
+                    @McpTool.McpAnnotations(
+                            readOnlyHint = true,
+                            destructiveHint = false,
+                            idempotentHint = true,
+                            openWorldHint = false),
             description = "Responde se a apólice do segurado tem hoje uma cobertura específica e, se tiver, a franquia"
                     + " em reais. Use quando o segurado perguntar por uma cobertura; para saber todas, use"
                     + " listCoverages. O status é COVERED (a apólice tem a cobertura), NOT_COVERED (a apólice não"
@@ -82,6 +91,12 @@ public final class PolicyTools {
     // "Which coverages do I have": one call, and not one call per coverage (lesson 08-04).
     @McpTool(
             name = "listCoverages",
+            annotations =
+                    @McpTool.McpAnnotations(
+                            readOnlyHint = true,
+                            destructiveHint = false,
+                            idempotentHint = true,
+                            openWorldHint = false),
             description = "Lista todas as coberturas que a apólice do segurado tem hoje, cada uma com a franquia em"
                     + " reais. Use quando o segurado perguntar quais coberturas tem, ou quais são as franquias. O status"
                     + " é IN_FORCE (a apólice está vigente) ou OUTSIDE_PERIOD (a apólice não está vigente hoje, e não há"
@@ -102,9 +117,8 @@ public final class PolicyTools {
                         ? CoverageList.Status.IN_FORCE
                         : CoverageList.Status.OUTSIDE_PERIOD,
                 answer.lines().stream()
-                        // The five coverages of the domain are the first five of the catalog.
                         .map(line -> new CoverageList.Line(
-                                AskedCoverage.valueOf(line.coverage()),
+                                AskedCoverage.of(CoverageType.valueOf(line.coverage())),
                                 line.deductible().amount()))
                         .toList()));
     }
