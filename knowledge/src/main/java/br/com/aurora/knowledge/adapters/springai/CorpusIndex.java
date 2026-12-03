@@ -32,17 +32,27 @@ public final class CorpusIndex {
      * @param model the embeddinggemma model; the prefixes are added here
      */
     public static PgVectorStore pgVectorStore(JdbcTemplate jdbc, EmbeddingModel model) {
-        PgVectorStore store = PgVectorStore.builder(jdbc, PrefixedEmbeddingModel.embeddingGemma(model))
+        PgVectorStore store = table(jdbc, model).initializeSchema(true).build();
+        // Spring calls it for a bean; outside a context, the table is created here.
+        store.afterPropertiesSet();
+        return store;
+    }
+
+    /**
+     * The same table, for who only searches it, like the assistant (lesson 09-11): nothing is created, and nothing
+     * touches the database until the first search.
+     */
+    public static PgVectorStore searchOnly(JdbcTemplate jdbc, EmbeddingModel model) {
+        return table(jdbc, model).initializeSchema(false).build();
+    }
+
+    private static PgVectorStore.PgVectorStoreBuilder table(JdbcTemplate jdbc, EmbeddingModel model) {
+        return PgVectorStore.builder(jdbc, PrefixedEmbeddingModel.embeddingGemma(model))
                 .schemaName("knowledge")
                 .vectorTableName("passage")
                 .dimensions(DIMENSIONS)
                 .distanceType(PgDistanceType.COSINE_DISTANCE)
-                .indexType(PgIndexType.NONE)
-                .initializeSchema(true)
-                .build();
-        // Spring calls it for a bean; outside a context, the table is created here.
-        store.afterPropertiesSet();
-        return store;
+                .indexType(PgIndexType.NONE);
     }
 
     /**

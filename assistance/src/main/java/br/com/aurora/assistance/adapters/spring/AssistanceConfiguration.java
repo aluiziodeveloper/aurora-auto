@@ -1,12 +1,14 @@
 package br.com.aurora.assistance.adapters.spring;
 
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
+import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
 import br.com.aurora.assistance.adapters.policy.PolicyContextCoverages;
 import br.com.aurora.assistance.adapters.springai.ApprovalLimitConfirmation;
 import br.com.aurora.assistance.adapters.springai.AuditedToolCalls;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
 import br.com.aurora.assistance.adapters.springai.CoverageTools;
+import br.com.aurora.assistance.adapters.springai.DocumentTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
 import br.com.aurora.assistance.adapters.springai.RepairTools;
@@ -19,6 +21,7 @@ import br.com.aurora.assistance.adapters.springai.ToolCallLimitProblems;
 import br.com.aurora.assistance.adapters.springai.ToolProblems;
 import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
+import br.com.aurora.assistance.application.AuroraDocuments;
 import br.com.aurora.assistance.application.AuthorizeRepair;
 import br.com.aurora.assistance.application.CheckCoverage;
 import br.com.aurora.assistance.application.ConversationTokens;
@@ -28,6 +31,9 @@ import br.com.aurora.assistance.application.NoticeExtractor;
 import br.com.aurora.assistance.application.RepairEstimates;
 import br.com.aurora.assistance.application.ToolInvocations;
 import br.com.aurora.assistance.domain.TokenBudget;
+import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
+import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
+import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
 import br.com.aurora.policy.application.PolicyQueries;
@@ -35,6 +41,7 @@ import java.time.Clock;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
@@ -45,6 +52,7 @@ import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
 import org.springframework.ai.session.tool.SessionRecallTools;
 import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.BeanPostProcessor;
@@ -52,6 +60,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.client.RestClient;
 
 @Configuration(proxyBeanMethods = false)
@@ -108,15 +117,18 @@ class AssistanceConfiguration {
             CheckCoverage checkCoverage,
             ListCoverages listCoverages,
             AuthorizeRepair authorizeRepair,
+            AuroraDocuments documents,
             ConversationTokens tokens) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
         // checkCoverage and listCoverages: the model asks the policy, through a use case per question (08-03, 08-05).
         // authorizeRepair: the model asks for the authorization of a repair; RN02 says who answers (08-10).
+        // consultDocuments: the model asks the documents of the Aurora when a question needs them (09-11).
         builder.defaultTools(
                 SessionRecallTools.builder(sessions).build(),
                 new CoverageTools(checkCoverage, listCoverages),
-                new RepairTools(authorizeRepair));
+                new RepairTools(authorizeRepair),
+                new DocumentTools(documents));
         // RN14: each turn adds what it spent to its conversation, every round of the tool loop counted (08-07).
         builder.defaultAdvisors(new TokenUsageAdvisor(tokens));
         return new ChatClientAssistantModel(
@@ -137,6 +149,24 @@ class AssistanceConfiguration {
     @Bean
     PolicyContextCoverages policyCoverages(InMemoryPolicyRepository policies) {
         return new PolicyContextCoverages(new PolicyQueries(policies, new InMemoryVehicleValueTable()));
+    }
+
+    // The passages of the corpus, in the table knowledge.passage of the database of spring.datasource.url. The
+    // assistant
+    // only searches it: the table and its passages come from the index of the knowledge context (D60).
+    @Bean
+    VectorStore corpusPassages(JdbcTemplate jdbc, EmbeddingModel embeddingModel) {
+        return CorpusIndex.searchOnly(jdbc, embeddingModel);
+    }
+
+    // The documents of the Aurora: the passages the insured may read (RN03), and the cited answer of lesson 09-08, with
+    // a ChatClient of its own. The customizer of this class puts the MaskingAdvisor on it too (RN04).
+    @Bean
+    AuroraDocuments auroraDocuments(
+            VectorStore passages,
+            ChatClient.Builder builder,
+            @Value("${aurora.assistance.cited-answer-prompt}") Resource citedAnswerPrompt) {
+        return new KnowledgeContextAnswers(new CorpusSearch(passages), new CitedAnswers(builder, citedAnswerPrompt));
     }
 
     @Bean
