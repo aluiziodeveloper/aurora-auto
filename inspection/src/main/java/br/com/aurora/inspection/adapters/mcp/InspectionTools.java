@@ -19,8 +19,16 @@ public final class InspectionTools {
         this.schedule = schedule;
     }
 
+    // Scheduling only adds: it changes no inspection that exists, so it is not destructive, and a claim has one
+    // inspection, so a second call is the same inspection. The three tools so far have three sets of hints (ADR 0009).
     @McpTool(
             name = "scheduleInspection",
+            annotations =
+                    @McpTool.McpAnnotations(
+                            readOnlyHint = false,
+                            destructiveHint = false,
+                            idempotentHint = true,
+                            openWorldHint = false),
             description = "Agenda a vistoria do veículo de um sinistro já avisado. Use depois que o aviso do sinistro"
                     + " foi registrado. Um sinistro tem uma vistoria só: pedir de novo devolve a mesma vistoria, e não"
                     + " uma segunda. O status é SCHEDULED (a vistoria está agendada, e a Aurora entra em contato com o"
