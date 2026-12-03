@@ -5,9 +5,11 @@ import br.com.aurora.policy.adapters.mcp.PolicyResources;
 import br.com.aurora.policy.adapters.mcp.PolicyTools;
 import br.com.aurora.policy.application.PolicyQueries;
 import java.time.Clock;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
 
 /**
  * The policy server of Aurora: the policy context, and its tools over MCP. An application of its own, because one
@@ -42,5 +44,20 @@ public class PolicyServerApplication {
     @Bean
     PolicyPrompts policyPrompts() {
         return new PolicyPrompts();
+    }
+
+    // ADR 0009, decision 6 (lesson 11-07). With no variable, Spring Boot binds the placeholder as its own text, 34
+    // bytes, and the server would seal with a key anyone reads in application.yaml; with an empty one, with a random
+    // key of its own. The environment resolves the placeholder strictly, and an empty key is refused.
+    @Bean
+    InitializingBean requestStateSecretIsSet(Environment environment) {
+        return () -> {
+            if (environment
+                    .getRequiredProperty("spring.ai.mcp.server.modern.request-state-secret")
+                    .isBlank()) {
+                throw new IllegalStateException(
+                        "AURORA_MCP_REQUEST_STATE_SECRET is empty: every instance needs the same key");
+            }
+        };
     }
 }

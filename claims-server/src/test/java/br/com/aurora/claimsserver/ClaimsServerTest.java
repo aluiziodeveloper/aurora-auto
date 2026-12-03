@@ -1,6 +1,7 @@
 package br.com.aurora.claimsserver;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.aurora.claims.application.RepairEstimateRepository;
 import br.com.aurora.claims.domain.ClaimId;
@@ -11,6 +12,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
@@ -22,10 +24,14 @@ import tools.jackson.databind.json.JsonMapper;
  * The claims server answers the requests of the 2026-07-28 spec, built by hand as in lesson 10-05. A real MCP client is
  * lesson 11-08.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "AURORA_MCP_REQUEST_STATE_SECRET=" + ClaimsServerTest.KEY)
 class ClaimsServerTest {
 
     static final String VERSION = "2026-07-28";
+    // Only for the tests: the key of a real server comes from the environment (ADR 0009, decision 6).
+    static final String KEY = "a-key-for-the-tests-with-32-bytes-or-more";
 
     @LocalServerPort
     int port;
@@ -80,8 +86,39 @@ class ClaimsServerTest {
                 .isEqualTo("{\"answer\":{\"estimateId\":\"" + id + "\",\"status\":\"AUTHORIZED\"}}");
     }
 
+    // Lesson 11-07: the 2026-07-28 spec only, written in the configuration (ADR 0009, decision 5). A client of an older
+    // version is refused with -32022, the error of INC-10.
+    @Test
+    void theServerSpeaksOnlyTheSpecOf20260728() {
+        JsonNode versions =
+                request(VERSION, "server/discover", null, "{}").get("result").get("supportedVersions");
+        JsonNode refused = request("2025-11-25", "tools/list", null, "{}");
+
+        assertThat(versions.valueStream().map(JsonNode::asString)).containsExactly(VERSION);
+        assertThat(refused.get("error").get("code").asInt()).isEqualTo(-32022);
+    }
+
+    // The key that seals the requestState comes from the environment, the same on every instance (ADR 0009, decision
+    // 6). Without it, or with it empty, the server does not start, instead of sealing with a key of its own.
+    @Test
+    void theServerDoesNotStartWithoutTheKeyOfTheRequestState() {
+        assertThatThrownBy(() -> SpringApplication.run(ClaimsServerApplication.class, "--server.port=0")
+                        .close())
+                .rootCause()
+                .hasMessageContaining("AURORA_MCP_REQUEST_STATE_SECRET");
+        assertThatThrownBy(() -> SpringApplication.run(
+                                ClaimsServerApplication.class, "--server.port=0", "--AURORA_MCP_REQUEST_STATE_SECRET=")
+                        .close())
+                .rootCause()
+                .hasMessageContaining("AURORA_MCP_REQUEST_STATE_SECRET");
+    }
+
     private JsonNode request(String method, @Nullable String name, String params) {
-        String meta = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"" + VERSION + "\","
+        return request(VERSION, method, name, params);
+    }
+
+    private JsonNode request(String version, String method, @Nullable String name, String params) {
+        String meta = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"" + version + "\","
                 + "\"io.modelcontextprotocol/clientCapabilities\":{}}";
         String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"" + method + "\",\"params\":"
                 + params.replaceFirst("\\{", "{" + meta + (params.equals("{}") ? "" : ","))
@@ -91,11 +128,12 @@ class ClaimsServerTest {
                 .uri("http://localhost:" + port + "/mcp")
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
-                .header("MCP-Protocol-Version", VERSION)
+                .header("MCP-Protocol-Version", version)
                 .header("Mcp-Method", method);
         if (name != null) {
             post.header("Mcp-Name", name);
         }
-        return json.readTree(post.body(body).retrieve().body(String.class));
+        // The body even with an error: a JSON-RPC error goes with the HTTP status 400.
+        return post.body(body).exchange((sent, response) -> json.readTree(response.bodyTo(String.class)));
     }
 }
