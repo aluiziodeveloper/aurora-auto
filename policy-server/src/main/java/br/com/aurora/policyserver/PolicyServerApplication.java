@@ -1,5 +1,7 @@
 package br.com.aurora.policyserver;
 
+import br.com.aurora.policy.adapters.mcp.PolicyPrompts;
+import br.com.aurora.policy.adapters.mcp.PolicyResources;
 import br.com.aurora.policy.adapters.mcp.PolicyTools;
 import br.com.aurora.policy.application.PolicyQueries;
 import java.time.Clock;
@@ -28,5 +30,17 @@ public class PolicyServerApplication {
     @Bean
     PolicyTools policyTools(PolicyQueries policies, Clock clock) {
         return new PolicyTools(policies, clock);
+    }
+
+    // The same scanner publishes each @McpResource method; the client of the assistant asks for them, not the model.
+    @Bean
+    PolicyResources policyResources(PolicyQueries policies, Clock clock) {
+        return new PolicyResources(policies, clock);
+    }
+
+    // And each @McpPrompt method: a message the insured chooses in a menu of the assistant.
+    @Bean
+    PolicyPrompts policyPrompts() {
+        return new PolicyPrompts();
     }
 }

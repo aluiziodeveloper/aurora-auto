@@ -73,6 +73,19 @@ public final class PolicyQueries {
                         .toList());
     }
 
+    /** The period of the policy and its coverages on a date. Empty for an unknown policy; a malformed number is refused. */
+    public Optional<PolicySummary> summaryOf(String policyNumber, LocalDate date) {
+        return policies.find(PolicyNumber.parse(policyNumber))
+                .map(policy -> new PolicySummary(
+                        policy.period().start(),
+                        policy.period().end(),
+                        policy.isInForceOn(date),
+                        policy.coveragesOn(date).stream()
+                                .map(c -> new CoveragesAnswer.Line(
+                                        c.type().name(), c.deductible().amount()))
+                                .toList()));
+    }
+
     /** RN16: the first day of the coverage. The policy must exist: a claim was only reported if it did. */
     public LocalDate coverageStartOf(String policyNumber) {
         return policies.find(PolicyNumber.parse(policyNumber))

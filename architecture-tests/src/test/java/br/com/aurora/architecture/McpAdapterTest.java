@@ -10,7 +10,8 @@ import com.tngtech.archunit.lang.ArchRule;
 
 /**
  * An MCP tool is an inbound adapter of its context, like a controller (ADR 0009, lesson 11-03): the catalog lives in
- * adapters.mcp, and the tools ask the application of the context, never another adapter.
+ * adapters.mcp, and the tools ask the application of the context, never another adapter. Resources and prompts too
+ * (lesson 11-06).
  */
 @AnalyzeClasses(packages = "br.com.aurora", importOptions = ImportOption.DoNotIncludeTests.class)
 class McpAdapterTest {
@@ -25,6 +26,18 @@ class McpAdapterTest {
             .resideInAPackage("br.com.aurora..adapters.mcp..")
             .because("the catalog is the published language of a context, written in one place (lesson 10-03)");
 
+    // Lesson 11-06: the same for the other two primitives, which the code of the client asks for.
+    @ArchTest
+    static final ArchRule mcpResourcesAndPromptsOnlyInTheMcpAdapter = methods()
+            .that()
+            .areAnnotatedWith("org.springframework.ai.mcp.annotation.McpResource")
+            .or()
+            .areAnnotatedWith("org.springframework.ai.mcp.annotation.McpPrompt")
+            .should()
+            .beDeclaredInClassesThat()
+            .resideInAPackage("br.com.aurora..adapters.mcp..")
+            .because("resources and prompts are the published language of a context too (lesson 10-03)");
+
     @ArchTest
     static final ArchRule mcpAdapterOnlyAsksTheApplication = classes()
             .that()
@@ -37,8 +50,10 @@ class McpAdapterTest {
                     "java..",
                     "org.jspecify..",
                     "org.springframework.ai.mcp.annotation..",
+                    // The errors of the protocol, such as -32602 for a resource that does not exist (lesson 11-06).
+                    "io.modelcontextprotocol.modern..",
                     "br.com.aurora..adapters.mcp..",
                     "br.com.aurora..application..",
                     "br.com.aurora..domain..")
-            .because("a tool translates a question to the application of its context and the answer back");
+            .because("an adapter translates a question to the application of its context and the answer back");
 }
