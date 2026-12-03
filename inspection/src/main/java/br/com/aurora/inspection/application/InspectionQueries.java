@@ -14,6 +14,15 @@ public final class InspectionQueries {
         this.inspections = inspections;
     }
 
+    /** Where the claim's inspection is, if the claim has one. */
+    public Optional<InspectionProgress> progressOf(UUID claim) {
+        return inspections
+                .findByClaim(claim)
+                .map(inspection -> inspection.damageEstimate().isPresent()
+                        ? InspectionProgress.COMPLETED
+                        : InspectionProgress.SCHEDULED);
+    }
+
     /** The damage estimate of the claim's inspection, once completed. */
     public Optional<Money> damageEstimateFor(UUID claim) {
         return inspections.findByClaim(claim).flatMap(Inspection::damageEstimate);
