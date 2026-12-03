@@ -48,6 +48,18 @@ class InspectionUseCasesTest {
         assertThat(queries.damageEstimateFor(CLAIM)).contains(Money.of("8000.00"));
     }
 
+    // What the insured may hear: where the inspection is, and not the estimate, which is a fraud signal (RN16).
+    @Test
+    void theProgressOfTheInspectionIsAskedByTheClaim() {
+        assertThat(queries.progressOf(CLAIM)).isEmpty();
+
+        InspectionId id = schedule.schedule(CLAIM, "BRA2E19");
+        assertThat(queries.progressOf(CLAIM)).contains(InspectionProgress.SCHEDULED);
+
+        complete.complete(id, Money.of("8000.00"));
+        assertThat(queries.progressOf(CLAIM)).contains(InspectionProgress.COMPLETED);
+    }
+
     @Test
     void anInspectionIsCompletedOnlyOnce() {
         InspectionId id = schedule.schedule(CLAIM, "BRA2E19");

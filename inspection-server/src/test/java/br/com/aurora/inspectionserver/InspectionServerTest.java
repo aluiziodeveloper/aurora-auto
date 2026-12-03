@@ -2,8 +2,12 @@ package br.com.aurora.inspectionserver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.aurora.inspection.application.InspectionRepository;
+import br.com.aurora.inspection.application.ScheduleInspection;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
@@ -24,45 +28,47 @@ class InspectionServerTest {
     @LocalServerPort
     int port;
 
+    @Autowired
+    InspectionRepository inspections;
+
     final JsonMapper json = JsonMapper.builder().build();
 
     @Test
-    void theCatalogHasTheToolThatSchedulesAnInspection() {
+    void theCatalogHasTheToolOfTheProgressOfAnInspection() {
         JsonNode tools = request("tools/list", null, "{}").get("result").get("tools");
 
-        assertThat(tools.valueStream().map(tool -> tool.get("name").asString())).containsExactly("scheduleInspection");
-        assertThat(tools.get(0).get("inputSchema").get("required").valueStream().map(JsonNode::asString))
-                .containsExactlyInAnyOrder("claimId", "plate");
+        assertThat(tools.valueStream().map(tool -> tool.get("name").asString())).containsExactly("inspectionStatus");
+        assertThat(tools.get(0).get("description").asString()).contains("A resposta não traz valores.");
     }
 
-    // Scheduling adds an inspection and changes nothing that exists, and asking again is the same inspection.
+    // The tool only reads, the same answer twice, and only the data of the Aurora: the hints of the policy tools.
     @Test
-    void theToolSaysItOnlyAddsAndTheSecondCallChangesNothing() {
+    void theToolSaysItOnlyReads() {
         JsonNode hints = request("tools/list", null, "{}")
                 .get("result")
                 .get("tools")
                 .get(0)
                 .get("annotations");
 
-        assertThat(hints.get("readOnlyHint").asBoolean()).isFalse();
+        assertThat(hints.get("readOnlyHint").asBoolean()).isTrue();
         assertThat(hints.get("destructiveHint").asBoolean()).isFalse();
         assertThat(hints.get("idempotentHint").asBoolean()).isTrue();
         assertThat(hints.get("openWorldHint").asBoolean()).isFalse();
     }
 
     @Test
-    void twoCallsForTheSameClaimAnswerTheSameInspection() {
-        String call =
-                "{\"name\":\"scheduleInspection\",\"arguments\":{\"claimId\":\"" + CLAIM + "\",\"plate\":\"BRA2E19\"}}";
+    void aCallAnswersWhereTheInspectionOfTheClaimIs() {
+        new ScheduleInspection(inspections).schedule(UUID.fromString(CLAIM), "BRA2E19");
 
-        JsonNode first = request("tools/call", "scheduleInspection", call).get("result");
-        JsonNode second = request("tools/call", "scheduleInspection", call).get("result");
+        JsonNode result = request(
+                        "tools/call",
+                        "inspectionStatus",
+                        "{\"name\":\"inspectionStatus\",\"arguments\":{\"claimId\":\"" + CLAIM + "\"}}")
+                .get("result");
 
-        assertThat(first.get("isError").asBoolean()).isFalse();
-        assertThat(first.get("content").get(0).get("text").asString())
-                .startsWith("{\"answer\":{\"claimId\":\"" + CLAIM + "\",\"inspectionId\":\"")
-                .endsWith("\",\"status\":\"SCHEDULED\"}}")
-                .isEqualTo(second.get("content").get(0).get("text").asString());
+        assertThat(result.get("isError").asBoolean()).isFalse();
+        assertThat(result.get("content").get(0).get("text").asString())
+                .isEqualTo("{\"answer\":{\"claimId\":\"" + CLAIM + "\",\"status\":\"SCHEDULED\"}}");
     }
 
     private JsonNode request(String method, @Nullable String name, String params) {
