@@ -33,6 +33,13 @@
       <groupId>org.springframework</groupId>
       <artifactId>spring-context</artifactId>
     </dependency>
+    <!-- Adapters only (adapters.mcp): the annotations of the tools of the inspection server (lesson 11-05). Optional:
+         the back office uses this module and serves no MCP; the inspection server brings it with its starter. -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-mcp-annotations</artifactId>
+      <optional>true</optional>
+    </dependency>
     <!-- Adapters only (adapters.springai): the portable ChatClient API; the application picks the provider (lesson 06-09). -->
     <dependency>
       <groupId>org.springframework.ai</groupId>
