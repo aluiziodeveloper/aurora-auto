@@ -38,6 +38,12 @@
       <artifactId>spring-boot-starter-restclient</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- The MCP client of Spring AI, as the assistance will use it in module 12 (lesson 11-08). -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-starter-mcp-client</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
