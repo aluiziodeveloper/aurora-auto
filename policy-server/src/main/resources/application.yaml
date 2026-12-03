@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: aurora-policy
+  ai:
+    mcp:
+      server:
+        # What the server says it is, in the serverInfo of every result. The tool names a client sees come from the
+        # name of its connection, not from this (lesson 10-06).
+        name: aurora-policy
+        version: 0.0.1
+        # The 2026-07-28 spec, written, never the default (ADR 0009, INC-10).
+        protocol: MODERN

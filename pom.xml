@@ -40,6 +40,7 @@
     <module>backoffice</module>
     <module>architecture-tests</module>
     <module>assistance</module>
+    <module>policy-server</module>
     <module>labs/model-choice</module>
     <module>labs/chat-client</module>
     <module>labs/chatmemory-migration</module>
