@@ -41,6 +41,13 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
+    <!-- Adapters only (claims.adapters.mcp): the annotations of the tools of the claims server (lesson 11-04). Optional:
+         the back office uses this module and serves no MCP; the claims server brings it with its starter. -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-mcp-annotations</artifactId>
+      <optional>true</optional>
+    </dependency>
     <!-- Adapters only (claims.adapters.jpa): JPA over PostgreSQL, the schema by Flyway (lesson 05-08). -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
