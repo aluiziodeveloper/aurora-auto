@@ -31,6 +31,9 @@ spring:
       init:
         # The assistant uses the models already pulled; it never downloads one.
         pull-model-strategy: never
+      # The model of the index of the corpus (D57): the assistant embeds each question with it (lesson 09-11).
+      embedding:
+        model: embeddinggemma
       chat:
         model: qwen3:8b
         think: false
@@ -66,9 +69,13 @@ aurora:
     # conversation is kept, and to search it with conversation_search (lesson 07-04). v4 tells it to ask the policy
     # with checkCoverage, and to say of a coverage only what the tool returns (lesson 08-03). v5 names no tool: the
     # descriptions choose between checkCoverage and listCoverages (lesson 08-05). v6 tells it to follow the instruction
-    # of a problem a tool returns, and to answer in its own words (lesson 08-06).
-    system-prompt: classpath:prompts/assistant-system-v6.st
+    # of a problem a tool returns, and to answer in its own words (lesson 08-06). v7 tells it to ask the documents of
+    # the Aurora, and no longer to explain the insurance in general terms; v8 names consultDocuments: in lesson 09-11,
+    # only v8 made qwen3:8b call it (2 of 4 questions about the documents, in two runs).
+    system-prompt: classpath:prompts/assistant-system-v8.st
     notice-extraction-prompt: classpath:prompts/notice-extraction-v2.st
+    # The prompt of the cited answer, in the knowledge jar (lesson 09-08).
+    cited-answer-prompt: classpath:prompts/cited-answer-v1.st
     # The active view of a conversation (lesson 07-03). In lesson 07-01, a turn added about 100 tokens to the
     # request, and qwen3:8b runs with a context of 4,096 tokens: past ten turns, the view keeps the last six.
     conversation:

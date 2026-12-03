@@ -25,6 +25,11 @@
       <groupId>br.com.aurora</groupId>
       <artifactId>policy</artifactId>
     </dependency>
+    <!-- The documents of the Aurora, asked in the same process: search and cited answer (lesson 09-11). -->
+    <dependency>
+      <groupId>br.com.aurora</groupId>
+      <artifactId>knowledge</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>
@@ -73,6 +78,13 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-testcontainers</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- The RAG as an advisor, measured against the RAG as a tool by DocumentWiringCheck: QuestionAnswerAdvisor searches
+         the store at every question and puts the passages in the prompt. The assistant does not use it (lesson 09-11). -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-vector-store-advisor</artifactId>
       <scope>test</scope>
     </dependency>
     <!-- Tool search, measured on the catalog planned for the Aurora by ToolSearchCheck: the model gets one tool,
