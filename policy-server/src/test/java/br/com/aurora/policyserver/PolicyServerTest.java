@@ -96,6 +96,73 @@ class PolicyServerTest {
                         + "\"status\":\"COVERED\",\"deductible\":500.00}}");
     }
 
+    // Lesson 11-06: the summary of the policy is a resource template, read by the code of the assistant.
+    @Test
+    void theSummaryOfThePolicyIsAResourceTemplate() {
+        JsonNode templates =
+                request("resources/templates/list", null, "{}").get("result").get("resourceTemplates");
+
+        assertThat(templates
+                        .valueStream()
+                        .map(template -> template.get("uriTemplate").asString()))
+                .containsExactly("aurora://policies/{policyNumber}");
+    }
+
+    @Test
+    void aReadAnswersWithTheTextOfTheSummary() {
+        JsonNode result = request(
+                        "resources/read",
+                        "aurora://policies/AUR-2026-000123",
+                        "{\"uri\":\"aurora://policies/AUR-2026-000123\"}")
+                .get("result");
+
+        assertThat(result.get("contents").get(0).get("text").asString())
+                .startsWith("Apólice AUR-2026-000123, vigente de ")
+                .endsWith("Coberturas hoje: vidros, com franquia de R$ 500,00.");
+    }
+
+    // The spec: a resource that does not exist is a JSON-RPC error -32602, and never an empty or made-up content.
+    @Test
+    void aPolicyThatDoesNotExistIsAProtocolError() {
+        JsonNode answer = request(
+                "resources/read",
+                "aurora://policies/AUR-2026-000999",
+                "{\"uri\":\"aurora://policies/AUR-2026-000999\"}");
+
+        assertThat(answer.has("result")).isFalse();
+        assertThat(answer.get("error").get("code").asInt()).isEqualTo(-32602);
+        assertThat(answer.get("error").get("data").get("uri").asString())
+                .isEqualTo("aurora://policies/AUR-2026-000999");
+    }
+
+    @Test
+    void thePromptOfTheMenuAsksForTheNumberOfThePolicy() {
+        JsonNode prompts = request("prompts/list", null, "{}").get("result").get("prompts");
+
+        assertThat(prompts.valueStream().map(prompt -> prompt.get("name").asString()))
+                .containsExactly("myCoverages");
+        assertThat(prompts.get(0).get("arguments").get(0).get("name").asString())
+                .isEqualTo("policyNumber");
+        assertThat(prompts.get(0).get("arguments").get(0).get("required").asBoolean())
+                .isTrue();
+    }
+
+    @Test
+    void thePromptIsAMessageOfTheInsured() {
+        JsonNode message = request(
+                        "prompts/get",
+                        "myCoverages",
+                        "{\"name\":\"myCoverages\",\"arguments\":{\"policyNumber\":\"AUR-2026-000123\"}}")
+                .get("result")
+                .get("messages")
+                .get(0);
+
+        assertThat(message.get("role").asString()).isEqualTo("user");
+        assertThat(message.get("content").get("text").asString())
+                .isEqualTo(
+                        "Quais coberturas a minha apólice AUR-2026-000123 tem hoje, e qual é a franquia de cada uma?");
+    }
+
     private JsonNode request(String method, @Nullable String name, String params) {
         String meta = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"" + VERSION + "\","
                 + "\"io.modelcontextprotocol/clientCapabilities\":{}}";
@@ -112,6 +179,7 @@ class PolicyServerTest {
         if (name != null) {
             post.header("Mcp-Name", name);
         }
-        return json.readTree(post.body(body).retrieve().body(String.class));
+        // The body even with an error: a JSON-RPC error goes with the HTTP status 400.
+        return post.body(body).exchange((sent, response) -> json.readTree(response.bodyTo(String.class)));
     }
 }

@@ -116,6 +116,26 @@ class PolicyQueriesTest {
                 .isEqualTo(new CoveragesAnswer(CoveragesAnswer.Status.UNKNOWN_POLICY, List.of()));
     }
 
+    // Lesson 11-06: the summary of the policy, which the assistant attaches when it knows who is talking.
+    @Test
+    void summarizesThePeriodAndTheCoveragesOfToday() {
+        assertThat(queries.summaryOf("AUR-2026-000123", LocalDate.parse("2026-11-02")))
+                .contains(new PolicySummary(
+                        LocalDate.parse("2026-01-10"),
+                        LocalDate.parse("2027-01-10"),
+                        true,
+                        List.of(new CoveragesAnswer.Line("COLLISION", Money.of("2500.00")))));
+    }
+
+    @Test
+    void summarizesAPolicyOutsideThePeriodWithNoCoverageAndAnUnknownOneWithNothing() {
+        assertThat(queries.summaryOf("AUR-2026-000123", LocalDate.parse("2027-01-11")))
+                .contains(new PolicySummary(
+                        LocalDate.parse("2026-01-10"), LocalDate.parse("2027-01-10"), false, List.of()));
+        assertThat(queries.summaryOf("AUR-2026-999999", LocalDate.parse("2026-11-02")))
+                .isEmpty();
+    }
+
     @Test
     void refusesAMalformedPlateWithTheMessageOfThePlate() {
         assertThatIllegalArgumentException()
