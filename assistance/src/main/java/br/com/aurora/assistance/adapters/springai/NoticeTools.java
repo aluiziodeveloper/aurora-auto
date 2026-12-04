@@ -1,6 +1,7 @@
 package br.com.aurora.assistance.adapters.springai;
 
 import br.com.aurora.assistance.application.ClaimNotices;
+import br.com.aurora.assistance.application.ConversationClaims;
 import br.com.aurora.assistance.application.NoticeReceipts;
 import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.NoticeOutcome;
@@ -11,9 +12,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
-import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -34,11 +33,13 @@ public final class NoticeTools {
     private static final DateTimeFormatter DAY_MONTH_YEAR = DateTimeFormatter.ofPattern("dd/MM/uuuu");
 
     private final ClaimNotices notices;
+    private final ConversationClaims claims;
     private final NoticeReceipts receipts;
     private final Clock clock;
 
-    public NoticeTools(ClaimNotices notices, NoticeReceipts receipts, Clock clock) {
+    public NoticeTools(ClaimNotices notices, ConversationClaims claims, NoticeReceipts receipts, Clock clock) {
         this.notices = notices;
+        this.claims = claims;
         this.receipts = receipts;
         this.clock = clock;
     }
@@ -62,10 +63,8 @@ public final class NoticeTools {
                     "A data do evento não é hoje, ontem nem uma data no formato dia/mês/ano.",
                     "Pergunte ao segurado em que dia foi o evento, e chame de novo com o que ele disser.");
         }
-        // RN10: every call of this conversation is an attempt of the same notice, and gets the same claim. With no id,
-        // every conversation would share one key: the session advisors put it in the tool context, or nothing goes.
-        ConversationId conversation = new ConversationId(String.valueOf(Objects.requireNonNull(
-                context.getContext().get(MemoryAdvisor.CONVERSATION_ID), "no conversation id in the tool context")));
+        // RN10: every call of this conversation is an attempt of the same notice, and gets the same claim.
+        ConversationId conversation = ToolConversations.of(context);
         String key = "notice-" + conversation.value();
         // RN04: the model wrote the pseudonym it read; the claims context gets the plate the policyholder wrote.
         String written = context.getContext().get(MaskingAdvisor.MASK) instanceof PersonalDataMask mask
@@ -73,8 +72,10 @@ public final class NoticeTools {
                 : plate;
         return switch (notices.report(key, policyNumber, written, date.get(), vehicle == Vehicle.NEEDS_TOW)) {
             case NoticeOutcome.Reported reported -> {
-                // The receipt the policyholder sees comes from here, not from the words of the model.
-                receipts.keep(conversation, reported);
+                // The claim of the conversation, for the inspection (12-07); the receipt the policyholder sees comes
+                // from here, not from the words of the model.
+                claims.reported(conversation, reported.claim());
+                receipts.keep(conversation, reported.receipt());
                 yield new ToolResult.Answer<>(reported);
             }
             case NoticeOutcome.Refused refused -> problemOf(refused.reason());

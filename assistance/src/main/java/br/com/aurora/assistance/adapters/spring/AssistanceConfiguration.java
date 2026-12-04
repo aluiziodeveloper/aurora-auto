@@ -1,5 +1,6 @@
 package br.com.aurora.assistance.adapters.spring;
 
+import br.com.aurora.assistance.adapters.claims.HttpClaimInspections;
 import br.com.aurora.assistance.adapters.claims.HttpClaimNotices;
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
@@ -10,11 +11,13 @@ import br.com.aurora.assistance.adapters.springai.AuditedToolCalls;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
 import br.com.aurora.assistance.adapters.springai.DocumentTools;
+import br.com.aurora.assistance.adapters.springai.InspectionTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
 import br.com.aurora.assistance.adapters.springai.NoticeTools;
 import br.com.aurora.assistance.adapters.springai.RepairShopTools;
 import br.com.aurora.assistance.adapters.springai.RepairTools;
+import br.com.aurora.assistance.adapters.springai.SessionConversationClaims;
 import br.com.aurora.assistance.adapters.springai.SessionConversationTokens;
 import br.com.aurora.assistance.adapters.springai.SessionPausedCalls;
 import br.com.aurora.assistance.adapters.springai.SessionToolAudit;
@@ -26,7 +29,9 @@ import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
 import br.com.aurora.assistance.application.AuroraDocuments;
 import br.com.aurora.assistance.application.AuthorizeRepair;
+import br.com.aurora.assistance.application.ClaimInspections;
 import br.com.aurora.assistance.application.ClaimNotices;
+import br.com.aurora.assistance.application.ConversationClaims;
 import br.com.aurora.assistance.application.ConversationTokens;
 import br.com.aurora.assistance.application.DraftNotice;
 import br.com.aurora.assistance.application.NoticeExtractor;
@@ -277,6 +282,19 @@ class AssistanceConfiguration {
         return new AnswerQuestion(model, tokens, new TokenBudget(tokenBudget));
     }
 
+    // The inspection of a claim, in the same claims API (RN07; lesson 12-07; D82).
+    @Bean
+    ClaimInspections claimInspections(
+            RestClient.Builder builder, @Value("${aurora.assistance.claims-api-url}") String claimsApiUrl) {
+        return new HttpClaimInspections(builder.baseUrl(claimsApiUrl).build());
+    }
+
+    // RF03: the claim of a conversation, in its session, for the weeks the conversation lasts (lesson 12-07).
+    @Bean
+    ConversationClaims conversationClaims(SessionService sessions) {
+        return new SessionConversationClaims(sessions);
+    }
+
     @Bean
     NoticeReceipts noticeReceipts() {
         return new NoticeReceipts();
@@ -297,11 +315,15 @@ class AssistanceConfiguration {
             @Value("${aurora.assistance.agents.notice.tools}") List<String> tools,
             @Value("${aurora.assistance.agents.notice.required:}") List<String> required,
             ClaimNotices notices,
+            ClaimInspections inspections,
+            ConversationClaims claims,
             NoticeReceipts receipts,
             ConversationTokens tokens,
             @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget) {
         builder.defaultToolCallbacks(new AgentTools(
-                List.of(ToolCallbacks.from(new NoticeTools(notices, receipts, clock))),
+                List.of(ToolCallbacks.from(
+                        new NoticeTools(notices, claims, receipts, clock),
+                        new InspectionTools(claims, inspections, receipts))),
                 serverTools,
                 Set.copyOf(tools),
                 Set.copyOf(required)));

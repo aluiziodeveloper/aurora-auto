@@ -6,7 +6,14 @@ import java.util.UUID;
 public sealed interface NoticeOutcome {
 
     /** The claim, and whether the claims context asked for a tow: it does for a car that does not run (lesson 05-04). */
-    record Reported(UUID claim, boolean towRequested) implements NoticeOutcome {}
+    record Reported(UUID claim, boolean towRequested) implements NoticeOutcome {
+
+        /** What the policyholder reads, in the words of the Aurora (lesson 12-06). */
+        public String receipt() {
+            return "Aviso registrado. Número do sinistro: " + claim + "."
+                    + (towRequested ? " A Aurora pediu o guincho." : "");
+        }
+    }
 
     record Refused(Reason reason) implements NoticeOutcome {}
 
