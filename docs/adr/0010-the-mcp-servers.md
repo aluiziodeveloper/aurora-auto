@@ -135,6 +135,9 @@ own compose with no published ports, with `qwen3:8b` at temperature 0 and seed 4
   without it, 403 with the scope it needs (T02). Amended in lesson 13-08: a policyholder reads only the policy in
   their token, and its inspections; the clients in `aurora.mcp.aurora-clients` read all; anyone
   else, nothing that has an owner; what is not yours is answered as what does not exist (T03, T04).
+  Amended in lesson 13-09 (RN12): `authorizeRepair`, the only tool that writes, exists only on a
+  claims server started with the profile `writes`; with no profile, the catalog has no tool and a
+  call is `Unknown tool` (T02).
 - ADR 0009 said the Spring AI client lists the tools once. Lesson 11-01 measured that the modern
   client follows the `ttlMs` of `tools/list` and, with 0, lists before each use; ADR 0009 was
   amended.

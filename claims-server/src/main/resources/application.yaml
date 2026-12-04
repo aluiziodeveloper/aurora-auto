@@ -16,6 +16,8 @@ spring:
 # A resource server of OAuth 2.1 (lesson 13-06, module mcp-resource-server), from the environment, with no default:
 #   AURORA_AUTH_ISSUER   the authorization server whose tokens this server accepts
 #   AURORA_MCP_RESOURCE  the address of this server as the clients name it: the audience a token must have
+# RN12 (lesson 13-09): authorizeRepair writes, and exists only with SPRING_PROFILES_ACTIVE=writes. Without it, the
+# server starts with no tool.
 aurora:
   mcp:
     # The clients that act for the Aurora and read the data of every policyholder (RN03, lesson 13-08). A person

@@ -22,6 +22,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
@@ -34,6 +35,8 @@ import tools.jackson.databind.json.JsonMapper;
  * The claims server answers the requests of the 2026-07-28 spec, built by hand as in lesson 10-05. What a real MCP
  * client sees is in ClaimsServerMcpClientTest (lesson 11-08).
  */
+// RN12 (lesson 13-09): the tool that writes exists only with the profile writes.
+@ActiveProfiles("writes")
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
