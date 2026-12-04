@@ -1,6 +1,7 @@
 package br.com.aurora.assistance;
 
 import br.com.aurora.inspection.application.InspectionRepository;
+import br.com.aurora.mcpsecurity.testing.TestIssuer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -26,6 +27,16 @@ public class TestAuroraServers {
     }
 
     @Bean
+    ReceivedAuthorizations claimsServerAuthorizations() {
+        return TestMcpServers.authorizations(CLAIMS);
+    }
+
+    @Bean
+    ReceivedAuthorizations inspectionServerAuthorizations() {
+        return TestMcpServers.authorizations(INSPECTION);
+    }
+
+    @Bean
     DynamicPropertyRegistrar auroraServerUrls() {
         String claims = TestMcpServers.port(CLAIMS);
         String inspection = TestMcpServers.port(INSPECTION);
@@ -36,6 +47,8 @@ public class TestAuroraServers {
             registry.add(
                     "spring.ai.mcp.client.streamable-http.connections.aurora-inspection.url",
                     () -> "http://localhost:" + inspection);
+            // The authorization server of the tests issues the tokens of the assistant (lesson 13-10).
+            registry.add("AURORA_AUTH_ISSUER", TestIssuer::url);
         };
     }
 }

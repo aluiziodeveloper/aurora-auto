@@ -1,5 +1,6 @@
 package br.com.aurora.assistance;
 
+import br.com.aurora.mcpsecurity.testing.TestIssuer;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -31,9 +32,19 @@ public class TestPolicyServer {
     }
 
     @Bean
+    ReceivedAuthorizations policyServerAuthorizations() {
+        return TestMcpServers.authorizations(SERVER);
+    }
+
+    @Bean
     DynamicPropertyRegistrar policyServerUrl() {
         String port = TestMcpServers.port(SERVER);
-        return registry -> registry.add(
-                "spring.ai.mcp.client.streamable-http.connections.aurora-policy.url", () -> "http://localhost:" + port);
+        return registry -> {
+            registry.add(
+                    "spring.ai.mcp.client.streamable-http.connections.aurora-policy.url",
+                    () -> "http://localhost:" + port);
+            // The authorization server of the tests issues the tokens of the assistant (lesson 13-10).
+            registry.add("AURORA_AUTH_ISSUER", TestIssuer::url);
+        };
     }
 }

@@ -119,5 +119,9 @@ in its own compose with no published ports.
 - The questions of the assistant are not routed: the coordinator of module 15 decides it,
   measured.
 - `aurora://policies/{policyNumber}` and the three servers still trust any caller; module 13
-  brings identity.
+  brings identity. Amended in lesson 13-10: the assistant is the client `aurora-assistance` of
+  the authorization server, with one token for each server of the Aurora, by `client_credentials`,
+  the scopes of its work there in `aurora.assistance.auth.scopes` and the address of the server
+  as the `resource` (`AuroraServerTokens`). The partners get no token. With no token, a server is
+  out of reach, as if it were down: its tools are left out, and the assistant hands off (D78).
 - The checks of module 08 are measured again in module 17, when they become evaluations.

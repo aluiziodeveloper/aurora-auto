@@ -13,16 +13,21 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * An authorization server for the tests of the MCP servers: the metadata and the public key at a local address, and
  * tokens signed with its key, as the one of lesson 13-05 signs them. The servers find the key by the issuer, as in
- * production; no test needs the network, nor the module of the authorization server.
+ * production; no test needs the network, nor the module of the authorization server. From lesson 13-10, it also
+ * issues tokens to a client, by client_credentials, as the authorization server does: for the resource the client
+ * names, or, with none, for the client itself. The secret is not checked: these are tests of who sends the token.
  */
 public final class TestIssuer {
 
@@ -90,11 +95,40 @@ public final class TestIssuer {
                 answer(exchange, "{\"issuer\":\"" + issuer + "\",\"jwks_uri\":\"" + issuer + "/jwks\"}");
             });
             server.createContext("/jwks", exchange -> answer(exchange, new JWKSet(KEY.toPublicJWK()).toString()));
+            server.createContext("/oauth2/token", exchange -> {
+                String issuer = "http://localhost:" + exchange.getLocalAddress().getPort();
+                String basic = exchange.getRequestHeaders().getFirst("Authorization");
+                String client = URLDecoder.decode(
+                        new String(
+                                        Base64.getDecoder().decode(basic.substring("Basic ".length())),
+                                        StandardCharsets.UTF_8)
+                                .split(":")[0],
+                        StandardCharsets.UTF_8);
+                Map<String, String> form =
+                        form(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                String[] scopes = form.getOrDefault("scope", "").split(" ");
+                String token = sign(KEY, issuer, client, form.getOrDefault("resource", client), Map.of(), scopes);
+                answer(
+                        exchange,
+                        "{\"access_token\":\"" + token + "\",\"token_type\":\"Bearer\",\"expires_in\":300,"
+                                + "\"scope\":\"" + String.join(" ", scopes) + "\"}");
+            });
             server.start();
             return server;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static Map<String, String> form(String body) {
+        Map<String, String> fields = new HashMap<>();
+        for (String field : body.split("&")) {
+            String[] pair = field.split("=", 2);
+            fields.put(
+                    URLDecoder.decode(pair[0], StandardCharsets.UTF_8),
+                    pair.length > 1 ? URLDecoder.decode(pair[1], StandardCharsets.UTF_8) : "");
+        }
+        return fields;
     }
 
     private static void answer(com.sun.net.httpserver.HttpExchange exchange, String json) throws IOException {
