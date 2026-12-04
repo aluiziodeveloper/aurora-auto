@@ -28,6 +28,7 @@
     <spring-modulith.version>2.2.0</spring-modulith.version>
     <archunit.version>1.5.1</archunit.version>
     <jqwik.version>1.10.2</jqwik.version>
+    <mcp-security.version>0.1.15</mcp-security.version>
   </properties>
 
   <modules>
@@ -43,6 +44,8 @@
     <module>policy-server</module>
     <module>claims-server</module>
     <module>inspection-server</module>
+    <!-- Who calls the servers above (lesson 13-05). -->
+    <module>authorization-server</module>
     <!-- Other companies, simulated in this repository (D22, lesson 11-11): they depend on nothing of the Aurora. -->
     <module>partners/repair-shop-server</module>
     <module>partners/tow-server</module>

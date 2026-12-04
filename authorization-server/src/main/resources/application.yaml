@@ -1,0 +1,68 @@
+# The scopes are by tool of the servers of the Aurora (lesson 13-05); the servers check them from 13-06 on:
+#   policy.coverage.read   -> checkCoverage, listCoverages     (aurora-policy)
+#   policy.summary.read    -> aurora://policies/{policyNumber} (aurora-policy)
+#   inspection.status.read -> inspectionStatus                 (aurora-inspection)
+#   claim.repair.authorize -> authorizeRepair                  (aurora-claims)
+spring:
+  application:
+    name: aurora-auth
+  ai:
+    mcp:
+      authorizationserver:
+        # Open by default, in 0.1.14 (P4) and in 0.1.15: anyone registered a client and got a token. Obsolete in the
+        # 2026-07-28 spec; the clients of the Aurora are registered here (D32, threat T05).
+        dynamic-client-registration:
+          enabled: false
+  security:
+    # The insured of the app, until 13-08 ties the login to the policyholder.
+    user:
+      name: ${AURORA_AUTH_USER}
+      password: ${AURORA_AUTH_PASSWORD}
+    oauth2:
+      authorizationserver:
+        issuer: ${AURORA_AUTH_ISSUER}
+        client:
+          # The assistance, machine to machine, in the name of the Aurora.
+          aurora-assistance:
+            token:
+              access-token-time-to-live: 5m
+            registration:
+              client-id: aurora-assistance
+              client-secret: ${AURORA_ASSISTANCE_CLIENT_SECRET}
+              client-authentication-methods: [client_secret_basic]
+              authorization-grant-types: [client_credentials]
+              scopes: [policy.coverage.read, inspection.status.read, claim.repair.authorize]
+          # A partner, another company: the inspection of the cars it repairs (INC-13).
+          oficina-centro:
+            token:
+              access-token-time-to-live: 5m
+            registration:
+              client-id: oficina-centro
+              client-secret: ${AURORA_SHOP_CLIENT_SECRET}
+              client-authentication-methods: [client_secret_basic]
+              authorization-grant-types: [client_credentials]
+              scopes: [inspection.status.read]
+          # The adjuster decides above the approval limit of RN02.
+          aurora-adjuster:
+            token:
+              access-token-time-to-live: 5m
+            registration:
+              client-id: aurora-adjuster
+              client-secret: ${AURORA_ADJUSTER_CLIENT_SECRET}
+              client-authentication-methods: [client_secret_basic]
+              authorization-grant-types: [client_credentials]
+              scopes: [policy.coverage.read, inspection.status.read, claim.repair.authorize]
+          # The app of the insured: a person logs in, a public client with no secret, PKCE required.
+          aurora-app:
+            require-proof-key: true
+            require-authorization-consent: false
+            token:
+              access-token-time-to-live: 5m
+            registration:
+              client-id: aurora-app
+              client-authentication-methods: [none]
+              authorization-grant-types: [authorization_code]
+              redirect-uris: ["${AURORA_APP_REDIRECT_URI}"]
+              scopes: [policy.coverage.read, policy.summary.read, inspection.status.read]
+server:
+  port: 9000
