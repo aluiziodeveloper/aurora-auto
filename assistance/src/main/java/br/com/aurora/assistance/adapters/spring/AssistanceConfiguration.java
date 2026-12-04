@@ -25,6 +25,7 @@ import br.com.aurora.assistance.adapters.springai.SystemPrompt;
 import br.com.aurora.assistance.adapters.springai.TokenUsageAdvisor;
 import br.com.aurora.assistance.adapters.springai.ToolCallLimitProblems;
 import br.com.aurora.assistance.adapters.springai.ToolProblems;
+import br.com.aurora.assistance.adapters.springai.UnknownToolCalls;
 import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
 import br.com.aurora.assistance.application.AuroraDocuments;
@@ -231,7 +232,9 @@ class AssistanceConfiguration {
     // that the model reads a breached limit as a problem in Portuguese (lesson 08-07). A BeanPostProcessor keeps every
     // setting of the auto-configured manager; static, because it runs before the other beans of this class.
     // RN13: outside it, every call becomes a ToolInvoked, with the result the model read (lesson 08-11). The beans it
-    // needs are looked up when the manager is created, and the port when a call ends.
+    // needs are looked up when the manager is created, and the port when a call ends. A tool the agent does not have is
+    // answered to the
+    // model as a problem, and runs nothing (lesson 12-08).
     @Bean
     static BeanPostProcessor toolCallLimitProblems(
             ObjectProvider<ToolInvocations> invocations, ObjectProvider<Clock> clock) {
@@ -242,7 +245,7 @@ class AssistanceConfiguration {
                                 && !(bean instanceof ToolCallLimitProblems)
                                 && !(bean instanceof AuditedToolCalls)
                         ? new AuditedToolCalls(
-                                new ToolCallLimitProblems(manager),
+                                new UnknownToolCalls(new ToolCallLimitProblems(manager)),
                                 event -> invocations.getObject().invoked(event),
                                 clock.getObject())
                         : bean;
