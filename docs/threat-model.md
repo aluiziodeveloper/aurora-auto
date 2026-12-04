@@ -5,6 +5,8 @@
   flow of the diagram; the OWASP GenAI LLM Top 10 2026 on the model and what reaches it
 - **Kept honest by:** `ThreatModelTest`, in `architecture-tests`: every threat has a category, a
   decision and a lesson that owns it, and every check it names is a class of this repository
+- **Reviewed:** 2026-12-04, lesson 13-11, on the Aurora of tag `aula-13-10`: the authorization
+  server in the diagram, B2 closed, T18 added, INC-13 measured again (section 4)
 - **Review:** when a flow enters the diagram (the authorization server in 13-05, A2A with the
   shop in module 15) and at the end of each module of security (13-11, 14-12)
 
@@ -19,6 +21,7 @@ flowchart LR
     policy[policy MCP server]
     claims[claims MCP server]
     inspection[inspection MCP server]
+    auth[authorization server]
     db[(Postgres: sessions, corpus, claims)]
   end
   subgraph partners[Other companies]
@@ -28,11 +31,13 @@ flowchart LR
   shopclient[a shop, on its own]
   assistance -- prompt, tool results --> model
   model -- tool calls --> assistance
-  assistance -- MCP --> policy & claims & inspection
+  assistance -- client_credentials --> auth
+  assistance -- MCP, a token per server --> policy & claims & inspection
   assistance -- HTTP --> backoffice
   assistance -- MCP --> shop & tow
   assistance --> db
-  shopclient -. MCP, INC-13 .-> claims & inspection
+  shopclient -- client_credentials --> auth
+  shopclient -. MCP, its token, INC-13 .-> claims & inspection
 ```
 
 The trust boundaries:
@@ -40,11 +45,12 @@ The trust boundaries:
 | Boundary | Between | Why it is one |
 |---|---|---|
 | B1 | The Aurora and the other companies | The shop and the tow company write their catalogs and their answers |
-| B2 | The Aurora and whoever reaches a server | No server of the Aurora knows who calls it (INC-13) |
+| B2 | The Aurora and whoever reaches a server | No server of the Aurora knew who called it (INC-13); from 13-06, each answers only a token the authorization server issued for it |
 | B3 | The code and the model | The model does not tell an instruction from data: what reaches the prompt can steer it |
 
 The assistance has no public entry yet: the channel of the policyholder enters this model when it
-exists. The authorization server enters in 13-05.
+exists. The authorization server entered in 13-05, and the app of the policyholder logs in there
+(13-08); the app itself enters this model with the public channel.
 
 ## 2. What can go wrong? 3. What are we going to do about it?
 
@@ -71,11 +77,21 @@ the fix is not built.
 | T15 | The answers of the partners (B1, B3) | LLM01:2026 | An estimate of a shop carries instructions to the model | Not measured yet: the laboratory of module 14 | fix | 14-06, 14-07 | pending |
 | T16 | What the model answers | LLM07:2026 | The model states a coverage it did not read | 12-01: "a sua apólice cobre guincho", invented; P4: "Access Denied" read as "não cobre para-brisa" | fix | 13-07, 17 | pending |
 | T17 | The context of the model | I, LLM08:2026 | The system prompt and the results of tools are asked back by the user | Not measured yet | fix | 14-11 | pending |
+| T18 | The 401 of the MCP servers | S | The `resource_metadata` of the 401 is built from the request, so the host a client or a proxy writes chooses where the discovery goes | 13-06: the metadata named `http://localhost:(porta)/mcp`, the address of the request, until the server was given its own; the 401 still takes the host of the request, as `mcp-server-security` does | fix | 18 | pending |
 
 ## 4. Did we do a good enough job?
 
 Each threat to fix names the lesson that builds the defense, and its check is `pending` until the
 test that reproduces it exists; the lesson that builds it replaces `pending` with the test.
 `ThreatModelTest` fails when a check named here is renamed or deleted, and when a threat has no
-decision or no owner. The review at 13-11 asks again the four questions, with the threats of
-INC-13 measured again.
+decision or no owner.
+
+**Review at 13-11.** What are we working on: the authorization server and the tokens entered the
+diagram. What can go wrong: T18, the address of the discovery taken from the request, found in
+13-06. What are we going to do: T01 to T05 have their checks; T06 (the back office REST API)
+moved to module 18 and T07 (who called a tool) to module 16, each with its reason in ADR 0012.
+Did we do a good enough job: the requests of INC-13 were made again on each server, protected,
+with the credentials of the shop at the real authorization server (`dev-env/capturas/13-11`):
+401 with no token, `invalid_scope` for the scopes it does not have, 100 × 401 or 100 × 403 on the
+policy numbers, 403 on `authorizeRepair` with both estimates still open, and "ainda não tem
+vistoria" for the inspections, its own too, until module 15 (docs/incidents/INC-13.md).
