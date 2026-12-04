@@ -24,9 +24,22 @@
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
     </dependency>
+    <!-- A resource server of OAuth 2.1: no token issued for this server, no answer (lesson 13-06). -->
+    <dependency>
+      <groupId>br.com.aurora</groupId>
+      <artifactId>mcp-resource-server</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.jspecify</groupId>
       <artifactId>jspecify</artifactId>
+    </dependency>
+    <!-- TestIssuer: tokens signed for the tests, with no authorization server running. -->
+    <dependency>
+      <groupId>br.com.aurora</groupId>
+      <artifactId>mcp-test-issuer</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

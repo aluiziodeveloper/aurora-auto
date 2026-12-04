@@ -1,5 +1,6 @@
 package br.com.aurora.policyserver;
 
+import br.com.aurora.mcpsecurity.McpResourceServer;
 import br.com.aurora.policy.adapters.mcp.PolicyPrompts;
 import br.com.aurora.policy.adapters.mcp.PolicyResources;
 import br.com.aurora.policy.adapters.mcp.PolicyTools;
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 
 /**
@@ -17,6 +19,7 @@ import org.springframework.core.env.Environment;
  * scans the beans of the context (adapters.spring) and declares the tools, which the back office does not serve.
  */
 @SpringBootApplication(scanBasePackages = {"br.com.aurora.policyserver", "br.com.aurora.policy.adapters.spring"})
+@Import(McpResourceServer.class)
 public class PolicyServerApplication {
 
     public static void main(String[] args) {
