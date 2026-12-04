@@ -1,5 +1,6 @@
 package br.com.aurora.assistance.adapters.spring;
 
+import br.com.aurora.assistance.adapters.claims.HttpClaimNotices;
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
 import br.com.aurora.assistance.adapters.partners.McpRepairShop;
@@ -11,6 +12,7 @@ import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
 import br.com.aurora.assistance.adapters.springai.DocumentTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
+import br.com.aurora.assistance.adapters.springai.NoticeTools;
 import br.com.aurora.assistance.adapters.springai.RepairShopTools;
 import br.com.aurora.assistance.adapters.springai.RepairTools;
 import br.com.aurora.assistance.adapters.springai.SessionConversationTokens;
@@ -24,11 +26,14 @@ import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
 import br.com.aurora.assistance.application.AuroraDocuments;
 import br.com.aurora.assistance.application.AuthorizeRepair;
+import br.com.aurora.assistance.application.ClaimNotices;
 import br.com.aurora.assistance.application.ConversationTokens;
 import br.com.aurora.assistance.application.DraftNotice;
 import br.com.aurora.assistance.application.NoticeExtractor;
+import br.com.aurora.assistance.application.NoticeReceipts;
 import br.com.aurora.assistance.application.RepairEstimates;
 import br.com.aurora.assistance.application.RepairShop;
+import br.com.aurora.assistance.application.ReportClaimByConversation;
 import br.com.aurora.assistance.application.ToolInvocations;
 import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
@@ -198,6 +203,13 @@ class AssistanceConfiguration {
         return new HttpRepairEstimates(builder.baseUrl(claimsApiUrl).build());
     }
 
+    // The notices go to the same claims API, with the key of the conversation (RN10; lesson 12-06).
+    @Bean
+    ClaimNotices claimNotices(
+            RestClient.Builder builder, @Value("${aurora.assistance.claims-api-url}") String claimsApiUrl) {
+        return new HttpClaimNotices(builder.baseUrl(claimsApiUrl).build());
+    }
+
     @Bean
     AuthorizeRepair authorizeRepair(RepairEstimates estimates) {
         return new AuthorizeRepair(estimates);
@@ -263,6 +275,42 @@ class AssistanceConfiguration {
             ConversationTokens tokens,
             @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget) {
         return new AnswerQuestion(model, tokens, new TokenBudget(tokenBudget));
+    }
+
+    @Bean
+    NoticeReceipts noticeReceipts() {
+        return new NoticeReceipts();
+    }
+
+    // The notice agent (lesson 12-06; D80): its own prompt, its own list of tools and the same sessions. The
+    // conversation is the model's; the notice is one tool, and what comes after it is the claims context's. The
+    // receipt is the code's.
+    @Bean
+    ReportClaimByConversation noticeAgent(
+            ChatClient.Builder builder,
+            @Value("${aurora.assistance.notice-agent-prompt}") Resource prompt,
+            Clock clock,
+            SessionService sessions,
+            CompactionTrigger trigger,
+            CompactionStrategy strategy,
+            SyncMcpToolCallbackProvider serverTools,
+            @Value("${aurora.assistance.agents.notice.tools}") List<String> tools,
+            @Value("${aurora.assistance.agents.notice.required:}") List<String> required,
+            ClaimNotices notices,
+            NoticeReceipts receipts,
+            ConversationTokens tokens,
+            @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget) {
+        builder.defaultToolCallbacks(new AgentTools(
+                List.of(ToolCallbacks.from(new NoticeTools(notices, receipts, clock))),
+                serverTools,
+                Set.copyOf(tools),
+                Set.copyOf(required)));
+        builder.defaultAdvisors(new TokenUsageAdvisor(tokens));
+        AssistantModel model = new ChatClientAssistantModel(
+                builder,
+                new SystemPrompt(prompt, clock),
+                SessionAdvisors.builder(sessions).compaction(trigger, strategy).sessionIdInToolContext(true));
+        return new ReportClaimByConversation(new AnswerQuestion(model, tokens, new TokenBudget(tokenBudget)), receipts);
     }
 
     @Bean
