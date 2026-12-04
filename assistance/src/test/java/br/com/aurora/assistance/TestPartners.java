@@ -30,6 +30,16 @@ public class TestPartners {
     }
 
     @Bean
+    ReceivedAuthorizations repairShopAuthorizations() {
+        return TestMcpServers.authorizations(REPAIR_SHOP);
+    }
+
+    @Bean
+    ReceivedAuthorizations towAuthorizations() {
+        return TestMcpServers.authorizations(TOW);
+    }
+
+    @Bean
     DynamicPropertyRegistrar partnerUrls() {
         String shop = TestMcpServers.port(REPAIR_SHOP);
         String tow = TestMcpServers.port(TOW);

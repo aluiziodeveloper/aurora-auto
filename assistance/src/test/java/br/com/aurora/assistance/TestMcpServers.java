@@ -13,7 +13,7 @@ final class TestMcpServers {
     private TestMcpServers() {}
 
     static ConfigurableApplicationContext start(Class<?> application, String name) {
-        return new SpringApplicationBuilder(application)
+        return new SpringApplicationBuilder(application, ReceivedAuthorizations.class)
                 .web(WebApplicationType.SERVLET)
                 .run(
                         "--server.port=0",
@@ -27,6 +27,11 @@ final class TestMcpServers {
                         "--spring.ai.mcp.server.name=" + name,
                         "--spring.ai.mcp.server.protocol=MODERN",
                         "--spring.ai.mcp.server.modern.request-state-secret=a-key-for-the-tests-with-32-bytes-or-more");
+    }
+
+    // What the server received in the Authorization header of each request (lesson 13-10).
+    static ReceivedAuthorizations authorizations(ConfigurableApplicationContext server) {
+        return server.getBean(ReceivedAuthorizations.class);
     }
 
     static String port(ConfigurableApplicationContext server) {

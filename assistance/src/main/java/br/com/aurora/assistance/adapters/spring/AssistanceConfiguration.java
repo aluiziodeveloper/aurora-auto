@@ -46,13 +46,17 @@ import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
 import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
 import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
 import java.time.Clock;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
+import org.springframework.ai.mcp.client.common.autoconfigure.properties.McpStreamableHttpClientProperties;
+import org.springframework.ai.mcp.client.common.autoconfigure.properties.McpStreamableHttpClientProperties.ConnectionParameters;
 import org.springframework.ai.mcp.modern.client.McpModernToolFilter;
 import org.springframework.ai.mcp.modern.client.SyncModernMcpConnection;
 import org.springframework.ai.model.tool.ToolCallingManager;
@@ -70,9 +74,12 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.Resource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.client.RestClient;
@@ -173,6 +180,29 @@ class AssistanceConfiguration {
                 .filter(connection -> connection.info().name().equals(name))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No MCP connection named " + name));
+    }
+
+    // The token of each server of the Aurora (lesson 13-10): the scopes by the name of the connection, the resource by
+    // its address, the url and the endpoint the transport uses. The secret comes from the environment, with no default.
+    @Bean
+    AuroraServerTokens auroraServerTokens(Environment environment, McpStreamableHttpClientProperties connections) {
+        Map<String, String> scopes = Binder.get(environment)
+                .bind("aurora.assistance.auth.scopes", Bindable.mapOf(String.class, String.class))
+                .orElseThrow(() -> new IllegalStateException("aurora.assistance.auth.scopes is missing"));
+        Map<String, String> resources = new HashMap<>();
+        scopes.keySet().forEach(name -> {
+            ConnectionParameters connection = connections.getConnections().get(name);
+            if (connection == null) {
+                throw new IllegalStateException("No MCP connection named " + name);
+            }
+            String endpoint = connection.endpoint();
+            resources.put(name, connection.url() + (endpoint == null || endpoint.isBlank() ? "/mcp" : endpoint));
+        });
+        return new AuroraServerTokens(
+                environment.getRequiredProperty("aurora.assistance.auth.issuer"),
+                environment.getRequiredProperty("aurora.assistance.auth.client-secret"),
+                scopes,
+                resources);
     }
 
     // RN15: only the servers of the Aurora give tools to the model, and a connection is of the Aurora by its name. The

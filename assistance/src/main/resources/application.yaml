@@ -136,6 +136,16 @@ aurora:
       # RN14: the tokens a conversation may spend with the model, the rounds of the tool loop included. In lesson 08-07,
       # a conversation of 12 questions spent 33,726 tokens, 2,810 a turn on average: about 20 turns at that pace.
       token-budget: 60000
+    # The assistant at the authorization server of the Aurora, as the client aurora-assistance (lesson 13-10). The secret
+    # comes from the environment, with no default. The scopes of each server of the Aurora, by the name of its
+    # connection, as the authorization server grants them; a connection not here, a partner, gets no token.
+    auth:
+      issuer: ${AURORA_AUTH_ISSUER}
+      client-secret: ${AURORA_ASSISTANCE_CLIENT_SECRET}
+      scopes:
+        aurora-policy: policy.coverage.read
+        aurora-claims: claim.repair.authorize
+        aurora-inspection: inspection.status.read
     # The claims API of the back office, where the repair estimates are (lesson 08-10), asked over HTTP (D55). The claims
     # server of module 11 keeps estimates in a memory of its own, not the ones of the back office (lesson 11-04): the
     # assistant moves to it when they share a store (D76).
