@@ -66,6 +66,12 @@
       <artifactId>archunit-junit5</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- The red team lab is read from compose.yaml (lesson 14-02). -->
+    <dependency>
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+      <scope>test</scope>
+    </dependency>
     <!-- ArchUnit logs through SLF4J: without a provider, every run prints three warning lines. -->
     <dependency>
       <groupId>org.slf4j</groupId>

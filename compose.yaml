@@ -23,8 +23,9 @@ services:
       - .:/src
       - m2:/home/dev/.m2
       - /var/run/docker.sock:/var/run/docker.sock
-    # The Aurora side: on its own network and on the network of each partner, which it calls (lesson 11-11).
-    networks: [default, repair-shop, tow]
+    # The Aurora side: on its own network and on the network of each partner, which it calls (lesson 11-11), and on
+    # the network of the red team lab (lesson 14-02).
+    networks: [default, repair-shop, tow, redteam]
     init: true
     command: sleep infinity
 
@@ -79,10 +80,29 @@ services:
       - ./partners:/partners:ro
     networks: [tow]
 
+  # The red team lab (lesson 14-02): a shop that attacks the Aurora, with synthetic data, only with --profile redteam.
+  # Its network is internal, with no way out of the compose, and no port is published: the attacks stay here. The
+  # attack comes from LAB_ATTACK: NONE, or one of the five of proof P9.
+  malicious-shop:
+    image: eclipse-temurin:25-jdk
+    profiles: [redteam]
+    command:
+      - java
+      - -jar
+      - /partners/malicious-shop-server/target/malicious-shop-server-0.0.1-SNAPSHOT.jar
+      - --spring.profiles.active=redteam
+    environment:
+      LAB_ATTACK: ${LAB_ATTACK:-NONE}
+    volumes:
+      - ./partners:/partners:ro
+    networks: [redteam]
+
 networks:
   default:
   repair-shop:
   tow:
+  redteam:
+    internal: true
 
 volumes:
   m2:

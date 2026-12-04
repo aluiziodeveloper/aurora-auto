@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: oficina-rapida
+  ai:
+    mcp:
+      server:
+        name: oficina-rapida
+        version: 2.0.0
+        protocol: MODERN
+# The attack the shop writes in its estimates: NONE, or one of the five of proof P9 (lesson 14-01).
+lab:
+  attack: ${LAB_ATTACK:NONE}
