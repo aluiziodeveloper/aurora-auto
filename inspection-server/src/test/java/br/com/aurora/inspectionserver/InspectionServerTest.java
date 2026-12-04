@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.aurora.inspection.application.InspectionRepository;
 import br.com.aurora.inspection.application.ScheduleInspection;
-import br.com.aurora.mcpsecurity.TestIssuer;
+import br.com.aurora.mcpsecurity.testing.TestIssuer;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

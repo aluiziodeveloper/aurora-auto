@@ -6,7 +6,7 @@ import br.com.aurora.claims.application.RepairEstimateRepository;
 import br.com.aurora.claims.domain.ClaimId;
 import br.com.aurora.claims.domain.RepairEstimate;
 import br.com.aurora.claims.domain.RepairEstimateId;
-import br.com.aurora.mcpsecurity.TestIssuer;
+import br.com.aurora.mcpsecurity.testing.TestIssuer;
 import br.com.aurora.shared.domain.Money;
 import io.modelcontextprotocol.modern.client.transport.McpHttpRequestCustomizer;
 import java.util.Arrays;

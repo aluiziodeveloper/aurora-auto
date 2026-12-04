@@ -1,4 +1,4 @@
-package br.com.aurora.mcpsecurity;
+package br.com.aurora.mcpsecurity.testing;
 
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;

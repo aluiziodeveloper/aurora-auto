@@ -57,9 +57,8 @@
     <!-- TestIssuer: tokens signed for the tests, with no authorization server running. -->
     <dependency>
       <groupId>br.com.aurora</groupId>
-      <artifactId>mcp-resource-server</artifactId>
+      <artifactId>mcp-test-issuer</artifactId>
       <version>${project.version}</version>
-      <type>test-jar</type>
       <scope>test</scope>
     </dependency>
     <dependency>

@@ -3,7 +3,7 @@ package br.com.aurora.policyserver;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import br.com.aurora.mcpsecurity.TestIssuer;
+import br.com.aurora.mcpsecurity.testing.TestIssuer;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.domain.AdjustmentFactor;
 import br.com.aurora.policy.domain.Coverage;

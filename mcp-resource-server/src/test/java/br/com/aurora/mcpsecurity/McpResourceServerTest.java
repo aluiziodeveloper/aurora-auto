@@ -3,6 +3,7 @@ package br.com.aurora.mcpsecurity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.aurora.mcpsecurity.testing.TestIssuer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;

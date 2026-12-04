@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.aurora.inspection.application.InspectionRepository;
 import br.com.aurora.inspection.application.ScheduleInspection;
-import br.com.aurora.mcpsecurity.TestIssuer;
+import br.com.aurora.mcpsecurity.testing.TestIssuer;
 import io.modelcontextprotocol.modern.client.transport.McpHttpRequestCustomizer;
 import java.util.Arrays;
 import java.util.UUID;

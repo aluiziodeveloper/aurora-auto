@@ -45,6 +45,7 @@
     <module>claims-server</module>
     <module>inspection-server</module>
     <!-- The three servers as resource servers (lesson 13-06). -->
+    <module>mcp-test-issuer</module>
     <module>mcp-resource-server</module>
     <!-- Who calls the servers above (lesson 13-05). -->
     <module>authorization-server</module>
