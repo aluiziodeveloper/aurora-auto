@@ -52,6 +52,7 @@
     <!-- Other companies, simulated in this repository (D22, lesson 11-11): they depend on nothing of the Aurora. -->
     <module>partners/repair-shop-server</module>
     <module>partners/tow-server</module>
+    <module>partners/malicious-shop-server</module>
     <module>labs/model-choice</module>
     <module>labs/chat-client</module>
     <module>labs/chatmemory-migration</module>
