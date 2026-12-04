@@ -22,6 +22,12 @@
       <artifactId>mcp-server-security</artifactId>
       <version>${mcp-security.version}</version>
     </dependency>
+    <!-- The request whose Mcp-Name is read (13-07); the servers bring the servlet container. -->
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
     <dependency>
       <groupId>org.jspecify</groupId>
       <artifactId>jspecify</artifactId>

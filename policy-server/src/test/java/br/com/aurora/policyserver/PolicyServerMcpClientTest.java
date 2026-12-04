@@ -66,7 +66,10 @@ class PolicyServerMcpClientTest {
         @Bean
         McpHttpRequestCustomizer bearerToken() {
             return McpHttpRequestCustomizer.fromSync((request, headers, context) -> headers.set(
-                    "Authorization", "Bearer " + TestIssuer.token("aurora-assistance", PolicyServerTest.RESOURCE)));
+                    "Authorization",
+                    "Bearer "
+                            + TestIssuer.token(
+                                    "aurora-assistance", PolicyServerTest.RESOURCE, PolicyServerTest.SCOPES)));
         }
     }
 

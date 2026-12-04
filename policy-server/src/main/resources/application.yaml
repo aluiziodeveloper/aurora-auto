@@ -17,3 +17,12 @@ spring:
 # A resource server of OAuth 2.1 (lesson 13-06, module mcp-resource-server), from the environment, with no default:
 #   AURORA_AUTH_ISSUER   the authorization server whose tokens this server accepts
 #   AURORA_MCP_RESOURCE  the address of this server as the clients name it: the audience a token must have
+aurora:
+  mcp:
+    # The scope of each tool, resource and prompt, by its name or URI template (lesson 13-07, D90). A name not here
+    # is refused; tools/list and the other methods need one of these scopes.
+    scopes:
+      checkCoverage: policy.coverage.read
+      listCoverages: policy.coverage.read
+      myCoverages: policy.coverage.read
+      "[aurora://policies/{policyNumber}]": policy.summary.read

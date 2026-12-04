@@ -55,6 +55,8 @@ class PolicyServerTest {
     static final String KEY = "a-key-for-the-tests-with-32-bytes-or-more";
     // The address the clients use for this server: the audience its tokens must have (lesson 13-06).
     static final String RESOURCE = "http://policy-server:8080/mcp";
+    // The scopes of the assistance on this server, all of them, for the tests of what it serves (lesson 13-07).
+    static final String[] SCOPES = {"policy.coverage.read", "policy.summary.read"};
 
     // The issuer of the tests, at an address known only when it starts (lesson 13-06).
     @DynamicPropertySource
@@ -275,6 +277,40 @@ class PolicyServerTest {
         assertThat(status).isEqualTo(401);
     }
 
+    @Test
+    void theShopWithTheScopeOfTheInspectionDoesNotSeeThePolicies() {
+        String shop = TestIssuer.token("oficina-centro", RESOURCE, "inspection.status.read");
+
+        assertThat(refusal(shop, "tools/list", null))
+                .isEqualTo(
+                        "403 Bearer error=\"insufficient_scope\", scope=\"policy.coverage.read policy.summary.read\"");
+    }
+
+    @Test
+    void aTokenForTheCoveragesDoesNotReadThePolicy() {
+        String coverages = TestIssuer.token("aurora-assistance", RESOURCE, "policy.coverage.read");
+
+        assertThat(refusal(coverages, "resources/read", "aurora://policies/AUR-2026-000123"))
+                .isEqualTo("403 Bearer error=\"insufficient_scope\", scope=\"policy.summary.read\"");
+    }
+
+    // Lesson 13-07: the status of a request and the challenge of a refusal, for a token and a name.
+    private String refusal(String token, String method, @Nullable String name) {
+        RestClient.RequestBodySpec post = RestClient.create()
+                .post()
+                .uri("http://localhost:" + port + "/mcp")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("MCP-Protocol-Version", VERSION)
+                .header("Mcp-Method", method)
+                .header("Authorization", "Bearer " + token);
+        if (name != null) {
+            post.header("Mcp-Name", name);
+        }
+        return post.body("{}")
+                .exchange((sent, response) -> response.getStatusCode().value() + " "
+                        + response.getHeaders().getFirst("WWW-Authenticate"));
+    }
+
     private JsonNode request(String method, @Nullable String name, String params) {
         return request(VERSION, method, name, params);
     }
@@ -292,7 +328,7 @@ class PolicyServerTest {
                 .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
                 .header("MCP-Protocol-Version", version)
                 .header("Mcp-Method", method)
-                .header("Authorization", "Bearer " + TestIssuer.token("aurora-assistance", RESOURCE));
+                .header("Authorization", "Bearer " + TestIssuer.token("aurora-assistance", RESOURCE, SCOPES));
         if (name != null) {
             post.header("Mcp-Name", name);
         }

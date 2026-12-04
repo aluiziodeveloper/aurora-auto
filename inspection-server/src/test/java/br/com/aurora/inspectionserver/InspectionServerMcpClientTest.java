@@ -45,7 +45,10 @@ class InspectionServerMcpClientTest {
         @Bean
         McpHttpRequestCustomizer bearerToken() {
             return McpHttpRequestCustomizer.fromSync((request, headers, context) -> headers.set(
-                    "Authorization", "Bearer " + TestIssuer.token("aurora-assistance", InspectionServerTest.RESOURCE)));
+                    "Authorization",
+                    "Bearer "
+                            + TestIssuer.token(
+                                    "aurora-assistance", InspectionServerTest.RESOURCE, InspectionServerTest.SCOPES)));
         }
     }
 
