@@ -13,11 +13,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class NoticeReceipts {
 
-    private final Map<ConversationId, List<String>> receipts = new ConcurrentHashMap<>();
+    private final Map<ConversationId, CopyOnWriteArrayList<String>> receipts = new ConcurrentHashMap<>();
 
+    // A tool called twice in a turn gives the same receipt twice: RN10 gives the same claim to the same key, and the
+    // policyholder reads it once (lesson 12-08).
     public void keep(ConversationId conversation, String receipt) {
         receipts.computeIfAbsent(conversation, none -> new CopyOnWriteArrayList<>())
-                .add(receipt);
+                .addIfAbsent(receipt);
     }
 
     public List<String> take(ConversationId conversation) {
