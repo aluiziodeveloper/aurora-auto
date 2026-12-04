@@ -54,8 +54,7 @@ class PolicyServerOutOfReachTest {
     AnswerQuestion answerQuestion;
 
     // Without the tools of the policy, the model answered about a coverage with nothing to read (12-01, "cobre
-    // guincho").
-    // The assistant hands off to a person, and the model is not called (D78; lesson 12-04).
+    // guincho"). The assistant hands off to a person, and the model is not called (D78; lesson 12-04).
     @Test
     void withoutTheToolsOfThePolicyTheAssistantHandsOffWithoutCallingTheModel() {
         Answer answer = answerQuestion.answer(
