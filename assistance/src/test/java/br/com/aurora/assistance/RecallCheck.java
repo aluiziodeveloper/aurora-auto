@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 /**
@@ -33,6 +34,8 @@ import org.springframework.context.annotation.Primary;
             "spring.datasource.password=aurora",
             "aurora.assistance.conversation.summarize=false"
         })
+// The assistant does not answer without the tools of the policy (lesson 12-04).
+@Import(TestPolicyServer.class)
 class RecallCheck {
 
     static final List<String> OPENING = List.of(

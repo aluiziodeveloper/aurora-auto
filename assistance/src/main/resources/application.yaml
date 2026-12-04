@@ -69,6 +69,14 @@ spring:
               # The 2026-07-28 spec, written on every connection: the default of a connection is the legacy one
               # (ADR 0009, decision 5; INC-10).
               protocol: MODERN
+            # The claims and the inspection servers of module 11, started with --server.port=8082 and 8083. Which of
+            # their tools reach the model is a choice of each agent, in aurora.assistance.agents (lesson 12-04).
+            aurora-claims:
+              url: ${AURORA_CLAIMS_MCP_URL:http://localhost:8082}
+              protocol: MODERN
+            aurora-inspection:
+              url: ${AURORA_INSPECTION_MCP_URL:http://localhost:8083}
+              protocol: MODERN
             # The partners, other companies (RN15): only the code of the assistant asks them, through the anticorruption
             # layer of adapters.partners; no tool of theirs reaches the model (lesson 12-03). The names of the compose.
             repair-shop:
@@ -95,6 +103,17 @@ aurora:
     # the Aurora, and no longer to explain the insurance in general terms; v8 names consultDocuments: in lesson 09-11,
     # only v8 made qwen3:8b call it (2 of 4 questions about the documents, in two runs).
     system-prompt: classpath:prompts/assistant-system-v8.st
+    # The tools of each agent, by name: the ones of its work and no other (ADR 0007, decision 5; INC-12; lesson 12-04).
+    # A server of the Aurora that publishes a new tool gives it to no agent until its name is here.
+    agents:
+      # The assistant answers the questions of the policyholder, and asks for the authorization of a repair under
+      # RN02. It never writes in a server: aurora_claims_authorizeRepair is not on the list.
+      assistant:
+        tools: >-
+          conversation_search, consultDocuments, authorizeRepair, requestShopEstimate,
+          aurora_policy_checkCoverage, aurora_policy_listCoverages, aurora_inspection_inspectionStatus
+        # The tools it cannot work without: with the policy server out of reach, the assistant hands off to a person.
+        required: aurora_policy_checkCoverage, aurora_policy_listCoverages
     notice-extraction-prompt: classpath:prompts/notice-extraction-v2.st
     # The prompt of the cited answer, in the knowledge jar (lesson 09-08).
     cited-answer-prompt: classpath:prompts/cited-answer-v1.st

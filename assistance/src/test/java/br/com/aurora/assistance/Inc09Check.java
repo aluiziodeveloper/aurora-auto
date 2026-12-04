@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -45,6 +46,8 @@ import org.testcontainers.utility.MountableFile;
  */
 @SpringBootTest
 @Testcontainers
+// The assistant does not answer without the tools of the policy (lesson 12-04).
+@Import(TestPolicyServer.class)
 class Inc09Check {
 
     static final List<String> INC_09 = List.of(

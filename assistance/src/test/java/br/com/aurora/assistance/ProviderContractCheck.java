@@ -11,6 +11,7 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Import;
 
 /**
  * Not part of the build: the contract of the port with the provider of application.yaml, the Ollama API by default.
@@ -18,6 +19,8 @@ import org.springframework.context.ConfigurableApplicationContext;
  * -Dspring.ai.model.chat=openai.
  */
 @SpringBootTest
+// The assistant does not answer without the tools of the policy (lesson 12-04).
+@Import(TestPolicyServer.class)
 class ProviderContractCheck extends AssistantModelContract {
 
     @Autowired

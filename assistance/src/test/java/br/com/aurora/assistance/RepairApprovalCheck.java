@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 /**
@@ -26,6 +27,8 @@ import org.springframework.context.annotation.Primary;
  * 08-11).
  */
 @SpringBootTest
+// The assistant does not answer without the tools of the policy (lesson 12-04).
+@Import(TestPolicyServer.class)
 class RepairApprovalCheck {
 
     static final UUID SMALL = UUID.fromString("5b0c4a8e-3f1d-4c2a-9e6b-7d8f1a2b3c4d");
