@@ -36,7 +36,8 @@ import org.springframework.web.client.RestClient;
             "spring.ai.mcp.server.name=aurora-test",
             "spring.ai.mcp.server.protocol=MODERN",
             "spring.ai.mcp.server.modern.request-state-secret=a-key-for-the-tests-with-32-bytes-or-more",
-            "AURORA_MCP_RESOURCE=" + McpResourceServerTest.RESOURCE
+            "AURORA_MCP_RESOURCE=" + McpResourceServerTest.RESOURCE,
+            "aurora.mcp.scopes.ping=test.ping"
         })
 class McpResourceServerTest {
 
@@ -93,7 +94,8 @@ class McpResourceServerTest {
 
     @Test
     void aTokenForThisServerIsServed() {
-        assertThat(toolsList(TestIssuer.token("aurora-assistance", RESOURCE)).status())
+        assertThat(toolsList(TestIssuer.token("aurora-assistance", RESOURCE, "test.ping"))
+                        .status())
                 .isEqualTo(200);
     }
 
@@ -145,7 +147,8 @@ class McpResourceServerTest {
                         "--spring.ai.mcp.server.protocol=MODERN",
                         "--spring.ai.mcp.server.modern.request-state-secret=a-key-for-the-tests-with-32-bytes-or-more",
                         "--AURORA_AUTH_ISSUER=http://localhost:1",
-                        "--AURORA_MCP_RESOURCE=" + RESOURCE)) {
+                        "--AURORA_MCP_RESOURCE=" + RESOURCE,
+                        "--aurora.mcp.scopes.ping=test.ping")) {
             assertThat(server.isRunning()).isTrue();
         }
     }

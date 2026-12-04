@@ -2,6 +2,8 @@ package br.com.aurora.mcpsecurity;
 
 import java.util.Collection;
 import org.springaicommunity.mcp.security.server.config.McpServerOAuth2Configurer;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -17,7 +19,8 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * An MCP server of the Aurora as an OAuth 2.1 resource server (lesson 13-06): every request needs a token that the
- * issuer of the Aurora signed for this server. Imported by the policy, claims and inspection servers.
+ * issuer of the Aurora signed for this server, with the scope of what it asks (13-07). Imported by the policy, claims
+ * and inspection servers.
  *
  * <p>The address of the server is configured, never taken from the request: the library computes it from the URL of
  * the request, whose host the client writes, and a token for another server passed with that server's Host.
@@ -30,14 +33,22 @@ public class McpResourceServer {
         String issuer = environment.getRequiredProperty("AURORA_AUTH_ISSUER");
         String resource = environment.getRequiredProperty("AURORA_MCP_RESOURCE");
         String name = environment.getRequiredProperty("spring.ai.mcp.server.name");
-        return http.authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+        McpScopes scopes = new McpScopes(Binder.get(environment)
+                .bind("aurora.mcp.scopes", Bindable.mapOf(String.class, String.class))
+                .orElseThrow(() -> new IllegalStateException("aurora.mcp.scopes is empty: no tool would be served")));
+        return http.authorizeHttpRequests(requests -> requests.anyRequest().access(scopes))
+                // No session and no cookie: the only credential is the Authorization header, which a browser never
+                // sends on its own. Left on, CSRF refused a request with no token with 403, before the 401 (13-07).
+                .csrf(csrf -> csrf.disable())
                 .with(
                         McpServerOAuth2Configurer.mcpServerOAuth2(),
                         mcp -> mcp.authorizationServer(issuer)
                                 .jwtDecoder(decoder(issuer, resource))
                                 .protectedResourceMetadataCustomizer(metadata -> metadata.resource(resource)
                                         .authorizationServer(issuer)
-                                        .resourceName(name)))
+                                        .resourceName(name))
+                                .oauth2ResourceServer(resourceServer ->
+                                        resourceServer.accessDeniedHandler(scopes.insufficientScope())))
                 .build();
     }
 

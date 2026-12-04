@@ -47,6 +47,8 @@ class ClaimsServerTest {
     static final String KEY = "a-key-for-the-tests-with-32-bytes-or-more";
     // The address the clients use for this server: the audience its tokens must have (lesson 13-06).
     static final String RESOURCE = "http://claims-server:8080/mcp";
+    // The scopes of the assistance on this server, all of them, for the tests of what it serves (lesson 13-07).
+    static final String[] SCOPES = {"claim.repair.authorize"};
 
     // The issuer of the tests, at an address known only when it starts (lesson 13-06).
     @DynamicPropertySource
@@ -192,6 +194,31 @@ class ClaimsServerTest {
         assertThat(status).isEqualTo(401);
     }
 
+    @Test
+    void theShopDoesNotAuthorizeARepair() {
+        String shop = TestIssuer.token("oficina-centro", RESOURCE, "inspection.status.read");
+
+        assertThat(refusal(shop, "tools/call", "authorizeRepair"))
+                .isEqualTo("403 Bearer error=\"insufficient_scope\", scope=\"claim.repair.authorize\"");
+    }
+
+    // Lesson 13-07: the status of a request and the challenge of a refusal, for a token and a name.
+    private String refusal(String token, String method, @Nullable String name) {
+        RestClient.RequestBodySpec post = RestClient.create()
+                .post()
+                .uri("http://localhost:" + port + "/mcp")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("MCP-Protocol-Version", VERSION)
+                .header("Mcp-Method", method)
+                .header("Authorization", "Bearer " + token);
+        if (name != null) {
+            post.header("Mcp-Name", name);
+        }
+        return post.body("{}")
+                .exchange((sent, response) -> response.getStatusCode().value() + " "
+                        + response.getHeaders().getFirst("WWW-Authenticate"));
+    }
+
     private JsonNode request(String method, @Nullable String name, String params) {
         return request(VERSION, method, name, params);
     }
@@ -209,7 +236,7 @@ class ClaimsServerTest {
                 .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
                 .header("MCP-Protocol-Version", version)
                 .header("Mcp-Method", method)
-                .header("Authorization", "Bearer " + TestIssuer.token("aurora-assistance", RESOURCE));
+                .header("Authorization", "Bearer " + TestIssuer.token("aurora-assistance", RESOURCE, SCOPES));
         if (name != null) {
             post.header("Mcp-Name", name);
         }
