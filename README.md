@@ -110,7 +110,8 @@ and the `dev` image change together, in one pull request.
 ## Decisions and incidents
 
 The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
-[`docs/incidents`](docs/incidents), and the project's words in [`docs/glossary.md`](docs/glossary.md).
+[`docs/incidents`](docs/incidents), the project's words in [`docs/glossary.md`](docs/glossary.md), and
+what can go wrong, with what is done about it, in [`docs/threat-model.md`](docs/threat-model.md).
 
 ## Layout
 
@@ -137,7 +138,7 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 | `.github/ruleset-main.json` | Protection rules for `main` |
 | `.github/dependabot.yml` | Weekly dependency and action updates |
 | `scripts/` | `pr.sh` (branch to `main`) and `check-pr-title.sh` |
-| `docs/` | Decision records, incident postmortems and the glossary |
+| `docs/` | Decision records, incident postmortems, the glossary and the threat model |
 | `mvnw`, `.mvn/` | Maven Wrapper (Maven 3.9.16), the build's default options and the compiler JVM flags for Error Prone |
 
 ## License
