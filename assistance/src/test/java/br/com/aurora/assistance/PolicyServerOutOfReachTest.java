@@ -62,7 +62,8 @@ class PolicyServerOutOfReachTest {
                 Objects.requireNonNull(model.prompts().getFirst().getOptions());
         assertThat(Objects.requireNonNull(options.getToolCallbacks()).stream()
                         .map(tool -> tool.getToolDefinition().name()))
-                .containsExactlyInAnyOrder("conversation_search", "authorizeRepair", "consultDocuments");
+                .containsExactlyInAnyOrder(
+                        "conversation_search", "authorizeRepair", "consultDocuments", "requestShopEstimate");
         assertThat(answer.text()).isEqualTo("Não consigo consultar a sua apólice agora.");
     }
 }

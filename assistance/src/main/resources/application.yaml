@@ -69,6 +69,14 @@ spring:
               # The 2026-07-28 spec, written on every connection: the default of a connection is the legacy one
               # (ADR 0009, decision 5; INC-10).
               protocol: MODERN
+            # The partners, other companies (RN15): only the code of the assistant asks them, through the anticorruption
+            # layer of adapters.partners; no tool of theirs reaches the model (lesson 12-03). The names of the compose.
+            repair-shop:
+              url: ${AURORA_REPAIR_SHOP_MCP_URL:http://repair-shop:8080}
+              protocol: MODERN
+            tow:
+              url: ${AURORA_TOW_MCP_URL:http://tow:8080}
+              protocol: MODERN
     retry:
       # The default makes 10 more attempts, waiting 2 s, 10 s, 50 s, then 3 min: with the model out of reach,
       # 22 minutes (lesson 06-04). A policyholder in a chat gets one more attempt, half a second later.

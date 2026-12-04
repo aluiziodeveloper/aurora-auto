@@ -5,8 +5,10 @@ import br.com.aurora.assistance.application.AssistantModelUnavailable;
 import br.com.aurora.assistance.domain.Answer;
 import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
+import br.com.aurora.shared.domain.PersonalDataMask;
 import com.openai.errors.OpenAIException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -67,6 +69,8 @@ public final class ChatClientAssistantModel implements AssistantModel {
                     .system(systemPrompt.render())
                     .user(question.text())
                     .advisors(SessionAdvisors.session(conversation.value()))
+                    // RN04: one mask for the whole question, every round of the tool loop (12-03).
+                    .toolContext(Map.of(MaskingAdvisor.MASK, new PersonalDataMask()))
                     .call()
                     .chatResponse();
             if (response == null || response.getResult() == null || pastTheBudgetOfToolCalls(response)) {
@@ -93,6 +97,8 @@ public final class ChatClientAssistantModel implements AssistantModel {
                     .system(systemPrompt.render())
                     .user(question.text())
                     .advisors(SessionAdvisors.session(conversation.value()))
+                    // RN04: one mask for the whole question, every round of the tool loop (12-03).
+                    .toolContext(Map.of(MaskingAdvisor.MASK, new PersonalDataMask()))
                     .stream()
                     .chatResponse()
                     // The message of the limit comes as the last part: it never reaches the policyholder.

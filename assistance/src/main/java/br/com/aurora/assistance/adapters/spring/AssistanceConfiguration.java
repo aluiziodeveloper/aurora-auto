@@ -2,6 +2,7 @@ package br.com.aurora.assistance.adapters.spring;
 
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
+import br.com.aurora.assistance.adapters.partners.McpRepairShop;
 import br.com.aurora.assistance.adapters.springai.ApprovalLimitConfirmation;
 import br.com.aurora.assistance.adapters.springai.AuditedToolCalls;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
@@ -9,6 +10,7 @@ import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
 import br.com.aurora.assistance.adapters.springai.DocumentTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
+import br.com.aurora.assistance.adapters.springai.RepairShopTools;
 import br.com.aurora.assistance.adapters.springai.RepairTools;
 import br.com.aurora.assistance.adapters.springai.SessionConversationTokens;
 import br.com.aurora.assistance.adapters.springai.SessionPausedCalls;
@@ -25,17 +27,21 @@ import br.com.aurora.assistance.application.ConversationTokens;
 import br.com.aurora.assistance.application.DraftNotice;
 import br.com.aurora.assistance.application.NoticeExtractor;
 import br.com.aurora.assistance.application.RepairEstimates;
+import br.com.aurora.assistance.application.RepairShop;
 import br.com.aurora.assistance.application.ToolInvocations;
 import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
 import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
 import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
 import java.time.Clock;
+import java.util.List;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
+import org.springframework.ai.mcp.modern.client.McpModernToolFilter;
+import org.springframework.ai.mcp.modern.client.SyncModernMcpConnection;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
@@ -56,6 +62,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.json.JsonMapper;
 
 @Configuration(proxyBeanMethods = false)
 class AssistanceConfiguration {
@@ -111,15 +118,18 @@ class AssistanceConfiguration {
             SyncMcpToolCallbackProvider policyTools,
             AuthorizeRepair authorizeRepair,
             AuroraDocuments documents,
+            RepairShop repairShop,
             ConversationTokens tokens) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
         // authorizeRepair: the model asks for the authorization of a repair; RN02 says who answers (08-10).
         // consultDocuments: the model asks the documents of the Aurora when a question needs them (09-11).
+        // requestShopEstimate: the estimate of the partner shop, in the words of the Aurora (12-03).
         builder.defaultTools(
                 SessionRecallTools.builder(sessions).build(),
                 new RepairTools(authorizeRepair),
-                new DocumentTools(documents));
+                new DocumentTools(documents),
+                new RepairShopTools(repairShop));
         // aurora_policy_checkCoverage and aurora_policy_listCoverages: the tools of the policy server, through the MCP
         // client, with the description and the schema of the server word for word (ADR 0009, decision 3; 12-02).
         builder.defaultToolCallbacks(policyTools);
@@ -131,6 +141,27 @@ class AssistanceConfiguration {
                 SessionAdvisors.builder(sessions).compaction(trigger, strategy).sessionIdInToolContext(true),
                 // RN02: a call that waits for an adjuster is answered in the session, for the next turn (08-10).
                 new SessionPausedCalls(sessions));
+    }
+
+    // The shop of the connection repair-shop, asked by the code of the assistant through the MCP client (12-03).
+    @Bean
+    RepairShop repairShop(List<SyncModernMcpConnection> connections, JsonMapper json) {
+        return new McpRepairShop(connection(connections, "repair-shop").client(), json);
+    }
+
+    private static SyncModernMcpConnection connection(List<SyncModernMcpConnection> connections, String name) {
+        return connections.stream()
+                .filter(connection -> connection.info().name().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No MCP connection named " + name));
+    }
+
+    // RN15: only the servers of the Aurora give tools to the model, and a connection is of the Aurora by its name. The
+    // partners are called by the code of the assistant, through the anticorruption layer of adapters.partners: a new
+    // connection of a partner stays out of the model with no line here (lesson 12-03).
+    @Bean
+    McpModernToolFilter auroraServersOnly() {
+        return (connection, tool) -> connection.name().startsWith("aurora-");
     }
 
     // The passages of the corpus, in the table knowledge.passage of the database of spring.datasource.url. The
