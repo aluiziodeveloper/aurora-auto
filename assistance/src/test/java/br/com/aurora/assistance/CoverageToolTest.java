@@ -2,7 +2,6 @@ package br.com.aurora.assistance;
 
 import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.text;
 import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.toolCall;
-import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.aurora.assistance.adapters.springai.ScriptedChatModel;
@@ -24,7 +23,6 @@ import br.com.aurora.shared.domain.Money;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
-import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -37,20 +35,25 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 /**
  * The model asks the policy through checkCoverage (lesson 08-03) and listCoverages (lesson 08-05), and the answer of the
- * policy reaches it.
+ * policy reaches it. Since lesson 12-02, the tools are the ones of the policy server, through the MCP client: the name
+ * has the prefix of the connection, and the answer comes inside the content list of the result.
  */
 @SpringBootTest
+@Import(TestPolicyServer.class)
 class CoverageToolTest {
 
     static ScriptedChatModel model = script();
 
     static ScriptedChatModel script() {
         return ScriptedChatModel.of(
-                toolCall("checkCoverage", "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}"),
+                toolCall(
+                        "aurora_policy_checkCoverage",
+                        "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}"),
                 text("A sua apólice não cobre vidros."));
     }
 
@@ -99,15 +102,16 @@ class CoverageToolTest {
 
         assertThat(model.prompts()).hasSize(2);
         assertThat(toolResults(model.prompts().get(1)))
-                .containsExactly("{\"answer\":{\"policyNumber\":\"AUR-2026-000123\",\"coverage\":\"GLASS\","
-                        + "\"status\":\"NOT_COVERED\",\"deductible\":null}}");
+                .containsExactly(
+                        "[{\"text\":\"{\\\"answer\\\":{\\\"policyNumber\\\":\\\"AUR-2026-000123\\\","
+                                + "\\\"coverage\\\":\\\"GLASS\\\",\\\"status\\\":\\\"NOT_COVERED\\\",\\\"deductible\\\":null}}\"}]");
         assertThat(answer.text()).isEqualTo("A sua apólice não cobre vidros.");
     }
 
     @Test
     void theOpenQuestionGoesToTheListOfTheCoveragesInOneCall() {
         model = ScriptedChatModel.of(
-                toolCall("listCoverages", "{\"policyNumber\": \"AUR-2026-000123\"}"),
+                toolCall("aurora_policy_listCoverages", "{\"policyNumber\": \"AUR-2026-000123\"}"),
                 text("A sua apólice tem a cobertura de colisão, com franquia de R$ 2.500,00."));
 
         answerQuestion.answer(
@@ -115,23 +119,28 @@ class CoverageToolTest {
 
         assertThat(model.prompts()).hasSize(2);
         assertThat(toolResults(model.prompts().get(1)))
-                .containsExactly("{\"answer\":{\"policyNumber\":\"AUR-2026-000123\",\"status\":\"IN_FORCE\","
-                        + "\"coverages\":[{\"coverage\":\"COLLISION\",\"deductible\":2500.00}]}}");
+                .containsExactly("[{\"text\":\"{\\\"answer\\\":{\\\"policyNumber\\\":\\\"AUR-2026-000123\\\","
+                        + "\\\"status\\\":\\\"IN_FORCE\\\",\\\"coverages\\\":[{\\\"coverage\\\":\\\"COLLISION\\\","
+                        + "\\\"deductible\\\":2500.00}]}}\"}]");
     }
 
-    // The ToolCallingManager of the assistant reports a failure with ToolProblems (lesson 08-06).
+    // The server checks the arguments against its schema and refuses FLOOD with isError, in English; the client of
+    // Spring AI turns the refusal into an exception, and ToolProblems into a problem with no English (12-02).
     @Test
-    void anArgumentOutsideTheSchemaReachesTheModelAsAProblem() {
+    void anArgumentOutsideTheSchemaIsRefusedByTheServerAndReachesTheModelAsAProblem() {
         model = ScriptedChatModel.of(
-                toolCall("checkCoverage", "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"FLOOD\"}"),
+                toolCall(
+                        "aurora_policy_checkCoverage",
+                        "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"FLOOD\"}"),
                 text("Um atendente da Aurora vai confirmar."));
 
         answerQuestion.answer(ConversationId.newOne(), new Question("A minha apólice AUR-2026-000123 cobre enchente?"));
 
         assertThat(toolResults(model.prompts().get(1)))
-                .singleElement(as(InstanceOfAssertFactories.STRING))
-                .startsWith("{\"problem\":\"Os argumentos não seguem o esquema de checkCoverage.\"")
-                .doesNotContain("Coverage`", "tools.jackson");
+                .containsExactly(
+                        "{\"problem\":\"A ferramenta aurora_policy_checkCoverage falhou por um erro da Aurora.\","
+                                + "\"instruction\":\"Não chame de novo. Diga ao segurado que um atendente da Aurora vai"
+                                + " confirmar.\"}");
     }
 
     // The five coverages of the Aurora, and OTHER for anything else (lesson 08-06).
@@ -142,7 +151,7 @@ class CoverageToolTest {
         var options = (ToolCallingChatOptions)
                 Objects.requireNonNull(model.prompts().getFirst().getOptions());
         String schema = Objects.requireNonNull(options.getToolCallbacks()).stream()
-                .filter(tool -> tool.getToolDefinition().name().equals("checkCoverage"))
+                .filter(tool -> tool.getToolDefinition().name().equals("aurora_policy_checkCoverage"))
                 .findFirst()
                 .orElseThrow()
                 .getToolDefinition()
@@ -162,7 +171,8 @@ class CoverageToolTest {
         for (var tool : Objects.requireNonNull(options.getToolCallbacks())) {
             var definition = tool.getToolDefinition();
             // The tools of the policy; authorizeRepair speaks of a repair estimate (lesson 08-10).
-            if (!definition.name().equals("checkCoverage") && !definition.name().equals("listCoverages")) {
+            if (!definition.name().equals("aurora_policy_checkCoverage")
+                    && !definition.name().equals("aurora_policy_listCoverages")) {
                 continue;
             }
             assertThat(definition.description())

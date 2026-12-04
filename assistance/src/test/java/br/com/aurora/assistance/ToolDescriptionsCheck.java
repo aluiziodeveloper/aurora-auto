@@ -1,9 +1,6 @@
 package br.com.aurora.assistance;
 
-import br.com.aurora.assistance.adapters.springai.CoverageTools;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
-import br.com.aurora.assistance.application.CheckCoverage;
-import br.com.aurora.assistance.application.ListCoverages;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.domain.AdjustmentFactor;
 import br.com.aurora.policy.domain.Coverage;
@@ -32,12 +29,13 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.ollama.OllamaChatModel;
-import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 /**
  * Not part of the build: the same questions about coverages, asked on the Ollama of the compose with prompt v5 and
@@ -46,6 +44,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * expected tools with the expected arguments, or calls none when none is expected.
  */
 @SpringBootTest
+@Import(TestPolicyServer.class)
 class ToolDescriptionsCheck {
 
     record Variant(String name, Map<String, String> tools, Map<String, String> parameters) {}
@@ -177,11 +176,9 @@ class ToolDescriptionsCheck {
     @Autowired
     SystemPrompt systemPrompt;
 
+    // The tools of the policy server, as the model of the assistant gets them (lesson 12-02).
     @Autowired
-    CheckCoverage checkCoverage;
-
-    @Autowired
-    ListCoverages listCoverages;
+    SyncMcpToolCallbackProvider policyTools;
 
     @Autowired
     InMemoryPolicyRepository policies;
@@ -217,7 +214,7 @@ class ToolDescriptionsCheck {
         ChatClient client = ChatClient.builder(counting(promptTokens))
                 .defaultSystem(systemPrompt.render())
                 .build();
-        ToolCallback[] tools = Arrays.stream(ToolCallbacks.from(new CoverageTools(checkCoverage, listCoverages)))
+        ToolCallback[] tools = Arrays.stream(policyTools.getToolCallbacks())
                 .map(tool -> describe(tool, variant, calls))
                 .toArray(ToolCallback[]::new);
         for (ToolCallback tool : tools) {
@@ -284,7 +281,8 @@ class ToolDescriptionsCheck {
         }
         ToolDefinition definition = ToolDefinition.builder()
                 .name(original.name())
-                .description(variant.tools().getOrDefault(original.name(), original.description()))
+                .description(variant.tools()
+                        .getOrDefault(TestPolicyServer.unprefixed(original.name()), original.description()))
                 .inputSchema(schema)
                 .build();
         return new ToolCallback() {
@@ -300,7 +298,7 @@ class ToolDescriptionsCheck {
 
             @Override
             public String call(String toolInput, @Nullable ToolContext toolContext) {
-                calls.add(new Call(definition.name(), toolInput));
+                calls.add(new Call(TestPolicyServer.unprefixed(definition.name()), toolInput));
                 try {
                     String result = tool.call(toolInput, toolContext);
                     System.out.printf("    %s -> %s%n", definition.name(), result);

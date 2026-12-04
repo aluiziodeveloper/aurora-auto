@@ -2,12 +2,10 @@ package br.com.aurora.assistance.adapters.spring;
 
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
-import br.com.aurora.assistance.adapters.policy.PolicyContextCoverages;
 import br.com.aurora.assistance.adapters.springai.ApprovalLimitConfirmation;
 import br.com.aurora.assistance.adapters.springai.AuditedToolCalls;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
-import br.com.aurora.assistance.adapters.springai.CoverageTools;
 import br.com.aurora.assistance.adapters.springai.DocumentTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
@@ -23,10 +21,8 @@ import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
 import br.com.aurora.assistance.application.AuroraDocuments;
 import br.com.aurora.assistance.application.AuthorizeRepair;
-import br.com.aurora.assistance.application.CheckCoverage;
 import br.com.aurora.assistance.application.ConversationTokens;
 import br.com.aurora.assistance.application.DraftNotice;
-import br.com.aurora.assistance.application.ListCoverages;
 import br.com.aurora.assistance.application.NoticeExtractor;
 import br.com.aurora.assistance.application.RepairEstimates;
 import br.com.aurora.assistance.application.ToolInvocations;
@@ -34,14 +30,12 @@ import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
 import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
 import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
-import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
-import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
-import br.com.aurora.policy.application.PolicyQueries;
 import java.time.Clock;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
@@ -114,21 +108,21 @@ class AssistanceConfiguration {
             SessionService sessions,
             CompactionTrigger trigger,
             CompactionStrategy strategy,
-            CheckCoverage checkCoverage,
-            ListCoverages listCoverages,
+            SyncMcpToolCallbackProvider policyTools,
             AuthorizeRepair authorizeRepair,
             AuroraDocuments documents,
             ConversationTokens tokens) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
-        // checkCoverage and listCoverages: the model asks the policy, through a use case per question (08-03, 08-05).
         // authorizeRepair: the model asks for the authorization of a repair; RN02 says who answers (08-10).
         // consultDocuments: the model asks the documents of the Aurora when a question needs them (09-11).
         builder.defaultTools(
                 SessionRecallTools.builder(sessions).build(),
-                new CoverageTools(checkCoverage, listCoverages),
                 new RepairTools(authorizeRepair),
                 new DocumentTools(documents));
+        // aurora_policy_checkCoverage and aurora_policy_listCoverages: the tools of the policy server, through the MCP
+        // client, with the description and the schema of the server word for word (ADR 0009, decision 3; 12-02).
+        builder.defaultToolCallbacks(policyTools);
         // RN14: each turn adds what it spent to its conversation, every round of the tool loop counted (08-07).
         builder.defaultAdvisors(new TokenUsageAdvisor(tokens));
         return new ChatClientAssistantModel(
@@ -137,18 +131,6 @@ class AssistanceConfiguration {
                 SessionAdvisors.builder(sessions).compaction(trigger, strategy).sessionIdInToolContext(true),
                 // RN02: a call that waits for an adjuster is answered in the session, for the next turn (08-10).
                 new SessionPausedCalls(sessions));
-    }
-
-    // Until the MCP client of module 12, the assistant asks the policy context in the same process (D49). The policies
-    // stay in memory, as in the backoffice, until the policy context gets a database.
-    @Bean
-    InMemoryPolicyRepository policyRepository() {
-        return new InMemoryPolicyRepository();
-    }
-
-    @Bean
-    PolicyContextCoverages policyCoverages(InMemoryPolicyRepository policies) {
-        return new PolicyContextCoverages(new PolicyQueries(policies, new InMemoryVehicleValueTable()));
     }
 
     // The passages of the corpus, in the table knowledge.passage of the database of spring.datasource.url. The
@@ -169,18 +151,8 @@ class AssistanceConfiguration {
         return new KnowledgeContextAnswers(new CorpusSearch(passages), new CitedAnswers(builder, citedAnswerPrompt));
     }
 
-    @Bean
-    CheckCoverage checkCoverage(PolicyContextCoverages policies, Clock clock) {
-        return new CheckCoverage(policies, clock);
-    }
-
-    @Bean
-    ListCoverages listCoverages(PolicyContextCoverages policies, Clock clock) {
-        return new ListCoverages(policies, clock);
-    }
-
-    // The repair estimates are in the claims API of the back office, asked over HTTP until the MCP client of module 12
-    // (D55).
+    // The repair estimates are in the claims API of the back office, asked over HTTP (D55): the claims server keeps
+    // estimates of its own until they share a store (D76).
     @Bean
     RepairEstimates repairEstimates(
             RestClient.Builder builder, @Value("${aurora.assistance.claims-api-url}") String claimsApiUrl) {

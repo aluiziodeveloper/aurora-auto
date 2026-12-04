@@ -3,33 +3,34 @@ package br.com.aurora.assistance.adapters.springai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
-import br.com.aurora.assistance.application.CheckCoverage;
-import br.com.aurora.assistance.application.ListCoverages;
-import br.com.aurora.assistance.domain.CoverageList;
-import java.time.Clock;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.execution.ToolExecutionException;
 
 class ToolProblemsTest {
 
     private final ToolProblems problems = new ToolProblems();
 
-    private final ToolCallback checkCoverage = List.of(ToolCallbacks.from(new CoverageTools(
-                    new CheckCoverage(
-                            (policy, coverage, date) -> {
-                                throw new IllegalStateException("connection refused: policy-db:5432");
-                            },
-                            Clock.systemUTC()),
-                    new ListCoverages(
-                            (policy, date) -> new CoverageList(policy, CoverageList.Status.UNKNOWN_POLICY, List.of()),
-                            Clock.systemUTC()))))
-            .stream()
-            .filter(tool -> tool.getToolDefinition().name().equals("checkCoverage"))
-            .findFirst()
-            .orElseThrow();
+    // A tool of the assistant with a list of values in its schema, whose port fails. The tools of the policy moved to
+    // the policy server in lesson 12-02; this one keeps their shape.
+    static final class FailingTools {
+
+        enum Coverage {
+            COLLISION,
+            GLASS
+        }
+
+        @Tool(name = "checkCoverage", description = "Responde se a apólice tem a cobertura.")
+        String checkCoverage(String policyNumber, Coverage coverage) {
+            throw new IllegalStateException("connection refused: policy-db:5432");
+        }
+    }
+
+    private final ToolCallback checkCoverage =
+            List.of(ToolCallbacks.from(new FailingTools())).getFirst();
 
     // FLOOD is not in the enum of the schema: the call fails in Spring AI, before the method of the tool.
     @Test

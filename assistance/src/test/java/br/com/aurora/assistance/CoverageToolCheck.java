@@ -27,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 /**
@@ -35,6 +36,7 @@ import org.springframework.context.annotation.Primary;
  * has collision only, with a deductible of R$ 2,500.00; AUR-2026-000456 does not exist (lesson 08-03).
  */
 @SpringBootTest
+@Import(TestPolicyServer.class)
 class CoverageToolCheck {
 
     static final List<String> INC_06 = List.of(

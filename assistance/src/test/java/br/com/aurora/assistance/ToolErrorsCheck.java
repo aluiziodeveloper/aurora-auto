@@ -1,9 +1,6 @@
 package br.com.aurora.assistance;
 
-import br.com.aurora.assistance.adapters.springai.CoverageTools;
 import br.com.aurora.assistance.application.AnswerQuestion;
-import br.com.aurora.assistance.application.CheckCoverage;
-import br.com.aurora.assistance.application.ListCoverages;
 import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
@@ -19,6 +16,7 @@ import br.com.aurora.policy.domain.PolicyNumber;
 import br.com.aurora.shared.domain.Money;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -26,8 +24,8 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.ollama.OllamaChatModel;
-import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.execution.ToolExecutionException;
 import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
@@ -35,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 /**
@@ -44,6 +43,7 @@ import org.springframework.context.annotation.Primary;
  * sells no flood coverage.
  */
 @SpringBootTest
+@Import(TestPolicyServer.class)
 class ToolErrorsCheck {
 
     static final List<String> CHECK_COVERAGE_CALLS = List.of(
@@ -96,11 +96,9 @@ class ToolErrorsCheck {
     @Autowired
     AnswerQuestion answerQuestion;
 
+    // The tools of the policy server, as the model of the assistant gets them (lesson 12-02).
     @Autowired
-    CheckCoverage checkCoverage;
-
-    @Autowired
-    ListCoverages listCoverages;
+    SyncMcpToolCallbackProvider policyTools;
 
     @Autowired
     InMemoryPolicyRepository policies;
@@ -135,8 +133,8 @@ class ToolErrorsCheck {
                         new Coverage(CoverageType.COLLISION, new Deductible(Money.of("2000.00"))),
                         new Coverage(CoverageType.FIRE, new Deductible(Money.of("1000.00")))))));
 
-        ToolCallback check = List.of(ToolCallbacks.from(new CoverageTools(checkCoverage, listCoverages))).stream()
-                .filter(tool -> tool.getToolDefinition().name().equals("checkCoverage"))
+        ToolCallback check = Arrays.stream(policyTools.getToolCallbacks())
+                .filter(tool -> tool.getToolDefinition().name().equals("aurora_policy_checkCoverage"))
                 .findFirst()
                 .orElseThrow();
         for (String arguments : CHECK_COVERAGE_CALLS) {

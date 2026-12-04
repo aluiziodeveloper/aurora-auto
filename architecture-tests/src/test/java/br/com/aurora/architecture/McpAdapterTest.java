@@ -52,6 +52,9 @@ class McpAdapterTest {
                     "org.springframework.ai.mcp.annotation..",
                     // The errors of the protocol, such as -32602 for a resource that does not exist (lesson 11-06).
                     "io.modelcontextprotocol.modern..",
+                    // The type of a member of @McpResource of Spring AI, Role, from the package of the legacy protocol:
+                    // ArchUnit sees it since the MCP client of the assistant is on this classpath (lesson 12-02).
+                    "io.modelcontextprotocol.spec..",
                     "br.com.aurora..adapters.mcp..",
                     "br.com.aurora..application..",
                     "br.com.aurora..domain..")

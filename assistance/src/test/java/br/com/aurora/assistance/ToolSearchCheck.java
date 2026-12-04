@@ -1,10 +1,7 @@
 package br.com.aurora.assistance;
 
 import br.com.aurora.assistance.ToolDescriptionsCheck.Case;
-import br.com.aurora.assistance.adapters.springai.CoverageTools;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
-import br.com.aurora.assistance.application.CheckCoverage;
-import br.com.aurora.assistance.application.ListCoverages;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.domain.AdjustmentFactor;
 import br.com.aurora.policy.domain.Coverage;
@@ -41,9 +38,9 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.decision.DecisionModel;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.ollama.OllamaChatModel;
-import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.ai.tool.toolsearch.ToolIndex;
@@ -54,6 +51,7 @@ import org.springframework.ai.tool.toolsearch.index.decision.DecisionToolIndex;
 import org.springframework.ai.tool.toolsearch.index.regex.RegexToolIndex;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 /**
  * Not part of the build: the questions of lesson 08-05, asked on the Ollama of the compose with the two tools of today,
@@ -68,6 +66,7 @@ import org.springframework.boot.test.context.SpringBootTest;
             // The decision index tells, in its log, why it found no tool.
             "logging.level.org.springframework.ai.tool.toolsearch.index.decision=DEBUG"
         })
+@Import(TestPolicyServer.class)
 class ToolSearchCheck {
 
     record Variant(String name, boolean catalog, @Nullable Supplier<ToolIndex> index) {}
@@ -147,11 +146,9 @@ class ToolSearchCheck {
     @Autowired
     SystemPrompt systemPrompt;
 
+    // The tools of the policy server, as the model of the assistant gets them (lesson 12-02).
     @Autowired
-    CheckCoverage checkCoverage;
-
-    @Autowired
-    ListCoverages listCoverages;
+    SyncMcpToolCallbackProvider policyTools;
 
     @Autowired
     InMemoryPolicyRepository policies;
@@ -204,7 +201,7 @@ class ToolSearchCheck {
             builder.defaultAdvisors(search);
         }
         ChatClient client = builder.build();
-        ToolCallback[] aurora = ToolCallbacks.from(new CoverageTools(checkCoverage, listCoverages));
+        ToolCallback[] aurora = policyTools.getToolCallbacks();
         ToolCallback[] tools = Stream.concat(
                         Arrays.stream(aurora),
                         variant.catalog() ? PLANNED.stream().map(ToolSearchCheck::planned) : Stream.empty())
@@ -325,7 +322,8 @@ class ToolSearchCheck {
 
             @Override
             public String call(String toolInput, @Nullable ToolContext toolContext) {
-                calls.add(new Call(tool.getToolDefinition().name(), toolInput));
+                calls.add(new Call(
+                        TestPolicyServer.unprefixed(tool.getToolDefinition().name()), toolInput));
                 return tool.call(toolInput, toolContext);
             }
         };

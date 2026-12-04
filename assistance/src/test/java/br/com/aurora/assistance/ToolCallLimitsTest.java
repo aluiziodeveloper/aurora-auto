@@ -23,14 +23,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import reactor.core.publisher.Flux;
 
 /**
- * A model that insists: it asks for checkCoverage again and again, and never answers. RN14: a turn has a budget of tool
+ * A model that insists: it asks for aurora_policy_checkCoverage again and again, and never answers. RN14: a turn has a budget of tool
  * calls, and a turn past it goes to a person (lesson 08-07).
  */
 @SpringBootTest
+@Import(TestPolicyServer.class)
 class ToolCallLimitsTest {
 
     static ScriptedChatModel model = insisting();
@@ -38,8 +40,9 @@ class ToolCallLimitsTest {
     static ScriptedChatModel insisting() {
         List<ScriptedChatModel.Reply> replies = new ArrayList<>();
         IntStream.range(0, 45)
-                .forEach(i -> replies.add(
-                        toolCall("checkCoverage", "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}")));
+                .forEach(i -> replies.add(toolCall(
+                        "aurora_policy_checkCoverage",
+                        "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}")));
         replies.add(text("A sua apólice não cobre vidros."));
         return ScriptedChatModel.of(replies.toArray(ScriptedChatModel.Reply[]::new));
     }
