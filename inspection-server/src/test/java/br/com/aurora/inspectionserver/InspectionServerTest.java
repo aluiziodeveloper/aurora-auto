@@ -97,7 +97,7 @@ class InspectionServerTest {
 
     @Test
     void aCallAnswersWhereTheInspectionOfTheClaimIs() {
-        new ScheduleInspection(inspections).schedule(UUID.fromString(CLAIM), "BRA2E19");
+        new ScheduleInspection(inspections).schedule(UUID.fromString(CLAIM), "AUR-2026-000123", "BRA2E19");
 
         JsonNode result = request(
                         "tools/call",
@@ -186,6 +186,36 @@ class InspectionServerTest {
         assertThat(status).isEqualTo(401);
     }
 
+    // Lesson 13-08 (RN03): the inspection of the car of a policy, to its policyholder; for anyone else, as if the claim
+    // had none. The shop of INC-13 reads none, until the Aurora knows which claims are its work (module 15).
+    @Test
+    void theInspectionIsReadOnlyByThePolicyholderOfItsPolicy() {
+        new ScheduleInspection(inspections).schedule(UUID.fromString(CLAIM), "AUR-2026-000123", "BRA2E19");
+        String maria = TestIssuer.policyholder("maria", "AUR-2026-000123", RESOURCE, SCOPES);
+        String joao = TestIssuer.policyholder("joao", "AUR-2026-000124", RESOURCE, SCOPES);
+        String shop = TestIssuer.token("oficina-centro", RESOURCE, SCOPES);
+
+        assertThat(statusAs(maria)).isEqualTo("{\"answer\":{\"claimId\":\"" + CLAIM + "\",\"status\":\"SCHEDULED\"}}");
+        String none = "{\"problem\":\"O sinistro " + CLAIM + " ainda não tem vistoria.\",\"instruction\":"
+                + "\"Diga ao segurado que a vistoria ainda não foi agendada. Não prometa data.\"}";
+        assertThat(statusAs(joao)).isEqualTo(none);
+        assertThat(statusAs(shop)).isEqualTo(none);
+    }
+
+    private String statusAs(String token) {
+        return requestAs(
+                        token,
+                        VERSION,
+                        "tools/call",
+                        "inspectionStatus",
+                        "{\"name\":\"inspectionStatus\",\"arguments\":{\"claimId\":\"" + CLAIM + "\"}}")
+                .get("result")
+                .get("content")
+                .get(0)
+                .get("text")
+                .asString();
+    }
+
     @Test
     void aTokenWithTheScopeOfTheCoveragesDoesNotReadAnInspection() {
         String coverages = TestIssuer.token("aurora-assistance", RESOURCE, "policy.coverage.read");
@@ -216,6 +246,11 @@ class InspectionServerTest {
     }
 
     private JsonNode request(String version, String method, @Nullable String name, String params) {
+        return requestAs(TestIssuer.token("aurora-assistance", RESOURCE, SCOPES), version, method, name, params);
+    }
+
+    // Lesson 13-08: the same request, with the token of who asks.
+    private JsonNode requestAs(String token, String version, String method, @Nullable String name, String params) {
         String meta = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"" + version + "\","
                 + "\"io.modelcontextprotocol/clientCapabilities\":{}}";
         String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"" + method + "\",\"params\":"
@@ -228,7 +263,7 @@ class InspectionServerTest {
                 .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
                 .header("MCP-Protocol-Version", version)
                 .header("Mcp-Method", method)
-                .header("Authorization", "Bearer " + TestIssuer.token("aurora-assistance", RESOURCE, SCOPES));
+                .header("Authorization", "Bearer " + token);
         if (name != null) {
             post.header("Mcp-Name", name);
         }

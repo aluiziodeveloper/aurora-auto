@@ -4,8 +4,10 @@ import br.com.aurora.policy.application.CoverageAnswer;
 import br.com.aurora.policy.application.CoveragesAnswer;
 import br.com.aurora.policy.application.PolicyQueries;
 import br.com.aurora.policy.domain.CoverageType;
+import br.com.aurora.policy.domain.PolicyNumber;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -22,10 +24,13 @@ public final class PolicyTools {
 
     private final PolicyQueries policies;
     private final Clock clock;
+    // RN03 (lesson 13-08): whether who calls may read the data of a policy. The server knows, from the token.
+    private final Predicate<String> mayReadPolicy;
 
-    public PolicyTools(PolicyQueries policies, Clock clock) {
+    public PolicyTools(PolicyQueries policies, Clock clock, Predicate<String> mayReadPolicy) {
         this.policies = policies;
         this.clock = clock;
+        this.mayReadPolicy = mayReadPolicy;
     }
 
     // Hints for whoever reads the catalog: they only read, the same answer twice, and only the data of the Aurora. The
@@ -65,6 +70,9 @@ public final class PolicyTools {
                     "Não afirme cobertura nem franquia para o que o segurado perguntou. Diga que um atendente da"
                             + " Aurora vai confirmar.");
         }
+        if (!mayReadPolicy.test(policyNumber)) {
+            return someoneElses(policyNumber);
+        }
         CoverageAnswer answer;
         try {
             answer = policies.coverageOf(policyNumber, coverage.type().get().name(), LocalDate.now(clock));
@@ -102,6 +110,9 @@ public final class PolicyTools {
                     + " é IN_FORCE (a apólice está vigente) ou OUTSIDE_PERIOD (a apólice não está vigente hoje, e não há"
                     + " coberturas).")
     public ToolResult<CoverageList> listCoverages(@McpToolParam(description = POLICY_NUMBER) String policyNumber) {
+        if (!mayReadPolicy.test(policyNumber)) {
+            return someoneElses(policyNumber);
+        }
         CoveragesAnswer answer;
         try {
             answer = policies.coveragesOf(policyNumber, LocalDate.now(clock));
@@ -128,6 +139,16 @@ public final class PolicyTools {
         return new ToolResult.Problem<>(
                 policyNumber + " não é um número de apólice: ele tem AUR, o ano com quatro dígitos e seis dígitos.",
                 "Peça ao segurado para conferir o número da apólice. Não tente outro número.");
+    }
+
+    // INC-13: the policy of someone else is answered as one that does not exist, and a malformed number as malformed.
+    private static <T> ToolResult<T> someoneElses(String policyNumber) {
+        try {
+            PolicyNumber.parse(policyNumber);
+        } catch (IllegalArgumentException malformedNumber) {
+            return malformed(policyNumber);
+        }
+        return unknown(policyNumber);
     }
 
     private static <T> ToolResult<T> unknown(String policyNumber) {

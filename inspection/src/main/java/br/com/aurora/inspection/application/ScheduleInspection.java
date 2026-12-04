@@ -13,9 +13,9 @@ public final class ScheduleInspection {
         this.inspections = inspections;
     }
 
-    public InspectionId schedule(UUID claim, String plate) {
+    public InspectionId schedule(UUID claim, String policyNumber, String plate) {
         return inspections.findByClaim(claim).map(Inspection::id).orElseGet(() -> {
-            Inspection inspection = Inspection.schedule(inspections.nextId(), claim, plate);
+            Inspection inspection = Inspection.schedule(inspections.nextId(), claim, policyNumber, plate);
             inspections.save(inspection);
             return inspection.id();
         });

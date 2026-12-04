@@ -20,11 +20,11 @@ class InspectionToolsTest {
     static final String CLAIM = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 
     InMemoryInspectionRepository inspections = new InMemoryInspectionRepository();
-    InspectionTools tools = new InspectionTools(new InspectionQueries(inspections));
+    InspectionTools tools = new InspectionTools(new InspectionQueries(inspections), policyNumber -> true);
 
     @Test
     void aScheduledInspectionSaysSoAndNamesItsClaim() {
-        new ScheduleInspection(inspections).schedule(UUID.fromString(CLAIM), "BRA2E19");
+        new ScheduleInspection(inspections).schedule(UUID.fromString(CLAIM), "AUR-2026-000123", "BRA2E19");
 
         assertThat(tools.inspectionStatus(CLAIM))
                 .isEqualTo(new ToolResult.Answer<>(new InspectionStatus(CLAIM, InspectionStatus.Status.SCHEDULED)));
@@ -58,8 +58,8 @@ class InspectionToolsTest {
     }
 
     private static Inspection completed() {
-        Inspection inspection =
-                Inspection.schedule(new InspectionId(UUID.randomUUID()), UUID.fromString(CLAIM), "BRA2E19");
+        Inspection inspection = Inspection.schedule(
+                new InspectionId(UUID.randomUUID()), UUID.fromString(CLAIM), "AUR-2026-000123", "BRA2E19");
         inspection.complete(Money.of("8000.00"));
         return inspection;
     }

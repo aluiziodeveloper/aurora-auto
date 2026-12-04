@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.ai.mcp.annotation.McpResource;
 
@@ -25,10 +26,13 @@ public final class PolicyResources {
 
     private final PolicyQueries policies;
     private final Clock clock;
+    // RN03 (lesson 13-08): whether who calls may read the data of a policy. The server knows, from the token.
+    private final Predicate<String> mayReadPolicy;
 
-    public PolicyResources(PolicyQueries policies, Clock clock) {
+    public PolicyResources(PolicyQueries policies, Clock clock, Predicate<String> mayReadPolicy) {
         this.policies = policies;
         this.clock = clock;
+        this.mayReadPolicy = mayReadPolicy;
     }
 
     @McpResource(
@@ -37,6 +41,10 @@ public final class PolicyResources {
             description = "Resumo da apólice: vigência e coberturas de hoje, cada uma com a franquia em reais.",
             mimeType = "text/plain")
     public String policy(String policyNumber) {
+        // INC-13: the policy of someone else is answered as one that does not exist.
+        if (!mayReadPolicy.test(policyNumber)) {
+            throw notFound(policyNumber);
+        }
         PolicySummary summary;
         try {
             summary = policies.summaryOf(policyNumber, LocalDate.now(clock)).orElseThrow(() -> notFound(policyNumber));

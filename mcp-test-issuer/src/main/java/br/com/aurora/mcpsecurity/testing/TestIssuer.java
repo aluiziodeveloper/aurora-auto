@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 /**
  * An authorization server for the tests of the MCP servers: the metadata and the public key at a local address, and
@@ -36,30 +37,36 @@ public final class TestIssuer {
 
     /** A token of this issuer, for one server, with the scopes of a client. */
     public static String token(String client, String resource, String... scopes) {
-        return sign(KEY, url(), client, resource, scopes);
+        return sign(KEY, url(), client, resource, Map.of(), scopes);
+    }
+
+    /** A token of a policyholder, who logged in with the app: their policy number in the token (lesson 13-08). */
+    public static String policyholder(String user, String policyNumber, String resource, String... scopes) {
+        return sign(KEY, url(), user, resource, Map.of("policy_number", policyNumber), scopes);
     }
 
     /** The same token, signed by a key nobody published. */
     public static String forged(String client, String resource, String... scopes) {
-        return sign(newKey(), url(), client, resource, scopes);
+        return sign(newKey(), url(), client, resource, Map.of(), scopes);
     }
 
-    private static String sign(RSAKey key, String issuer, String client, String resource, String... scopes) {
+    private static String sign(
+            RSAKey key, String issuer, String subject, String resource, Map<String, String> more, String... scopes) {
         Instant now = Instant.now();
-        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+        JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
                 .issuer(issuer)
-                .subject(client)
+                .subject(subject)
                 .audience(resource)
                 .claim("scope", List.of(scopes))
                 .issueTime(Date.from(now))
-                .expirationTime(Date.from(now.plusSeconds(300)))
-                .build();
+                .expirationTime(Date.from(now.plusSeconds(300)));
+        more.forEach(claims::claim);
         try {
             SignedJWT jwt = new SignedJWT(
                     new JWSHeader.Builder(JWSAlgorithm.RS256)
                             .keyID(KEY.getKeyID())
                             .build(),
-                    claims);
+                    claims.build());
             jwt.sign(new RSASSASigner(key));
             return jwt.serialize();
         } catch (JOSEException e) {

@@ -33,7 +33,8 @@ class PolicyToolsTest {
     static final Clock TODAY = Clock.fixed(Instant.parse("2026-12-03T12:00:00Z"), ZoneOffset.UTC);
 
     InMemoryPolicyRepository policies = new InMemoryPolicyRepository();
-    PolicyTools tools = new PolicyTools(new PolicyQueries(policies, new InMemoryVehicleValueTable()), TODAY);
+    PolicyTools tools =
+            new PolicyTools(new PolicyQueries(policies, new InMemoryVehicleValueTable()), TODAY, policyNumber -> true);
 
     @BeforeEach
     void aPolicyWithCollisionAndGlass() {

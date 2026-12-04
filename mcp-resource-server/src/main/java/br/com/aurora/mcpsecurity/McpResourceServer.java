@@ -1,6 +1,7 @@
 package br.com.aurora.mcpsecurity;
 
 import java.util.Collection;
+import java.util.List;
 import org.springaicommunity.mcp.security.server.config.McpServerOAuth2Configurer;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -50,6 +51,15 @@ public class McpResourceServer {
                                 .oauth2ResourceServer(resourceServer ->
                                         resourceServer.accessDeniedHandler(scopes.insufficientScope())))
                 .build();
+    }
+
+    // The clients that act for the Aurora, and read the data of every policyholder (lesson 13-08). None is the safe
+    // default: with no list, only a policyholder reads, and only their own policy.
+    @Bean
+    McpCallers mcpCallers(Environment environment) {
+        return new McpCallers(Binder.get(environment)
+                .bind("aurora.mcp.aurora-clients", Bindable.listOf(String.class))
+                .orElse(List.of()));
     }
 
     // The signature with the keys the issuer publishes, the issuer and the validity of the token, and this server in

@@ -96,7 +96,7 @@ class ScreenClaimTest {
     @Test
     void rn16_aSignalNeverMovesTheClaim() {
         ClaimId id = aClaimOn(LocalDate.of(2026, 1, 12), "early");
-        new StartInspection(claims, (claim, plate) -> {}).start(id);
+        new StartInspection(claims, (claim, policyNumber, plate) -> {}).start(id);
 
         // Reported on 2026-11-10, by the clock: an event in January is also a late notice. The signals add up.
         assertThat(screen.screen(id)).containsExactly(ReviewReason.LATE_NOTICE, ReviewReason.EARLY_NOTICE);

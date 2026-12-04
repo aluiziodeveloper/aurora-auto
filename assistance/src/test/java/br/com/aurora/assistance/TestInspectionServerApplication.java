@@ -18,6 +18,6 @@ class TestInspectionServerApplication {
 
     @Bean
     InspectionTools inspectionTools(InspectionRepository inspections) {
-        return new InspectionTools(new InspectionQueries(inspections));
+        return new InspectionTools(new InspectionQueries(inspections), policyNumber -> true);
     }
 }

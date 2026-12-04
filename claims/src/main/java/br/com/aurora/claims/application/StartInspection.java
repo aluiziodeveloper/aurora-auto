@@ -18,6 +18,7 @@ public final class StartInspection {
         Claim claim = claims.find(id).orElseThrow(() -> new ClaimNotFound(id));
         claim.inspect();
         claims.save(claim);
-        inspections.schedule(claim.id(), claim.notice().plate());
+        inspections.schedule(
+                claim.id(), claim.notice().policyNumber(), claim.notice().plate());
     }
 }

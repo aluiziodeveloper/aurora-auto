@@ -23,14 +23,14 @@ class InspectionUseCasesTest {
 
     @Test
     void aClaimHasOneInspection_schedulingAgainReturnsTheSameOne() {
-        InspectionId first = schedule.schedule(CLAIM, "BRA2E19");
+        InspectionId first = schedule.schedule(CLAIM, "AUR-2026-000123", "BRA2E19");
 
-        assertThat(schedule.schedule(CLAIM, "BRA2E19")).isEqualTo(first);
+        assertThat(schedule.schedule(CLAIM, "AUR-2026-000123", "BRA2E19")).isEqualTo(first);
     }
 
     @Test
     void theCompletedInspectionReportsTheDamageEstimateToItsClaim() {
-        InspectionId id = schedule.schedule(CLAIM, "BRA2E19");
+        InspectionId id = schedule.schedule(CLAIM, "AUR-2026-000123", "BRA2E19");
 
         assertThat(complete.complete(id, Money.of("47300.00")))
                 .isEqualTo(new InspectionReport(CLAIM, Money.of("47300.00")));
@@ -40,7 +40,7 @@ class InspectionUseCasesTest {
 
     @Test
     void otherContextsAskForTheEstimateOnlyOnceTheInspectionIsCompleted() {
-        InspectionId id = schedule.schedule(CLAIM, "BRA2E19");
+        InspectionId id = schedule.schedule(CLAIM, "AUR-2026-000123", "BRA2E19");
         assertThat(queries.damageEstimateFor(CLAIM)).isEmpty();
 
         complete.complete(id, Money.of("8000.00"));
@@ -51,18 +51,18 @@ class InspectionUseCasesTest {
     // What the insured may hear: where the inspection is, and not the estimate, which is a fraud signal (RN16).
     @Test
     void theProgressOfTheInspectionIsAskedByTheClaim() {
-        assertThat(queries.progressOf(CLAIM)).isEmpty();
+        assertThat(queries.progressOf(CLAIM, policyNumber -> true)).isEmpty();
 
-        InspectionId id = schedule.schedule(CLAIM, "BRA2E19");
-        assertThat(queries.progressOf(CLAIM)).contains(InspectionProgress.SCHEDULED);
+        InspectionId id = schedule.schedule(CLAIM, "AUR-2026-000123", "BRA2E19");
+        assertThat(queries.progressOf(CLAIM, policyNumber -> true)).contains(InspectionProgress.SCHEDULED);
 
         complete.complete(id, Money.of("8000.00"));
-        assertThat(queries.progressOf(CLAIM)).contains(InspectionProgress.COMPLETED);
+        assertThat(queries.progressOf(CLAIM, policyNumber -> true)).contains(InspectionProgress.COMPLETED);
     }
 
     @Test
     void anInspectionIsCompletedOnlyOnce() {
-        InspectionId id = schedule.schedule(CLAIM, "BRA2E19");
+        InspectionId id = schedule.schedule(CLAIM, "AUR-2026-000123", "BRA2E19");
         complete.complete(id, Money.of("47300.00"));
 
         assertThatIllegalStateException()

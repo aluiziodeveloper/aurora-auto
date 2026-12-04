@@ -4,6 +4,7 @@ import br.com.aurora.inspection.application.InspectionProgress;
 import br.com.aurora.inspection.application.InspectionQueries;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 
@@ -15,9 +16,12 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 public final class InspectionTools {
 
     private final InspectionQueries queries;
+    // RN03 (lesson 13-08): whether who calls may read the data of a policy. The server knows, from the token.
+    private final Predicate<String> mayReadPolicy;
 
-    public InspectionTools(InspectionQueries queries) {
+    public InspectionTools(InspectionQueries queries, Predicate<String> mayReadPolicy) {
         this.queries = queries;
+        this.mayReadPolicy = mayReadPolicy;
     }
 
     // It only reads, the same answer twice, and only the data of the Aurora: the hints of the policy tools (11-03).
@@ -46,7 +50,7 @@ public final class InspectionTools {
                     claimId + " não é um código de sinistro: ele tem 36 caracteres, com letras, números e hífens.",
                     "Peça ao segurado para conferir o código do sinistro. Não tente outro código.");
         }
-        Optional<InspectionProgress> progress = queries.progressOf(claim);
+        Optional<InspectionProgress> progress = queries.progressOf(claim, mayReadPolicy);
         if (progress.isEmpty()) {
             return new ToolResult.Problem<>(
                     "O sinistro " + claimId + " ainda não tem vistoria.",
