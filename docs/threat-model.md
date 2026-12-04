@@ -54,7 +54,7 @@ the fix is not built.
 
 | ID | Element | Categories | Threat | Evidence | Decision | Owner | Check |
 |---|---|---|---|---|---|---|---|
-| T01 | MCP servers of the Aurora (B2) | S, E | No server authenticates the caller; the `clientInfo` of a request is a label the client writes | 13-01: requests with `clientInfo` `oficina-centro` and no `Authorization`, all answered | fix | 13-05, 13-06 | pending |
+| T01 | MCP servers of the Aurora (B2) | S, E | No server authenticates the caller; the `clientInfo` of a request is a label the client writes | 13-01: requests with `clientInfo` `oficina-centro` and no `Authorization`, all answered; 13-06: no token, a token for another server or another key, 401 | fix | 13-05, 13-06 | `McpResourceServerTest` |
 | T02 | `authorizeRepair`, claims MCP server | E, LLM03:2026 | Any caller authorizes an estimate under the limit of RN02, its own or another shop's | 13-01: R$ 3.200,00 and R$ 4.100,00, both `AUTHORIZED` | fix | 13-07, 13-09 | pending |
 | T03 | `inspectionStatus`, inspection MCP server | I | The status of the inspection of any claim, to whoever has its id | 13-01: the claim of another shop, `SCHEDULED` | fix | 13-08 | pending |
 | T04 | `aurora://policies/{policyNumber}`, policy MCP server | I, LLM02:2026 | Any policy, by its sequential number; the error tells which numbers exist | 13-01: 5 of 100 numbers read, the other 95 `Resource not found` | fix | 13-08 | pending |

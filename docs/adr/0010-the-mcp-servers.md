@@ -128,7 +128,9 @@ own compose with no published ports, with `qwen3:8b` at temperature 0 and seed 4
   so that a repeated notice does not send a second tow truck (RN10, module 12).
 - The estimate of the repair shop for BRA2E19, 5,170.00, is above the approval limit of RN02;
   module 12 asks for a person.
-- Nobody authenticates a caller of any server until module 13.
+- Nobody authenticates a caller of any server until module 13. Amended in lesson 13-06: the three
+  servers import `McpResourceServer` and answer only a token that the authorization server of
+  13-05 issued for them (threat model, T01).
 - ADR 0009 said the Spring AI client lists the tools once. Lesson 11-01 measured that the modern
   client follows the `ttlMs` of `tools/list` and, with 0, lists before each use; ADR 0009 was
   amended.

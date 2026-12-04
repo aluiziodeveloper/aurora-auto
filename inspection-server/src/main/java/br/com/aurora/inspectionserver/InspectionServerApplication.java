@@ -4,10 +4,12 @@ import br.com.aurora.inspection.adapters.mcp.InspectionTools;
 import br.com.aurora.inspection.adapters.memory.InMemoryInspectionRepository;
 import br.com.aurora.inspection.application.InspectionQueries;
 import br.com.aurora.inspection.application.InspectionRepository;
+import br.com.aurora.mcpsecurity.McpResourceServer;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 
 /**
@@ -16,6 +18,7 @@ import org.springframework.core.env.Environment;
  * model, which this server does not serve.
  */
 @SpringBootApplication
+@Import(McpResourceServer.class)
 public class InspectionServerApplication {
 
     public static void main(String[] args) {

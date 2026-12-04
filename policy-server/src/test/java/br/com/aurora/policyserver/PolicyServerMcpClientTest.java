@@ -2,6 +2,7 @@ package br.com.aurora.policyserver;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.aurora.mcpsecurity.TestIssuer;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.domain.AdjustmentFactor;
 import br.com.aurora.policy.domain.Coverage;
@@ -17,6 +18,7 @@ import io.modelcontextprotocol.modern.McpSchema.Role;
 import io.modelcontextprotocol.modern.McpSchema.TextContent;
 import io.modelcontextprotocol.modern.McpSchema.TextResourceContents;
 import io.modelcontextprotocol.modern.client.McpSyncClient;
+import io.modelcontextprotocol.modern.client.transport.McpHttpRequestCustomizer;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Arrays;
@@ -37,7 +39,10 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Bean;
 import org.springframework.core.ResolvableType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * The policy server seen by a real MCP client: the one of Spring AI, configured as the assistance will be in module 12.
@@ -45,14 +50,31 @@ import org.springframework.core.ResolvableType;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "AURORA_MCP_REQUEST_STATE_SECRET=" + PolicyServerTest.KEY)
+        properties = {
+            "AURORA_MCP_REQUEST_STATE_SECRET=" + PolicyServerTest.KEY,
+            "AURORA_MCP_RESOURCE=" + PolicyServerTest.RESOURCE
+        })
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PolicyServerMcpClientTest {
 
     // The assistance: no component of its own, only what the MCP client starter configures. Not a @Configuration,
     // or @SpringBootTest would take it as the configuration of the server.
     @EnableAutoConfiguration
-    static class Assistance {}
+    static class Assistance {
+
+        // A token in every request, as the assistance will ask for it from the authorization server in 13-10.
+        @Bean
+        McpHttpRequestCustomizer bearerToken() {
+            return McpHttpRequestCustomizer.fromSync((request, headers, context) -> headers.set(
+                    "Authorization", "Bearer " + TestIssuer.token("aurora-assistance", PolicyServerTest.RESOURCE)));
+        }
+    }
+
+    // The issuer of the tests, at an address known only when it starts (lesson 13-06).
+    @DynamicPropertySource
+    static void theIssuer(DynamicPropertyRegistry registry) {
+        registry.add("AURORA_AUTH_ISSUER", TestIssuer::url);
+    }
 
     @LocalServerPort
     int port;

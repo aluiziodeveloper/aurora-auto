@@ -3,6 +3,7 @@ package br.com.aurora.policyserver;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.com.aurora.mcpsecurity.TestIssuer;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
 import br.com.aurora.policy.domain.AdjustmentFactor;
 import br.com.aurora.policy.domain.Coverage;
@@ -28,6 +29,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.SerializationFeature;
@@ -41,12 +44,23 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "AURORA_MCP_REQUEST_STATE_SECRET=" + PolicyServerTest.KEY)
+        properties = {
+            "AURORA_MCP_REQUEST_STATE_SECRET=" + PolicyServerTest.KEY,
+            "AURORA_MCP_RESOURCE=" + PolicyServerTest.RESOURCE
+        })
 class PolicyServerTest {
 
     static final String VERSION = "2026-07-28";
     // Only for the tests: the key of a real server comes from the environment (ADR 0009, decision 6).
     static final String KEY = "a-key-for-the-tests-with-32-bytes-or-more";
+    // The address the clients use for this server: the audience its tokens must have (lesson 13-06).
+    static final String RESOURCE = "http://policy-server:8080/mcp";
+
+    // The issuer of the tests, at an address known only when it starts (lesson 13-06).
+    @DynamicPropertySource
+    static void theIssuer(DynamicPropertyRegistry registry) {
+        registry.add("AURORA_AUTH_ISSUER", TestIssuer::url);
+    }
 
     @LocalServerPort
     int port;
@@ -201,12 +215,20 @@ class PolicyServerTest {
     // 6). Without it, or with it empty, the server does not start, instead of sealing with a key of its own.
     @Test
     void theServerDoesNotStartWithoutTheKeyOfTheRequestState() {
-        assertThatThrownBy(() -> SpringApplication.run(PolicyServerApplication.class, "--server.port=0")
+        assertThatThrownBy(() -> SpringApplication.run(
+                                PolicyServerApplication.class,
+                                "--server.port=0",
+                                "--AURORA_AUTH_ISSUER=" + TestIssuer.url(),
+                                "--AURORA_MCP_RESOURCE=" + RESOURCE)
                         .close())
                 .rootCause()
                 .hasMessageContaining("AURORA_MCP_REQUEST_STATE_SECRET");
         assertThatThrownBy(() -> SpringApplication.run(
-                                PolicyServerApplication.class, "--server.port=0", "--AURORA_MCP_REQUEST_STATE_SECRET=")
+                                PolicyServerApplication.class,
+                                "--server.port=0",
+                                "--AURORA_AUTH_ISSUER=" + TestIssuer.url(),
+                                "--AURORA_MCP_RESOURCE=" + RESOURCE,
+                                "--AURORA_MCP_REQUEST_STATE_SECRET=")
                         .close())
                 .rootCause()
                 .hasMessageContaining("AURORA_MCP_REQUEST_STATE_SECRET");
@@ -238,6 +260,21 @@ class PolicyServerTest {
                 .isEqualTo(Files.readString(SNAPSHOT));
     }
 
+    // Lesson 13-06: a request with no token gets no answer, only where to find one.
+    @Test
+    void withNoTokenThereIsNoAnswer() {
+        int status = RestClient.create()
+                .post()
+                .uri("http://localhost:" + port + "/mcp")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("MCP-Protocol-Version", VERSION)
+                .header("Mcp-Method", "tools/list")
+                .body("{}")
+                .exchange((sent, response) -> response.getStatusCode().value());
+
+        assertThat(status).isEqualTo(401);
+    }
+
     private JsonNode request(String method, @Nullable String name, String params) {
         return request(VERSION, method, name, params);
     }
@@ -254,7 +291,8 @@ class PolicyServerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
                 .header("MCP-Protocol-Version", version)
-                .header("Mcp-Method", method);
+                .header("Mcp-Method", method)
+                .header("Authorization", "Bearer " + TestIssuer.token("aurora-assistance", RESOURCE));
         if (name != null) {
             post.header("Mcp-Name", name);
         }

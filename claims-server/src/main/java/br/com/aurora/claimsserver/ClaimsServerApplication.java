@@ -4,10 +4,12 @@ import br.com.aurora.claims.adapters.mcp.ClaimsTools;
 import br.com.aurora.claims.adapters.memory.InMemoryRepairEstimateRepository;
 import br.com.aurora.claims.application.AuthorizeRepairEstimate;
 import br.com.aurora.claims.application.RepairEstimateRepository;
+import br.com.aurora.mcpsecurity.McpResourceServer;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 
 /**
@@ -17,6 +19,7 @@ import org.springframework.core.env.Environment;
  * PostgreSQL, the policy and the inspection.
  */
 @SpringBootApplication
+@Import(McpResourceServer.class)
 public class ClaimsServerApplication {
 
     public static void main(String[] args) {

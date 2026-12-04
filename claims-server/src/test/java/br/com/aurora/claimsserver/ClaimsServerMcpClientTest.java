@@ -6,7 +6,9 @@ import br.com.aurora.claims.application.RepairEstimateRepository;
 import br.com.aurora.claims.domain.ClaimId;
 import br.com.aurora.claims.domain.RepairEstimate;
 import br.com.aurora.claims.domain.RepairEstimateId;
+import br.com.aurora.mcpsecurity.TestIssuer;
 import br.com.aurora.shared.domain.Money;
+import io.modelcontextprotocol.modern.client.transport.McpHttpRequestCustomizer;
 import java.util.Arrays;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
@@ -22,19 +24,39 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * The claims server seen by the MCP client of Spring AI, as in PolicyServerMcpClientTest (lesson 11-08).
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "AURORA_MCP_REQUEST_STATE_SECRET=" + ClaimsServerTest.KEY)
+        properties = {
+            "AURORA_MCP_REQUEST_STATE_SECRET=" + ClaimsServerTest.KEY,
+            "AURORA_MCP_RESOURCE=" + ClaimsServerTest.RESOURCE
+        })
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ClaimsServerMcpClientTest {
 
     // The assistance, as in PolicyServerMcpClientTest: only what the MCP client starter configures.
     @EnableAutoConfiguration
-    static class Assistance {}
+    static class Assistance {
+
+        // A token in every request, as the assistance will ask for it from the authorization server in 13-10.
+        @Bean
+        McpHttpRequestCustomizer bearerToken() {
+            return McpHttpRequestCustomizer.fromSync((request, headers, context) -> headers.set(
+                    "Authorization", "Bearer " + TestIssuer.token("aurora-assistance", ClaimsServerTest.RESOURCE)));
+        }
+    }
+
+    // The issuer of the tests, at an address known only when it starts (lesson 13-06).
+    @DynamicPropertySource
+    static void theIssuer(DynamicPropertyRegistry registry) {
+        registry.add("AURORA_AUTH_ISSUER", TestIssuer::url);
+    }
 
     @LocalServerPort
     int port;

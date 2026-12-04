@@ -14,3 +14,6 @@ spring:
           # Seals the requestState: the same key on every instance of the server, from the environment, at least 32
           # bytes (ADR 0009, decision 6). No default; the application refuses to start without it (lesson 11-07).
           request-state-secret: ${AURORA_MCP_REQUEST_STATE_SECRET}
+# A resource server of OAuth 2.1 (lesson 13-06, module mcp-resource-server), from the environment, with no default:
+#   AURORA_AUTH_ISSUER   the authorization server whose tokens this server accepts
+#   AURORA_MCP_RESOURCE  the address of this server as the clients name it: the audience a token must have
