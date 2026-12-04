@@ -92,7 +92,7 @@ class InspectionServerMcpClientTest {
     @Test
     void aCallGivesTheModelTheContentOfTheResult() {
         UUID claim = UUID.randomUUID();
-        new ScheduleInspection(inspections).schedule(claim, "BRA2E19");
+        new ScheduleInspection(inspections).schedule(claim, "AUR-2026-000123", "BRA2E19");
 
         assertThat(tools()[0].call("{\"claimId\":\"" + claim + "\"}"))
                 .isEqualTo("[{\"text\":\"{\\\"answer\\\":{\\\"claimId\\\":\\\"" + claim

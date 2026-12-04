@@ -4,6 +4,7 @@ import br.com.aurora.inspection.adapters.mcp.InspectionTools;
 import br.com.aurora.inspection.adapters.memory.InMemoryInspectionRepository;
 import br.com.aurora.inspection.application.InspectionQueries;
 import br.com.aurora.inspection.application.InspectionRepository;
+import br.com.aurora.mcpsecurity.McpCallers;
 import br.com.aurora.mcpsecurity.McpResourceServer;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.SpringApplication;
@@ -32,8 +33,8 @@ public class InspectionServerApplication {
 
     // The annotation scanner of the starter publishes each @McpTool method of the beans.
     @Bean
-    InspectionTools inspectionTools(InspectionRepository inspections) {
-        return new InspectionTools(new InspectionQueries(inspections));
+    InspectionTools inspectionTools(InspectionRepository inspections, McpCallers callers) {
+        return new InspectionTools(new InspectionQueries(inspections), callers::mayReadPolicy);
     }
 
     // ADR 0009, decision 6 (lesson 11-07). With no variable, Spring Boot binds the placeholder as its own text, 34

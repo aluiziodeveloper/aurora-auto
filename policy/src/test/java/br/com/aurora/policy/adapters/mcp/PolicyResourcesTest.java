@@ -35,8 +35,8 @@ class PolicyResourcesTest {
     static final Clock TODAY = Clock.fixed(Instant.parse("2026-12-03T12:00:00Z"), ZoneOffset.UTC);
 
     InMemoryPolicyRepository policies = new InMemoryPolicyRepository();
-    PolicyResources resources =
-            new PolicyResources(new PolicyQueries(policies, new InMemoryVehicleValueTable()), TODAY);
+    PolicyResources resources = new PolicyResources(
+            new PolicyQueries(policies, new InMemoryVehicleValueTable()), TODAY, policyNumber -> true);
 
     @BeforeEach
     void twoPolicies() {

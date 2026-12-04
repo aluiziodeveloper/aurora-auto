@@ -22,6 +22,7 @@ class TestPolicyServerApplication {
 
     @Bean
     PolicyTools policyTools(InMemoryPolicyRepository policies) {
-        return new PolicyTools(new PolicyQueries(policies, new InMemoryVehicleValueTable()), Clock.systemUTC());
+        return new PolicyTools(
+                new PolicyQueries(policies, new InMemoryVehicleValueTable()), Clock.systemUTC(), policyNumber -> true);
     }
 }

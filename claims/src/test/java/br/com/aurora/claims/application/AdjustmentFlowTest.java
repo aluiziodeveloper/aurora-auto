@@ -39,7 +39,7 @@ class AdjustmentFlowTest {
     private final ReportClaim reportClaim = new ReportClaim(
             claims, (number, plate, date) -> PolicyCover.COVERED, (claim, plate) -> {}, published::add, CLOCK);
     private final StartInspection startInspection =
-            new StartInspection(claims, (claim, plate) -> inspectionsAsked.add(claim.value()));
+            new StartInspection(claims, (claim, policyNumber, plate) -> inspectionsAsked.add(claim.value()));
 
     /** The fake of the policy context: 58,400.00 of reference, 2,500.00 of deductible, RN08 at 75%. */
     private final PolicyAssessments policy = (number, date, estimate) -> estimate.isLessThan(Money.of("43800.00"))

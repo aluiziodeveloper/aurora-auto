@@ -9,24 +9,27 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The inspection of a reported claim: scheduled, then completed once, with the damage estimate of the inspector. The
- * claim is a reference by its id: the inspection context does not know the claims domain.
+ * claim is a reference by its id: the inspection context does not know the claims domain. The policy number says whose
+ * car it is (RN03, lesson 13-08), as text: the inspection context does not know the policy domain either.
  */
 public final class Inspection {
 
     private final InspectionId id;
     private final UUID claim;
+    private final String policyNumber;
     private final String plate;
     private @Nullable Money damageEstimate;
     private final List<PreliminaryDamageReport> preliminaryReports = new ArrayList<>();
 
-    private Inspection(InspectionId id, UUID claim, String plate) {
+    private Inspection(InspectionId id, UUID claim, String policyNumber, String plate) {
         this.id = id;
         this.claim = claim;
+        this.policyNumber = policyNumber;
         this.plate = plate;
     }
 
-    public static Inspection schedule(InspectionId id, UUID claim, String plate) {
-        return new Inspection(id, claim, plate);
+    public static Inspection schedule(InspectionId id, UUID claim, String policyNumber, String plate) {
+        return new Inspection(id, claim, policyNumber, plate);
     }
 
     public void complete(Money damageEstimate) {
@@ -42,6 +45,10 @@ public final class Inspection {
 
     public UUID claim() {
         return claim;
+    }
+
+    public String policyNumber() {
+        return policyNumber;
     }
 
     public String plate() {

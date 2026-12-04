@@ -1,5 +1,6 @@
 package br.com.aurora.policyserver;
 
+import br.com.aurora.mcpsecurity.McpCallers;
 import br.com.aurora.mcpsecurity.McpResourceServer;
 import br.com.aurora.policy.adapters.mcp.PolicyPrompts;
 import br.com.aurora.policy.adapters.mcp.PolicyResources;
@@ -33,14 +34,14 @@ public class PolicyServerApplication {
 
     // The annotation scanner of the starter publishes each @McpTool method of the beans.
     @Bean
-    PolicyTools policyTools(PolicyQueries policies, Clock clock) {
-        return new PolicyTools(policies, clock);
+    PolicyTools policyTools(PolicyQueries policies, Clock clock, McpCallers callers) {
+        return new PolicyTools(policies, clock, callers::mayReadPolicy);
     }
 
     // The same scanner publishes each @McpResource method; the client of the assistant asks for them, not the model.
     @Bean
-    PolicyResources policyResources(PolicyQueries policies, Clock clock) {
-        return new PolicyResources(policies, clock);
+    PolicyResources policyResources(PolicyQueries policies, Clock clock, McpCallers callers) {
+        return new PolicyResources(policies, clock, callers::mayReadPolicy);
     }
 
     // And each @McpPrompt method: a message the insured chooses in a menu of the assistant.

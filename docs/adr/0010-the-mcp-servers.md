@@ -115,7 +115,7 @@ own compose with no published ports, with `qwen3:8b` at temperature 0 and seed 4
   only a person accepts it. In the Aurora the `coverage` parameter also has an `enum`, which is
   catalog too: a change to it fails the same test.
 - The resource `aurora://policies/{policyNumber}` reads any policy without knowing who asks; RN03
-  needs the identity of module 13.
+  needs the identity of module 13. Amended in lesson 13-08: see the last consequence.
 - The assistant does not ask for resources or prompts yet; module 12 decides when.
 - The model receives a remote tool as a content list (`[{"text":...}]`); the tool results of the
   assistant change shape when module 12 connects it.
@@ -132,7 +132,9 @@ own compose with no published ports, with `qwen3:8b` at temperature 0 and seed 4
   servers import `McpResourceServer` and answer only a token that the authorization server of
   13-05 issued for them (threat model, T01). Amended in lesson 13-07: each tool, resource and
   prompt has a scope, in `aurora.mcp.scopes`, checked by the `Mcp-Name` header before it runs;
-  without it, 403 with the scope it needs (T02).
+  without it, 403 with the scope it needs (T02). Amended in lesson 13-08: a policyholder reads only the policy in
+  their token, and its inspections; the clients in `aurora.mcp.aurora-clients` read all; anyone
+  else, nothing that has an owner; what is not yours is answered as what does not exist (T03, T04).
 - ADR 0009 said the Spring AI client lists the tools once. Lesson 11-01 measured that the modern
   client follows the `ttlMs` of `tools/list` and, with 0, lists before each use; ADR 0009 was
   amended.

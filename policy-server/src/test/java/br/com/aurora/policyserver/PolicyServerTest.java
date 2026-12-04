@@ -83,8 +83,12 @@ class PolicyServerTest {
 
     @BeforeEach
     void aPolicyWithGlass() {
+        aPolicy("AUR-2026-000123");
+    }
+
+    private void aPolicy(String number) {
         policies.save(new Policy(
-                PolicyNumber.parse("AUR-2026-000123"),
+                PolicyNumber.parse(number),
                 LicensePlate.parse("BRA2E19"),
                 new CoveragePeriod(
                         LocalDate.now().minusMonths(6), LocalDate.now().plusMonths(6)),
@@ -277,6 +281,69 @@ class PolicyServerTest {
         assertThat(status).isEqualTo(401);
     }
 
+    // Lesson 13-08 (RN03): Maria logged in with the app, and her token carries the number of her policy.
+    static final String MARIA = TestIssuer.policyholder("maria", "AUR-2026-000123", RESOURCE, SCOPES);
+
+    @Test
+    void aPolicyholderReadsTheirPolicy() {
+        JsonNode result = requestAs(
+                        MARIA,
+                        VERSION,
+                        "resources/read",
+                        "aurora://policies/AUR-2026-000123",
+                        "{\"uri\":\"aurora://policies/AUR-2026-000123\"}")
+                .get("result");
+
+        assertThat(result.get("contents").get(0).get("text").asString()).startsWith("Apólice AUR-2026-000123");
+    }
+
+    // INC-13: the policies were read by their sequential numbers, and "Resource not found" told which ones exist. The
+    // policy of someone else is answered as one that does not exist.
+    @Test
+    void thePolicyOfSomeoneElseIsAnsweredAsOneThatDoesNotExist() {
+        aPolicy("AUR-2026-000124");
+
+        assertThat(readAs(MARIA, "AUR-2026-000124").toString().replace("000124", "(number)"))
+                .isEqualTo(readAs(MARIA, "AUR-2026-000999").toString().replace("000999", "(number)"));
+        assertThat(checkCoverageAs(MARIA, "AUR-2026-000124"))
+                .isEqualTo(
+                        "{\"problem\":\"Não existe apólice com o número AUR-2026-000124.\",\"instruction\":"
+                                + "\"Peça ao segurado para conferir o número da apólice. Não afirme cobertura nem franquia.\"}");
+    }
+
+    // The shop of INC-13: which claims are its work, the Aurora does not know yet (module 15), so it reads no policy.
+    @Test
+    void aClientThatIsNotOfTheAuroraReadsNoPolicy() {
+        String shop = TestIssuer.token("oficina-centro", RESOURCE, SCOPES);
+
+        assertThat(readAs(shop, "AUR-2026-000123").get("error").get("message").asString())
+                .isEqualTo("Resource not found");
+    }
+
+    private JsonNode readAs(String token, String number) {
+        return requestAs(
+                token,
+                VERSION,
+                "resources/read",
+                "aurora://policies/" + number,
+                "{\"uri\":\"aurora://policies/" + number + "\"}");
+    }
+
+    private String checkCoverageAs(String token, String number) {
+        return requestAs(
+                        token,
+                        VERSION,
+                        "tools/call",
+                        "checkCoverage",
+                        "{\"name\":\"checkCoverage\",\"arguments\":{\"policyNumber\":\"" + number
+                                + "\",\"coverage\":\"GLASS\"}}")
+                .get("result")
+                .get("content")
+                .get(0)
+                .get("text")
+                .asString();
+    }
+
     @Test
     void theShopWithTheScopeOfTheInspectionDoesNotSeeThePolicies() {
         String shop = TestIssuer.token("oficina-centro", RESOURCE, "inspection.status.read");
@@ -316,6 +383,11 @@ class PolicyServerTest {
     }
 
     private JsonNode request(String version, String method, @Nullable String name, String params) {
+        return requestAs(TestIssuer.token("aurora-assistance", RESOURCE, SCOPES), version, method, name, params);
+    }
+
+    // Lesson 13-08: the same request, with the token of who asks.
+    private JsonNode requestAs(String token, String version, String method, @Nullable String name, String params) {
         String meta = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"" + version + "\","
                 + "\"io.modelcontextprotocol/clientCapabilities\":{}}";
         String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"" + method + "\",\"params\":"
@@ -328,7 +400,7 @@ class PolicyServerTest {
                 .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
                 .header("MCP-Protocol-Version", version)
                 .header("Mcp-Method", method)
-                .header("Authorization", "Bearer " + TestIssuer.token("aurora-assistance", RESOURCE, SCOPES));
+                .header("Authorization", "Bearer " + token);
         if (name != null) {
             post.header("Mcp-Name", name);
         }

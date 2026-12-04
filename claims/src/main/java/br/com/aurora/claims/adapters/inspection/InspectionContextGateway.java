@@ -20,8 +20,8 @@ public final class InspectionContextGateway implements InspectionRequests, Inspe
     }
 
     @Override
-    public void schedule(ClaimId claim, String plate) {
-        scheduleInspection.schedule(claim.value(), plate);
+    public void schedule(ClaimId claim, String policyNumber, String plate) {
+        scheduleInspection.schedule(claim.value(), policyNumber, plate);
     }
 
     @Override

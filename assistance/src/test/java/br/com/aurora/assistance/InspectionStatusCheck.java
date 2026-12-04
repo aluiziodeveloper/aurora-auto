@@ -76,7 +76,8 @@ class InspectionStatusCheck {
 
     @Test
     void asksTheInspection() {
-        inspections.save(Inspection.schedule(inspections.nextId(), UUID.fromString(CLAIM), "BRA2E19"));
+        inspections.save(
+                Inspection.schedule(inspections.nextId(), UUID.fromString(CLAIM), "AUR-2026-000123", "BRA2E19"));
         for (String question : List.of("Em que pé está a vistoria do meu carro? O sinistro é " + CLAIM + ".")) {
             System.out.printf("> %s%n", question);
             long start = System.nanoTime();

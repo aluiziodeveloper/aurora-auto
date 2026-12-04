@@ -22,7 +22,8 @@ class DraftDamageReportTest {
             DamageCause.COLLISION, Set.of(VehicleArea.FRONT), Severity.MODERATE, "Para-choque dianteiro amassado.");
 
     private final InMemoryInspectionRepository inspections = new InMemoryInspectionRepository();
-    private final InspectionId inspection = new ScheduleInspection(inspections).schedule(CLAIM, "BRA2E19");
+    private final InspectionId inspection =
+            new ScheduleInspection(inspections).schedule(CLAIM, "AUR-2026-000123", "BRA2E19");
 
     @Test
     void theReportGoesToTheInspectionForAPersonToReview() {

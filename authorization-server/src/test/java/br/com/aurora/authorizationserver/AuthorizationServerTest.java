@@ -9,12 +9,21 @@ import java.util.Base64;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
@@ -34,7 +43,8 @@ import tools.jackson.databind.json.JsonMapper;
             "AURORA_ADJUSTER_CLIENT_SECRET={noop}adjuster-secret",
             "AURORA_APP_REDIRECT_URI=http://localhost:8081/callback",
             "AURORA_AUTH_USER=maria",
-            "AURORA_AUTH_PASSWORD=maria-password"
+            "AURORA_AUTH_PASSWORD=maria-password",
+            "AURORA_AUTH_POLICY_NUMBER=AUR-2026-000123"
         })
 class AuthorizationServerTest {
 
@@ -44,6 +54,9 @@ class AuthorizationServerTest {
     int port;
 
     final JsonMapper json = JsonMapper.builder().build();
+
+    @Autowired
+    OAuth2TokenCustomizer<JwtEncodingContext> tokens;
 
     @Test
     void theMetadataTellsWhereToAskForATokenAndHasNoRegistration() {
@@ -121,9 +134,30 @@ class AuthorizationServerTest {
                 "AURORA_AUTH_ISSUER", "http://localhost:9000",
                 "AURORA_APP_REDIRECT_URI", "http://localhost:8081/callback",
                 "AURORA_AUTH_USER", "maria",
-                "AURORA_AUTH_PASSWORD", "maria-password"));
+                "AURORA_AUTH_PASSWORD", "maria-password",
+                "AURORA_AUTH_POLICY_NUMBER", "AUR-2026-000123"));
 
         assertThatThrownBy(application::run).hasStackTraceContaining("AURORA_ASSISTANCE_CLIENT_SECRET");
+    }
+
+    // Lesson 13-08 (RN03): the token of a person says whose policy it is, and the MCP servers read only that one.
+    // The token of a machine carries no policy. The customizer runs after the one of the library, which writes aud.
+    @Test
+    void theTokenOfThePolicyholderCarriesTheirPolicy() {
+        assertThat(claimsOfAToken(AuthorizationGrantType.AUTHORIZATION_CODE, "maria"))
+                .containsEntry("policy_number", "AUR-2026-000123");
+        assertThat(claimsOfAToken(AuthorizationGrantType.CLIENT_CREDENTIALS, "aurora-assistance"))
+                .doesNotContainKey("policy_number");
+    }
+
+    private Map<String, Object> claimsOfAToken(AuthorizationGrantType grant, String principal) {
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder().subject(principal);
+        tokens.customize(JwtEncodingContext.with(JwsHeader.with(SignatureAlgorithm.RS256), claims)
+                .principal(new TestingAuthenticationToken(principal, null))
+                .authorizationGrantType(grant)
+                .tokenType(OAuth2TokenType.ACCESS_TOKEN)
+                .build());
+        return claims.build().getClaims();
     }
 
     private String token(String client, String secret, String scope, @Nullable String resource) {

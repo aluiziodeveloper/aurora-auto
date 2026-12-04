@@ -14,7 +14,8 @@ spring:
         dynamic-client-registration:
           enabled: false
   security:
-    # The insured of the app, until 13-08 ties the login to the policyholder.
+    # The insured of the app: one user, whose token carries the policy in AURORA_AUTH_POLICY_NUMBER (lesson 13-08,
+    # AuthorizationServerApplication), until there is a directory of the policyholders.
     user:
       name: ${AURORA_AUTH_USER}
       password: ${AURORA_AUTH_PASSWORD}
