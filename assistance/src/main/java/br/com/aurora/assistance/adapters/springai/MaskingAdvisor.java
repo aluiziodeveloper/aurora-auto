@@ -18,6 +18,7 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
 
@@ -29,14 +30,14 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
 
     @Override
     public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
-        PersonalDataMask mask = new PersonalDataMask();
+        PersonalDataMask mask = maskOf(request);
         return restored(chain.nextCall(masked(request, mask)), mask::restore);
     }
 
     // A CallAdvisor is skipped by stream(): without this, the streamed call sent the CPF to the model (lesson 06-11).
     @Override
     public Flux<ChatClientResponse> adviseStream(ChatClientRequest request, StreamAdvisorChain chain) {
-        PersonalDataMask mask = new PersonalDataMask();
+        PersonalDataMask mask = maskOf(request);
         // qwen3:8b streamed PLACA-1 as PL, ACA, - and 1: no part alone is a pseudonym (lesson 06-11).
         PersonalDataMask.Restoring restoring = mask.restoring();
         AtomicReference<@Nullable ChatClientResponse> last = new AtomicReference<>();
@@ -54,6 +55,22 @@ public final class MaskingAdvisor implements CallAdvisor, StreamAdvisor {
                                     .chatResponse(new ChatResponse(List.of(new Generation(new AssistantMessage(rest)))))
                                     .build());
                 }));
+    }
+
+    /**
+     * The key of the mask of a question in the tool context. The tool loop runs above this advisor, which masks each
+     * round; with no mask there, each round masked with a new one, and a tool got the pseudonym the model wrote: the
+     * shop got PLACA-1 (lesson 12-03). With it, every round uses the mask of the question, and a tool that receives a
+     * plate reads it back.
+     */
+    public static final String MASK = "aurora.personal-data-mask";
+
+    private static PersonalDataMask maskOf(ChatClientRequest request) {
+        return request.prompt().getOptions() instanceof ToolCallingChatOptions options
+                        && options.getToolContext() != null
+                        && options.getToolContext().get(MASK) instanceof PersonalDataMask mask
+                ? mask
+                : new PersonalDataMask();
     }
 
     private static ChatClientRequest masked(ChatClientRequest request, PersonalDataMask mask) {

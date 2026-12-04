@@ -34,9 +34,8 @@ public final class AuditedToolCalls implements ToolCallingManager {
 
     private static final String PROBLEM = "{\"problem\"";
 
-    // The same problem from a tool of an MCP server: the client hands the model the content list of the result, with
-    // the
-    // JSON of the tool as text (lesson 12-02).
+    // The same problem from a tool of an MCP server: the client hands the model the content list of the result,
+    // with the JSON of the tool as text (lesson 12-02).
     private static final String REMOTE_PROBLEM = "[{\"text\":\"{\\\"problem\\\"";
 
     private final ToolCallingManager manager;
