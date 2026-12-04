@@ -20,11 +20,6 @@
       <groupId>br.com.aurora</groupId>
       <artifactId>shared</artifactId>
     </dependency>
-    <!-- Until the MCP client of module 12, the assistant asks the policy context in the same process (D49). -->
-    <dependency>
-      <groupId>br.com.aurora</groupId>
-      <artifactId>policy</artifactId>
-    </dependency>
     <!-- The documents of the Aurora, asked in the same process: search and cited answer (lesson 09-11). -->
     <dependency>
       <groupId>br.com.aurora</groupId>
@@ -33,6 +28,11 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>
+    </dependency>
+    <!-- The MCP client: the assistant asks the policy server of module 11 over the network (lesson 12-02). -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-starter-mcp-client</artifactId>
     </dependency>
     <!-- Only adapters.springai uses it: the domain and the use cases do not know Spring AI. -->
     <dependency>
@@ -62,6 +62,18 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- The policy server of module 11, started by the tests in this JVM: the policy context with its tools, and the
+         MCP server starter. The policies of a test are saved in its repository (lesson 12-02). -->
+    <dependency>
+      <groupId>br.com.aurora</groupId>
+      <artifactId>policy</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
       <scope>test</scope>
     </dependency>
     <!-- Integration tests: a real PostgreSQL with pgvector, started by Testcontainers. -->

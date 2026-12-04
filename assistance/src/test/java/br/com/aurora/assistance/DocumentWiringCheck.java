@@ -1,13 +1,9 @@
 package br.com.aurora.assistance;
 
 import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
-import br.com.aurora.assistance.adapters.policy.PolicyContextCoverages;
-import br.com.aurora.assistance.adapters.springai.CoverageTools;
 import br.com.aurora.assistance.adapters.springai.DocumentTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.SystemPrompt;
-import br.com.aurora.assistance.application.CheckCoverage;
-import br.com.aurora.assistance.application.ListCoverages;
 import br.com.aurora.knowledge.adapters.classpath.ClasspathCorpus;
 import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
 import br.com.aurora.knowledge.adapters.springai.CorpusDocuments;
@@ -15,8 +11,6 @@ import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
 import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
 import br.com.aurora.knowledge.domain.AccessPolicy;
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
-import br.com.aurora.policy.adapters.memory.InMemoryVehicleValueTable;
-import br.com.aurora.policy.application.PolicyQueries;
 import br.com.aurora.policy.domain.AdjustmentFactor;
 import br.com.aurora.policy.domain.Coverage;
 import br.com.aurora.policy.domain.CoveragePeriod;
@@ -44,6 +38,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.document.Document;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.ollama.OllamaChatModel;
 import org.springframework.ai.ollama.OllamaEmbeddingModel;
@@ -53,6 +48,9 @@ import org.springframework.ai.ollama.api.OllamaEmbeddingOptions;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.pgvector.PgVectorStore;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -72,6 +70,10 @@ import org.testcontainers.utility.MountableFile;
  * <pre>./mvnw -q -ntp -pl assistance test -Dtest=DocumentWiringCheck -Dsurefire.failIfNoSpecifiedTests=false
  *     [-Dmodes=NONE,ADVISOR,TOOL] [-Dprompt=assistant-system-v6.st]</pre>
  */
+// The context of the assistant only for the policy server of the tests and its tools (lesson 12-02); the models,
+// the store and the chat clients of the three ways are built here.
+@SpringBootTest
+@Import(TestPolicyServer.class)
 @Testcontainers
 class DocumentWiringCheck {
 
@@ -94,6 +96,13 @@ class DocumentWiringCheck {
                     DockerImageName.parse("pgvector/pgvector:0.8.7-pg18-trixie").asCompatibleSubstituteFor("postgres"))
             .withCopyFileToContainer(
                     MountableFile.forHostPath("../docker/postgres/init.sql"), "/docker-entrypoint-initdb.d/init.sql");
+
+    @Autowired
+    InMemoryPolicyRepository policies;
+
+    // The tools of the policy server, as the model of the assistant gets them.
+    @Autowired
+    SyncMcpToolCallbackProvider policyTools;
 
     /** What one question cost: the calls to the model and their tokens. */
     private final List<String> calls = new ArrayList<>();
@@ -137,7 +146,6 @@ class DocumentWiringCheck {
         ChatModel measured = measured(chat);
 
         Clock clock = Clock.systemUTC();
-        InMemoryPolicyRepository policies = new InMemoryPolicyRepository();
         policies.save(new Policy(
                 PolicyNumber.parse("AUR-2026-000123"),
                 LicensePlate.parse("BRA2E19"),
@@ -145,10 +153,6 @@ class DocumentWiringCheck {
                         LocalDate.now().minusMonths(6), LocalDate.now().plusMonths(6)),
                 AdjustmentFactor.of("1.00"),
                 Coverages.of(List.of(new Coverage(CoverageType.COLLISION, new Deductible(Money.of("2500.00")))))));
-        PolicyContextCoverages coverages =
-                new PolicyContextCoverages(new PolicyQueries(policies, new InMemoryVehicleValueTable()));
-        CoverageTools coverageTools =
-                new CoverageTools(new CheckCoverage(coverages, clock), new ListCoverages(coverages, clock));
         String prompt = System.getProperty("prompt", "assistant-system-v6.st");
         String system = new SystemPrompt(new ClassPathResource("prompts/" + prompt), clock).render();
 
@@ -157,9 +161,9 @@ class DocumentWiringCheck {
             System.out.printf("%n=== %s, %s%n", mode, prompt);
             ChatClient.Builder builder = ChatClient.builder(measured).defaultAdvisors(new MaskingAdvisor());
             switch (mode) {
-                case NONE -> builder.defaultTools(coverageTools);
+                case NONE -> builder.defaultToolCallbacks(policyTools);
                 case ADVISOR ->
-                    builder.defaultTools(coverageTools)
+                    builder.defaultToolCallbacks(policyTools)
                             .defaultAdvisors(QuestionAnswerAdvisor.builder(store)
                                     .searchRequest(SearchRequest.builder()
                                             .topK(4)
@@ -167,9 +171,8 @@ class DocumentWiringCheck {
                                             .build())
                                     .build());
                 case TOOL ->
-                    builder.defaultTools(
-                            coverageTools,
-                            new DocumentTools(new KnowledgeContextAnswers(
+                    builder.defaultToolCallbacks(policyTools)
+                            .defaultTools(new DocumentTools(new KnowledgeContextAnswers(
                                     new CorpusSearch(store),
                                     new CitedAnswers(
                                             ChatClient.builder(measured).defaultAdvisors(new MaskingAdvisor()),

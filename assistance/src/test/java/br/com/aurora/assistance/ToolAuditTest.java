@@ -41,11 +41,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import reactor.core.publisher.Flux;
 
 /** RN13: every tool call is audited: who, what, when, with which scope and what result (lesson 08-11). */
 @SpringBootTest
+@Import(TestPolicyServer.class)
 class ToolAuditTest {
 
     static ScriptedChatModel model = ScriptedChatModel.of();
@@ -109,7 +111,9 @@ class ToolAuditTest {
     void aToolCallLeavesTheConversationTheCallAndItsResult() {
         ConversationId conversation = ConversationId.newOne();
         model = ScriptedChatModel.of(
-                toolCall("checkCoverage", "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}"),
+                toolCall(
+                        "aurora_policy_checkCoverage",
+                        "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}"),
                 text("A sua apólice não cobre vidros."));
 
         answerQuestion.answer(conversation, new Question("A minha apólice AUR-2026-000123 cobre vidros?"));
@@ -117,18 +121,21 @@ class ToolAuditTest {
         List<Map<String, Object>> audit = audit(conversation);
         assertThat(audit).hasSize(1);
         assertThat(audit.getFirst())
-                .containsEntry("tool", "checkCoverage")
+                .containsEntry("tool", "aurora_policy_checkCoverage")
                 .containsEntry("toolCallId", "call-1")
                 .containsEntry("arguments", "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}")
                 .containsEntry("outcome", "ANSWERED")
                 .containsKeys("result", "at", "scopes");
     }
 
+    // The result of a tool of the policy server is the content list the model read, with the problem inside (12-02).
     @Test
     void aProblemIsAuditedWithTheProblemTheModelRead() {
         ConversationId conversation = ConversationId.newOne();
         model = ScriptedChatModel.of(
-                toolCall("checkCoverage", "{\"policyNumber\": \"AUR-2026-999999\", \"coverage\": \"GLASS\"}"),
+                toolCall(
+                        "aurora_policy_checkCoverage",
+                        "{\"policyNumber\": \"AUR-2026-999999\", \"coverage\": \"GLASS\"}"),
                 text("Não encontrei essa apólice."));
 
         answerQuestion.answer(conversation, new Question("A minha apólice AUR-2026-999999 cobre vidros?"));
@@ -139,8 +146,9 @@ class ToolAuditTest {
                         .containsEntry("outcome", "PROBLEM")
                         .hasEntrySatisfying(
                                 "result",
-                                result ->
-                                        assertThat(result).asString().startsWith("{\"problem\":\"Não existe apólice")));
+                                result -> assertThat(result)
+                                        .asString()
+                                        .startsWith("[{\"text\":\"{\\\"problem\\\":\\\"Não existe apólice")));
     }
 
     // RN02: the call that waits for an adjuster did not run, and it is the one an auditor looks for first.
@@ -167,8 +175,9 @@ class ToolAuditTest {
         ConversationId conversation = ConversationId.newOne();
         List<ScriptedChatModel.Reply> replies = new ArrayList<>();
         IntStream.range(0, 45)
-                .forEach(i -> replies.add(
-                        toolCall("checkCoverage", "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}")));
+                .forEach(i -> replies.add(toolCall(
+                        "aurora_policy_checkCoverage",
+                        "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}")));
         model = ScriptedChatModel.of(replies.toArray(ScriptedChatModel.Reply[]::new));
 
         answerQuestion.answer(conversation, new Question("A minha apólice AUR-2026-000123 cobre vidros?"));

@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 /**
@@ -38,6 +39,7 @@ import org.springframework.context.annotation.Primary;
  * conversation records what each turn spent, and goes to a person past a budget of 15,000 tokens.
  */
 @SpringBootTest(properties = "aurora.assistance.conversation.token-budget=15000")
+@Import(TestPolicyServer.class)
 class TokenBudgetCheck {
 
     static final List<String> QUESTIONS = List.of(

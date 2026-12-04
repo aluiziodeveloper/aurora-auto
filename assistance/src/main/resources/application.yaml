@@ -55,6 +55,20 @@ spring:
       limits:
         max-calls-per-tool-default: 5
         max-total-tool-calls: 6
+    mcp:
+      client:
+        # What the assistant says it is to each server.
+        name: aurora-assistance
+        streamable-http:
+          connections:
+            # The name of the connection is the prefix of the tools the model sees: aurora_policy_checkCoverage. The
+            # Aurora chooses it here, not the server (ADR 0009, decision 8).
+            aurora-policy:
+              # The policy server in the dev container, started with --server.port=8081: the back office answers on 8080.
+              url: ${AURORA_POLICY_MCP_URL:http://localhost:8081}
+              # The 2026-07-28 spec, written on every connection: the default of a connection is the legacy one
+              # (ADR 0009, decision 5; INC-10).
+              protocol: MODERN
     retry:
       # The default makes 10 more attempts, waiting 2 s, 10 s, 50 s, then 3 min: with the model out of reach,
       # 22 minutes (lesson 06-04). A policyholder in a chat gets one more attempt, half a second later.
@@ -85,6 +99,7 @@ aurora:
       # RN14: the tokens a conversation may spend with the model, the rounds of the tool loop included. In lesson 08-07,
       # a conversation of 12 questions spent 33,726 tokens, 2,810 a turn on average: about 20 turns at that pace.
       token-budget: 60000
-    # The claims API of the back office, where the repair estimates are (lesson 08-10). Until the MCP client of module
-    # 12, the assistant asks it over HTTP (D55).
+    # The claims API of the back office, where the repair estimates are (lesson 08-10), asked over HTTP (D55). The claims
+    # server of module 11 keeps estimates in a memory of its own, not the ones of the back office (lesson 11-04): the
+    # assistant moves to it when they share a store (D76).
     claims-api-url: ${AURORA_CLAIMS_API_URL:http://localhost:8080}

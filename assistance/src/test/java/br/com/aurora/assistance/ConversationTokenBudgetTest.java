@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import reactor.core.publisher.Flux;
 
@@ -28,6 +29,7 @@ import reactor.core.publisher.Flux;
  * past the budget goes to a person (lesson 08-07).
  */
 @SpringBootTest
+@Import(TestPolicyServer.class)
 class ConversationTokenBudgetTest {
 
     static ScriptedChatModel model = script();
@@ -35,7 +37,9 @@ class ConversationTokenBudgetTest {
     // Two calls to the model in one turn, each reporting 1,000 tokens in and 50 out.
     static ScriptedChatModel script() {
         return ScriptedChatModel.of(
-                        toolCall("checkCoverage", "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}"),
+                        toolCall(
+                                "aurora_policy_checkCoverage",
+                                "{\"policyNumber\": \"AUR-2026-000123\", \"coverage\": \"GLASS\"}"),
                         text("A sua apólice ", "não cobre vidros."))
                 .reporting(1_000, 50);
     }
