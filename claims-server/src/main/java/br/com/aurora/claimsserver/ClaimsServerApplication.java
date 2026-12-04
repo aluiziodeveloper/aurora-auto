@@ -10,6 +10,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 
 /**
@@ -31,8 +32,11 @@ public class ClaimsServerApplication {
         return new InMemoryRepairEstimateRepository();
     }
 
-    // The annotation scanner of the starter publishes each @McpTool method of the beans.
+    // The annotation scanner of the starter publishes each @McpTool method of the beans. RN12 (lesson 13-09): a tool
+    // that writes exists only with the right scope (13-07) and in the right environment, the one started with the
+    // profile writes. With no profile, the server has no authorizeRepair: not in the catalog, not to call.
     @Bean
+    @Profile("writes")
     ClaimsTools claimsTools(RepairEstimateRepository estimates) {
         return new ClaimsTools(new AuthorizeRepairEstimate(estimates));
     }
