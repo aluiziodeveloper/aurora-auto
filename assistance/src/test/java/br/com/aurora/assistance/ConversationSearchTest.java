@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 /**
@@ -33,6 +34,8 @@ import org.springframework.context.annotation.Primary;
             "aurora.assistance.conversation.keep-turns=1",
             "aurora.assistance.conversation.summarize=false"
         })
+// The assistant does not answer without the tools of the policy (lesson 12-04).
+@Import(TestPolicyServer.class)
 class ConversationSearchTest {
 
     // A new script for each test: the bean hands each call to it.

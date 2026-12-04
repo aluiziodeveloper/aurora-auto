@@ -3,6 +3,7 @@ package br.com.aurora.assistance.adapters.spring;
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
 import br.com.aurora.assistance.adapters.partners.McpRepairShop;
+import br.com.aurora.assistance.adapters.springai.AgentTools;
 import br.com.aurora.assistance.adapters.springai.ApprovalLimitConfirmation;
 import br.com.aurora.assistance.adapters.springai.AuditedToolCalls;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
@@ -35,6 +36,7 @@ import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
 import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
 import java.time.Clock;
 import java.util.List;
+import java.util.Set;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
@@ -51,6 +53,7 @@ import org.springframework.ai.session.compaction.CompactionTrigger;
 import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
 import org.springframework.ai.session.tool.SessionRecallTools;
+import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.ObjectProvider;
@@ -115,7 +118,9 @@ class AssistanceConfiguration {
             SessionService sessions,
             CompactionTrigger trigger,
             CompactionStrategy strategy,
-            SyncMcpToolCallbackProvider policyTools,
+            SyncMcpToolCallbackProvider serverTools,
+            @Value("${aurora.assistance.agents.assistant.tools}") List<String> tools,
+            @Value("${aurora.assistance.agents.assistant.required}") List<String> required,
             AuthorizeRepair authorizeRepair,
             AuroraDocuments documents,
             RepairShop repairShop,
@@ -125,14 +130,17 @@ class AssistanceConfiguration {
         // authorizeRepair: the model asks for the authorization of a repair; RN02 says who answers (08-10).
         // consultDocuments: the model asks the documents of the Aurora when a question needs them (09-11).
         // requestShopEstimate: the estimate of the partner shop, in the words of the Aurora (12-03).
-        builder.defaultTools(
-                SessionRecallTools.builder(sessions).build(),
-                new RepairTools(authorizeRepair),
-                new DocumentTools(documents),
-                new RepairShopTools(repairShop));
-        // aurora_policy_checkCoverage and aurora_policy_listCoverages: the tools of the policy server, through the MCP
-        // client, with the description and the schema of the server word for word (ADR 0009, decision 3; 12-02).
-        builder.defaultToolCallbacks(policyTools);
+        // The tools of the servers of the Aurora come through the MCP client, with the description and the schema of
+        // each server word for word (ADR 0009, decision 3; 12-02). The model gets the ones on the list of the agent.
+        builder.defaultToolCallbacks(new AgentTools(
+                List.of(ToolCallbacks.from(
+                        SessionRecallTools.builder(sessions).build(),
+                        new RepairTools(authorizeRepair),
+                        new DocumentTools(documents),
+                        new RepairShopTools(repairShop))),
+                serverTools,
+                Set.copyOf(tools),
+                Set.copyOf(required)));
         // RN14: each turn adds what it spent to its conversation, every round of the tool loop counted (08-07).
         builder.defaultAdvisors(new TokenUsageAdvisor(tokens));
         return new ChatClientAssistantModel(

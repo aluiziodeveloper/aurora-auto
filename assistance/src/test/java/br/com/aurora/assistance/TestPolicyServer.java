@@ -1,8 +1,6 @@
 package br.com.aurora.assistance;
 
 import br.com.aurora.policy.adapters.memory.InMemoryPolicyRepository;
-import org.springframework.boot.WebApplicationType;
-import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -17,24 +15,8 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 public class TestPolicyServer {
 
     // One server for every test of the JVM: started by the first test that needs it, stopped with the JVM.
-    private static final ConfigurableApplicationContext SERVER = start();
-
-    private static ConfigurableApplicationContext start() {
-        return new SpringApplicationBuilder(TestPolicyServerApplication.class)
-                .web(WebApplicationType.SERVLET)
-                .run(
-                        "--server.port=0",
-                        "--spring.main.banner-mode=off",
-                        // The classpath and the configuration files are the ones of the assistant: here, the server
-                        // is on, and the client and the models are off.
-                        "--spring.ai.mcp.server.enabled=true",
-                        "--spring.ai.mcp.client.enabled=false",
-                        "--spring.ai.model.chat=none",
-                        "--spring.ai.model.embedding=none",
-                        "--spring.ai.mcp.server.name=aurora-policy",
-                        "--spring.ai.mcp.server.protocol=MODERN",
-                        "--spring.ai.mcp.server.modern.request-state-secret=a-key-for-the-tests-with-32-bytes-or-more");
-    }
+    private static final ConfigurableApplicationContext SERVER =
+            TestMcpServers.start(TestPolicyServerApplication.class, "aurora-policy");
 
     // The name of a tool of the policy server without the prefix of the connection: checkCoverage for
     // aurora_policy_checkCoverage. The checks of module 08 compare the calls by the name the server publishes.
@@ -50,7 +32,7 @@ public class TestPolicyServer {
 
     @Bean
     DynamicPropertyRegistrar policyServerUrl() {
-        String port = SERVER.getEnvironment().getRequiredProperty("local.server.port");
+        String port = TestMcpServers.port(SERVER);
         return registry -> registry.add(
                 "spring.ai.mcp.client.streamable-http.connections.aurora-policy.url", () -> "http://localhost:" + port);
     }

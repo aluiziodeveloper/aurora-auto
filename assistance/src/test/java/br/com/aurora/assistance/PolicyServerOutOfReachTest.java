@@ -8,13 +8,13 @@ import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.domain.Answer;
 import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
-import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -22,8 +22,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
 /**
- * The policy server out of reach: the assistant starts, answers, and the model gets no tool of the policy. The client
- * leaves the tools of a connection out while its server cannot be reached, with a WARN in the log (lesson 12-02).
+ * The policy server out of reach: the assistant starts, and the client leaves the tools of the policy out while the
+ * server cannot be reached, with a WARN in the log (lesson 12-02). The assistant cannot work without them (12-04).
  */
 @SpringBootTest(properties = "spring.ai.mcp.client.streamable-http.connections.aurora-policy.url=http://localhost:1")
 class PolicyServerOutOfReachTest {
@@ -53,17 +53,27 @@ class PolicyServerOutOfReachTest {
     @Autowired
     AnswerQuestion answerQuestion;
 
+    // Without the tools of the policy, the model answered about a coverage with nothing to read (12-01, "cobre
+    // guincho").
+    // The assistant hands off to a person, and the model is not called (D78; lesson 12-04).
     @Test
-    void theModelGetsNoToolOfThePolicy() {
+    void withoutTheToolsOfThePolicyTheAssistantHandsOffWithoutCallingTheModel() {
         Answer answer = answerQuestion.answer(
                 ConversationId.newOne(), new Question("A minha apólice AUR-2026-000123 cobre vidros?"));
 
-        var options = (ToolCallingChatOptions)
-                Objects.requireNonNull(model.prompts().getFirst().getOptions());
-        assertThat(Objects.requireNonNull(options.getToolCallbacks()).stream()
-                        .map(tool -> tool.getToolDefinition().name()))
-                .containsExactlyInAnyOrder(
-                        "conversation_search", "authorizeRepair", "consultDocuments", "requestShopEstimate");
-        assertThat(answer.text()).isEqualTo("Não consigo consultar a sua apólice agora.");
+        assertThat(answer).isEqualTo(Answer.HAND_OFF);
+        assertThat(model.prompts()).isEmpty();
+    }
+
+    @Test
+    void theSameWhenTheAnswerComesInParts() {
+        List<String> parts = new ArrayList<>();
+
+        Answer answer = answerQuestion.answer(
+                ConversationId.newOne(), new Question("A minha apólice AUR-2026-000123 cobre vidros?"), parts::add);
+
+        assertThat(answer).isEqualTo(Answer.HAND_OFF);
+        assertThat(parts).isEmpty();
+        assertThat(model.prompts()).isEmpty();
     }
 }

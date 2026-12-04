@@ -25,11 +25,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import reactor.core.publisher.Flux;
 
 /** RN02: the model asks for the authorization of a repair, and the approval limit says who answers (lesson 08-10). */
 @SpringBootTest
+// The assistant does not answer without the tools of the policy (lesson 12-04).
+@Import(TestPolicyServer.class)
 class RepairApprovalTest {
 
     static final UUID SMALL = UUID.fromString("00000000-0000-0000-0000-0000000032e0");

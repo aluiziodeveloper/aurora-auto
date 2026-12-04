@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 
 /**
@@ -28,6 +29,8 @@ import org.springframework.context.annotation.Primary;
  * for the window alone (lesson 07-03).
  */
 @SpringBootTest
+// The assistant does not answer without the tools of the policy (lesson 12-04).
+@Import(TestPolicyServer.class)
 class CompactionCheck {
 
     static final String FIRST = "Bati o carro agora há pouco na Av. Paulista, 1500. A placa é BRA2E19, a apólice é a"
