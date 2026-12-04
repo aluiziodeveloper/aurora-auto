@@ -2,8 +2,8 @@ package br.com.aurora.assistance.application;
 
 import br.com.aurora.assistance.domain.Answer;
 import br.com.aurora.assistance.domain.ConversationId;
-import br.com.aurora.assistance.domain.NoticeOutcome;
 import br.com.aurora.assistance.domain.Question;
+import java.util.List;
 
 /**
  * Use case: the policyholder reports a claim talking with the notice agent (lesson 12-06; D80). The conversation is
@@ -22,13 +22,10 @@ public final class ReportClaimByConversation {
 
     public Answer answer(ConversationId conversation, Question message) {
         Answer answer = agent.answer(conversation, message);
-        return receipts.take(conversation)
-                .map(claim -> new Answer(answer.text() + "\n\n" + receiptOf(claim), answer.handedOff()))
-                .orElse(answer);
-    }
-
-    private static String receiptOf(NoticeOutcome.Reported claim) {
-        return "Aviso registrado. Número do sinistro: " + claim.claim() + "."
-                + (claim.towRequested() ? " A Aurora pediu o guincho." : "");
+        List<String> taken = receipts.take(conversation);
+        if (taken.isEmpty()) {
+            return answer;
+        }
+        return new Answer(answer.text() + "\n\n" + String.join("\n\n", taken), answer.handedOff());
     }
 }

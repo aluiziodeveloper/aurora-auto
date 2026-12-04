@@ -116,13 +116,15 @@ aurora:
         required: aurora_policy_checkCoverage, aurora_policy_listCoverages
       # The notice agent registers the notice of the policyholder: one tool, and what comes after it, the tow included,
       # is the use case of the claims context (D80; lesson 12-06). It needs no server, and has no required tool.
+      # After the notice, the inspection of its claim (RF03; lesson 12-07).
       notice:
-        tools: reportClaim
+        tools: reportClaim, scheduleInspection
     notice-extraction-prompt: classpath:prompts/notice-extraction-v2.st
     # The prompt of the notice agent (lesson 12-06). v1 asked again for a date said as "ontem" or "hoje", and took a
     # question about the tow for a notice; v2 passes the word to the tool, sends a question to the assistant, and
-    # leaves the receipt of the notice to the code.
-    notice-agent-prompt: classpath:prompts/notice-agent-v2.st
+    # leaves the receipt of the notice to the code. v3 adds the inspection (lesson 12-07): with a second tool, v2 asked
+    # again for the date of "ontem", and told the policyholder how the inspection would go.
+    notice-agent-prompt: classpath:prompts/notice-agent-v3.st
     # The prompt of the cited answer, in the knowledge jar (lesson 09-08).
     cited-answer-prompt: classpath:prompts/cited-answer-v1.st
     # The active view of a conversation (lesson 07-03). In lesson 07-01, a turn added about 100 tokens to the

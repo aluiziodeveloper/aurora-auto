@@ -74,11 +74,12 @@ class NoticeAgentTest {
     }
 
     @Test
-    void theNoticeAgentGetsOnlyTheToolOfTheNotice() {
+    void theNoticeAgentGetsOnlyTheToolsOfTheNoticeAndOfTheInspection() {
         Answer answer = noticeAgent.answer(ConversationId.newOne(), new Question("Bateram no meu carro ontem."));
 
         assertThat(answer.text()).isEqualTo("Qual é a placa do carro?");
-        assertThat(PartnerToolsTest.toolNames(model.prompts().getFirst())).containsExactly("reportClaim");
+        assertThat(PartnerToolsTest.toolNames(model.prompts().getFirst()))
+                .containsExactlyInAnyOrder("reportClaim", "scheduleInspection");
     }
 
     // RN10: the key of the notice is the conversation's, so a repeated call gets the same claim. RN04: the model wrote
@@ -129,8 +130,7 @@ class NoticeAgentTest {
     }
 
     // The model said "Aviso de sinistro registrado" with no call to reportClaim (lesson 12-06): the receipt of the
-    // notice
-    // is the code's, from the answer of the claims context, and the model never writes it.
+    // notice is the code's, from the answer of the claims context, and the model never writes it.
     @Test
     void theReceiptOfTheNoticeComesFromTheCodeAndOnlyAfterTheClaimsContextAnswered() {
         ConversationId conversation = ConversationId.newOne();
