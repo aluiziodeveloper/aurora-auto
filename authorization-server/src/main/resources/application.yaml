@@ -23,7 +23,8 @@ spring:
       authorizationserver:
         issuer: ${AURORA_AUTH_ISSUER}
         client:
-          # The assistance, machine to machine, in the name of the Aurora.
+          # The assistance: in the name of the Aurora, machine to machine, and, with the token a policyholder gave it,
+          # in the name of the policyholder (RFC 8693, lesson 14-10). Only the assistance trades tokens.
           aurora-assistance:
             token:
               access-token-time-to-live: 5m
@@ -31,7 +32,7 @@ spring:
               client-id: aurora-assistance
               client-secret: ${AURORA_ASSISTANCE_CLIENT_SECRET}
               client-authentication-methods: [client_secret_basic]
-              authorization-grant-types: [client_credentials]
+              authorization-grant-types: [client_credentials, "urn:ietf:params:oauth:grant-type:token-exchange"]
               scopes: [policy.coverage.read, inspection.status.read, claim.repair.authorize]
           # A partner, another company: the inspection of the cars it repairs (INC-13).
           oficina-centro:

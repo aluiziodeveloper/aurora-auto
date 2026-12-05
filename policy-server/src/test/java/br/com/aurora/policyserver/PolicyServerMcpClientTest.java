@@ -62,14 +62,19 @@ class PolicyServerMcpClientTest {
     @EnableAutoConfiguration
     static class Assistance {
 
-        // A token in every request, as the assistance will ask for it from the authorization server in 13-10.
+        // A token in every request, as the assistance asks for it from the authorization server: in the name of Maria,
+        // the policyholder of the conversation, since lesson 14-10.
         @Bean
         McpHttpRequestCustomizer bearerToken() {
             return McpHttpRequestCustomizer.fromSync((request, headers, context) -> headers.set(
                     "Authorization",
                     "Bearer "
-                            + TestIssuer.token(
-                                    "aurora-assistance", PolicyServerTest.RESOURCE, PolicyServerTest.SCOPES)));
+                            + TestIssuer.onBehalf(
+                                    "maria",
+                                    "AUR-2026-000123",
+                                    "aurora-assistance",
+                                    PolicyServerTest.RESOURCE,
+                                    PolicyServerTest.SCOPES)));
         }
     }
 

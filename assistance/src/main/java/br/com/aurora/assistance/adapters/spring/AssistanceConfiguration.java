@@ -47,6 +47,7 @@ import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
 import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
 import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
+import io.modelcontextprotocol.modern.client.McpClient;
 import io.modelcontextprotocol.modern.client.McpSyncClient;
 import java.time.Clock;
 import java.util.HashMap;
@@ -60,6 +61,7 @@ import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.mcp.client.common.autoconfigure.properties.McpStreamableHttpClientProperties;
 import org.springframework.ai.mcp.client.common.autoconfigure.properties.McpStreamableHttpClientProperties.ConnectionParameters;
+import org.springframework.ai.mcp.customizer.McpClientCustomizer;
 import org.springframework.ai.mcp.modern.client.McpModernToolFilter;
 import org.springframework.ai.mcp.modern.client.SyncModernMcpConnection;
 import org.springframework.ai.model.tool.ToolCallingManager;
@@ -211,6 +213,12 @@ class AssistanceConfiguration {
                 environment.getRequiredProperty("aurora.assistance.auth.client-secret"),
                 scopes,
                 resources);
+    }
+
+    // Lesson 14-10: the policyholder of each call, for AuroraServerTokens to trade their token for one in their name.
+    @Bean
+    McpClientCustomizer<McpClient.SyncBuilder> policyholderOfTheCall(AuroraServerTokens tokens) {
+        return tokens.policyholderOfTheCall();
     }
 
     // RN15: only the servers of the Aurora give tools to the model, and a connection is of the Aurora by its name. The

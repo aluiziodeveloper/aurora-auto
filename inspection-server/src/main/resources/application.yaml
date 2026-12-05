@@ -19,8 +19,9 @@ spring:
 aurora:
   mcp:
     # The clients that act for the Aurora and read the data of every policyholder (RN03, lesson 13-08). A person
-    # reads only the policy in their token; any other client, nothing that has an owner.
-    aurora-clients: aurora-assistance, aurora-adjuster
+    # reads only the policy in their token; any other client, nothing that has an owner. The assistance left the list
+    # in lesson 14-10 (T20): it reads in the name of the policyholder of the conversation, with a traded token.
+    aurora-clients: aurora-adjuster
     # The scope of each tool, by its name (lesson 13-07, D90). A name not here is refused; tools/list and the other
     # methods need one of these scopes.
     scopes:

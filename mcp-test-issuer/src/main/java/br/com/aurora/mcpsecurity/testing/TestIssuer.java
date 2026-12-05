@@ -27,9 +27,12 @@ import java.util.Map;
  * tokens signed with its key, as the one of lesson 13-05 signs them. The servers find the key by the issuer, as in
  * production; no test needs the network, nor the module of the authorization server. From lesson 13-10, it also
  * issues tokens to a client, by client_credentials, as the authorization server does: for the resource the client
- * names, or, with none, for the client itself. The secret is not checked: these are tests of who sends the token.
+ * names, or, with none, for the client itself. From lesson 14-10, it trades the token of a policyholder for one in
+ * their name (RFC 8693). The secret is not checked: these are tests of who sends the token.
  */
 public final class TestIssuer {
+
+    private static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
 
     private static final RSAKey KEY = newKey();
     private static final HttpServer SERVER = start();
@@ -50,13 +53,22 @@ public final class TestIssuer {
         return sign(KEY, url(), user, resource, Map.of("policy_number", policyNumber), scopes);
     }
 
+    /**
+     * A token traded in the name of a policyholder (RFC 8693, lesson 14-10): their policy, and the client that acts
+     * for them in act.
+     */
+    public static String onBehalf(String user, String policyNumber, String actor, String resource, String... scopes) {
+        return sign(
+                KEY, url(), user, resource, Map.of("policy_number", policyNumber, "act", Map.of("sub", actor)), scopes);
+    }
+
     /** The same token, signed by a key nobody published. */
     public static String forged(String client, String resource, String... scopes) {
         return sign(newKey(), url(), client, resource, Map.of(), scopes);
     }
 
     private static String sign(
-            RSAKey key, String issuer, String subject, String resource, Map<String, String> more, String... scopes) {
+            RSAKey key, String issuer, String subject, String resource, Map<String, ?> more, String... scopes) {
         Instant now = Instant.now();
         JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
                 .issuer(issuer)
@@ -107,7 +119,10 @@ public final class TestIssuer {
                 Map<String, String> form =
                         form(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
                 String[] scopes = form.getOrDefault("scope", "").split(" ");
-                String token = sign(KEY, issuer, client, form.getOrDefault("resource", client), Map.of(), scopes);
+                String resource = form.getOrDefault("resource", client);
+                String token = TOKEN_EXCHANGE.equals(form.get("grant_type"))
+                        ? traded(issuer, client, resource, form.getOrDefault("subject_token", ""), scopes)
+                        : sign(KEY, issuer, client, resource, Map.of(), scopes);
                 answer(
                         exchange,
                         "{\"access_token\":\"" + token + "\",\"token_type\":\"Bearer\",\"expires_in\":300,"
@@ -117,6 +132,24 @@ public final class TestIssuer {
             return server;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    // Lesson 14-10 (RFC 8693): the token of the policyholder for one in their name, with the client as the actor, as
+    // the
+    // authorization server trades it. The subject token is read, not checked: these are tests of who sends the token.
+    private static String traded(String issuer, String client, String resource, String subject, String... scopes) {
+        try {
+            JWTClaimsSet person = SignedJWT.parse(subject).getJWTClaimsSet();
+            Map<String, Object> more = new HashMap<>();
+            more.put("act", Map.of("sub", client));
+            Object policyNumber = person.getClaim("policy_number");
+            if (policyNumber != null) {
+                more.put("policy_number", policyNumber);
+            }
+            return sign(KEY, issuer, person.getSubject(), resource, more, scopes);
+        } catch (java.text.ParseException e) {
+            throw new IllegalArgumentException("Not a JWT: the subject token", e);
         }
     }
 
