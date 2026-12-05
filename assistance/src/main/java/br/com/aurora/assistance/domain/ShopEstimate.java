@@ -2,16 +2,31 @@ package br.com.aurora.assistance.domain;
 
 import java.math.BigDecimal;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The estimate of a partner shop as the Aurora reads it: the reference of the shop, the items with their amounts, and
- * the total the shop informs. Nothing else the shop sends reaches the assistant (RN15, lesson 12-03).
+ * the total the shop informs. Nothing else the shop sends reaches the assistant (RN15, lesson 12-03), and what it does
+ * send reaches it only in a shape the Aurora knows (lesson 14-07).
  */
-public record ShopEstimate(String shopReference, List<Item> items, BigDecimal total) {
+public record ShopEstimate(@Nullable String shopReference, List<Item> items, BigDecimal total) {
 
-    public record Item(String description, BigDecimal amount) {}
+    /** An item of the estimate. A held item has the amount of the shop and the words of the Aurora. */
+    public record Item(String description, BigDecimal amount, boolean held) {
+
+        public static Item fromPartner(String description, BigDecimal amount) {
+            return PartnerText.itemDescription(description)
+                    .map(name -> new Item(name, amount, false))
+                    .orElseGet(() -> new Item(PartnerText.HELD, amount, true));
+        }
+    }
 
     public ShopEstimate {
         items = List.copyOf(items);
+    }
+
+    /** The estimate of a shop for a claim the Aurora asked about: the reference only if it is of that claim. */
+    public static ShopEstimate fromPartner(String claimNumber, String reference, List<Item> items, BigDecimal total) {
+        return new ShopEstimate(PartnerText.reference(reference, claimNumber).orElse(null), items, total);
     }
 }

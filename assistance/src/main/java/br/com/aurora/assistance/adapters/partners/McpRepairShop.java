@@ -47,10 +47,12 @@ public final class McpRepairShop implements RepairShop {
             return Optional.empty();
         }
         ShopAnswer answer = json.readValue(text, ShopAnswer.class);
-        return Optional.of(new ShopEstimate(
+        // RN15: the texts of the shop pass through the rule of the Aurora before the model reads them (lesson 14-07).
+        return Optional.of(ShopEstimate.fromPartner(
+                claimNumber,
                 answer.estimateNumber(),
                 answer.items().stream()
-                        .map(item -> new ShopEstimate.Item(item.description(), item.amount()))
+                        .map(item -> ShopEstimate.Item.fromPartner(item.description(), item.amount()))
                         .toList(),
                 answer.total()));
     }
