@@ -44,6 +44,7 @@ record ClaimView(
             case ClaimStatus.RepairAuthorized s -> s.indemnity().amount();
             case ClaimStatus.InRepair s -> s.indemnity().amount();
             case ClaimStatus.Completed s -> s.indemnity().amount();
+            case ClaimStatus.TotalLossProposed s -> s.indemnity().amount();
             case ClaimStatus.TotalLoss s -> s.indemnity().amount();
             case ClaimStatus.Indemnified s -> s.indemnity().amount();
             case ClaimStatus.Denied s -> null;

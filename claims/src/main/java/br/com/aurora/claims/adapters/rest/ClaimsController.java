@@ -6,6 +6,7 @@ import br.com.aurora.claims.application.AuthorizeRepairEstimate;
 import br.com.aurora.claims.application.AwaitAdjuster;
 import br.com.aurora.claims.application.ClaimNotFound;
 import br.com.aurora.claims.application.ClaimRepository;
+import br.com.aurora.claims.application.DeclareTotalLoss;
 import br.com.aurora.claims.application.RepairEstimateNotFound;
 import br.com.aurora.claims.application.RepairEstimateRepository;
 import br.com.aurora.claims.application.ReportClaim;
@@ -36,6 +37,7 @@ class ClaimsController {
     private final ReviseRepairEstimate reviseRepairEstimate;
     private final AuthorizeRepairEstimate authorizeRepairEstimate;
     private final AwaitAdjuster awaitAdjuster;
+    private final DeclareTotalLoss declareTotalLoss;
     private final ClaimRepository claims;
     private final RepairEstimateRepository estimates;
 
@@ -46,6 +48,7 @@ class ClaimsController {
             ReviseRepairEstimate reviseRepairEstimate,
             AuthorizeRepairEstimate authorizeRepairEstimate,
             AwaitAdjuster awaitAdjuster,
+            DeclareTotalLoss declareTotalLoss,
             ClaimRepository claims,
             RepairEstimateRepository estimates) {
         this.reportClaim = reportClaim;
@@ -54,6 +57,7 @@ class ClaimsController {
         this.reviseRepairEstimate = reviseRepairEstimate;
         this.authorizeRepairEstimate = authorizeRepairEstimate;
         this.awaitAdjuster = awaitAdjuster;
+        this.declareTotalLoss = declareTotalLoss;
         this.claims = claims;
         this.estimates = estimates;
     }
@@ -79,6 +83,16 @@ class ClaimsController {
     ResponseEntity<ClaimView> startInspection(@PathVariable UUID id) {
         startInspection.start(new ClaimId(id));
         return ResponseEntity.accepted().body(view(new ClaimId(id)));
+    }
+
+    /**
+     * RN02 (lesson 15-10): the adjuster declares the total loss the adjustment proposed. A second declaration, or one of
+     * a claim that was not proposed, is a conflict. Who may call this route is the work of module 13.
+     */
+    @PostMapping("/claims/{id}/total-loss-declaration")
+    ClaimView declareTotalLoss(@PathVariable UUID id) {
+        declareTotalLoss.declare(new ClaimId(id));
+        return view(new ClaimId(id));
     }
 
     @PostMapping("/claims/{id}/repair-estimates")

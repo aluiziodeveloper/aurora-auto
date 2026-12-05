@@ -30,12 +30,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** The back office with its real beans, over PostgreSQL: from the notice to the adjustment, through the event. */
+/**
+ * The back office with its real beans, over PostgreSQL: from the notice to the adjustment, through the event, and to the
+ * adjuster's declaration of the total loss, through the API (lesson 15-10).
+ */
 @SpringBootTest
+@AutoConfigureMockMvc
 @Testcontainers
 class BackofficeApplicationIT {
 
@@ -64,8 +71,14 @@ class BackofficeApplicationIT {
     @Autowired
     ClaimRepository claims;
 
+    @Autowired
+    MockMvcTester api;
+
     @Test
-    void theCompletedInspectionAdjustsTheClaim() {
+    // RN02 (lesson 15-10): the clean claim of a total loss, with no signal of RN16. The adjustment proposes it, and
+    // only
+    // the adjuster declares it, once. Before, the completed inspection declared it alone.
+    void rn02_theCompletedInspectionProposesTheTotalLossAndTheAdjusterDeclaresIt() {
         LocalDate yesterday = LocalDate.now().minusDays(1);
         policies.save(new Policy(
                 PolicyNumber.parse("AUR-2026-000123"),
@@ -86,6 +99,19 @@ class BackofficeApplicationIT {
 
         completeInspection.complete(inspection.id(), Money.of("47300.00"));
 
+        assertThat(claims.find(claim).orElseThrow().status())
+                .isEqualTo(new ClaimStatus.TotalLossProposed(Money.of("58400.00")));
+        String declaration = "/claims/" + claim.value() + "/total-loss-declaration";
+        assertThat(api.post().uri(declaration))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .extractingPath("$.status")
+                .isEqualTo("TotalLoss");
+        assertThat(api.post().uri(declaration))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("a claim TotalLoss cannot be declared a total loss");
         assertThat(claims.find(claim).orElseThrow().status())
                 .isEqualTo(new ClaimStatus.TotalLoss(Money.of("58400.00")));
     }

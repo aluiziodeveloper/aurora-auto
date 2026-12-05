@@ -15,6 +15,7 @@ import br.com.aurora.claims.domain.ClaimStatus.Indemnified;
 import br.com.aurora.claims.domain.ClaimStatus.RepairAuthorized;
 import br.com.aurora.claims.domain.ClaimStatus.Reported;
 import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
+import br.com.aurora.claims.domain.ClaimStatus.TotalLossProposed;
 import br.com.aurora.shared.domain.Money;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -118,7 +119,7 @@ public final class Claim {
     /**
      * The adjustment: the policy's assessment of the estimate decides the arrow out of adjustment (RN07). A loss the
      * policy does not cover is denied. RN16 (lesson 15-07; INC-15): a claim marked for review waits in adjustment, and
-     * the arrow out of it is a person's.
+     * the arrow out of it is a person's. RN02 (lesson 15-10): a total loss is only proposed; the adjuster declares it.
      */
     public void adjust(PolicyAssessment assessment) {
         if (!(status instanceof InAdjustment)) {
@@ -128,7 +129,7 @@ public final class Claim {
             return;
         }
         switch (assessment) {
-            case PolicyAssessment.TotalLossIndemnity total -> declareTotalLoss(total.indemnity());
+            case PolicyAssessment.TotalLossIndemnity total -> proposeTotalLoss(total.indemnity());
             case PolicyAssessment.RepairIndemnity repair -> authorizeRepair(repair.indemnity());
             case PolicyAssessment.NotCovered notCovered -> deny();
         }
@@ -142,12 +143,24 @@ public final class Claim {
         events.add(new RepairApproved(indemnity));
     }
 
-    public void declareTotalLoss(Money indemnity) {
+    /** RN02 (lesson 15-10): the total loss the policy assessed, waiting for the adjuster. No event: nothing happened. */
+    public void proposeTotalLoss(Money indemnity) {
         if (!(status instanceof InAdjustment)) {
+            throw refused("have a total loss proposed");
+        }
+        status = new TotalLossProposed(indemnity);
+    }
+
+    /**
+     * RN02 (lesson 15-10): the adjuster declares the proposed total loss, with the indemnity the policy assessed, once.
+     * Only here a claim becomes a total loss, and only from here it may be paid.
+     */
+    public void declareTotalLoss() {
+        if (!(status instanceof TotalLossProposed proposed)) {
             throw refused("be declared a total loss");
         }
-        status = new TotalLoss(indemnity);
-        events.add(new TotalLossDeclared(indemnity));
+        status = new TotalLoss(proposed.indemnity());
+        events.add(new TotalLossDeclared(proposed.indemnity()));
     }
 
     public void deny() {

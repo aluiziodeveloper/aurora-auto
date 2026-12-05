@@ -107,7 +107,10 @@ class AdjustmentGoldenMasterTest {
                 .adjust(new ClaimId(report.claim()), report.damageEstimate());
 
         return switch (claims.find(id).orElseThrow().status()) {
-            case ClaimStatus.TotalLoss total -> "TOTAL " + total.indemnity().amount();
+            // RN02 (lesson 15-10): the adjustment proposes the total loss; the amount is the same, and the person
+            // decides.
+            case ClaimStatus.TotalLossProposed total ->
+                "TOTAL " + total.indemnity().amount();
             case ClaimStatus.RepairAuthorized repair ->
                 "PARTIAL " + repair.indemnity().amount();
             case ClaimStatus.Denied denied -> "null 0.00";

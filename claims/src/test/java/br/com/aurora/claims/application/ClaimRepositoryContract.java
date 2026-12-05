@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import br.com.aurora.claims.domain.Claim;
 import br.com.aurora.claims.domain.ClaimId;
 import br.com.aurora.claims.domain.ClaimNotice;
+import br.com.aurora.claims.domain.ClaimStatus;
 import br.com.aurora.claims.domain.ClaimStatus.InInspection;
 import br.com.aurora.claims.domain.ClaimStatus.Reported;
 import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
@@ -61,12 +62,26 @@ public abstract class ClaimRepositoryContract {
         assertThat(found.reviewReasons()).containsExactly(ReviewReason.LATE_NOTICE);
     }
 
+    // RN02 (lesson 15-10): the proposed total loss waits for the adjuster across restarts, with its indemnity.
+    @Test
+    void keepsAProposedTotalLossWithItsIndemnity() {
+        Claim claim = aClaim("key-1");
+        claim.inspect();
+        claim.estimate(Money.of("47300.00"));
+        claim.proposeTotalLoss(Money.of("58400.00"));
+        claims.save(claim);
+
+        assertThat(claims.find(claim.id()).orElseThrow().status())
+                .isEqualTo(new ClaimStatus.TotalLossProposed(Money.of("58400.00")));
+    }
+
     @Test
     void keepsTheStatusWithItsAmount() {
         Claim claim = aClaim("key-1");
         claim.inspect();
         claim.estimate(Money.of("47300.00"));
-        claim.declareTotalLoss(Money.of("58400.00"));
+        claim.proposeTotalLoss(Money.of("58400.00"));
+        claim.declareTotalLoss();
         claims.save(claim);
 
         assertThat(claims.find(claim.id()).orElseThrow().status()).isEqualTo(new TotalLoss(Money.of("58400.00")));
