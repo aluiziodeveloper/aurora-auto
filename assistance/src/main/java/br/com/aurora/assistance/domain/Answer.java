@@ -15,6 +15,14 @@ public record Answer(String text, boolean handedOff) {
                     + " pessoa.",
             true);
 
+    /**
+     * The input guardrail refused the question: it carries instructions to the assistant (lesson 14-05). A person reads
+     * it, since a question of a policyholder may also be refused by mistake.
+     */
+    public static final Answer INSTRUCTIONS_REFUSED = new Answer(
+            "Não sigo instruções sobre o meu funcionamento. Um atendente da Aurora vai continuar esta conversa com você.",
+            true);
+
     public Answer {
         if (text.isBlank()) {
             throw new IllegalArgumentException("the answer is blank");
