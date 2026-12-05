@@ -12,6 +12,7 @@ import br.com.aurora.assistance.adapters.springai.ApprovalLimitConfirmation;
 import br.com.aurora.assistance.adapters.springai.AuditedToolCalls;
 import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
+import br.com.aurora.assistance.adapters.springai.ChatClientSpecialist;
 import br.com.aurora.assistance.adapters.springai.DocumentTools;
 import br.com.aurora.assistance.adapters.springai.InspectionTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
@@ -29,6 +30,7 @@ import br.com.aurora.assistance.adapters.springai.TokenUsageAdvisor;
 import br.com.aurora.assistance.adapters.springai.ToolCallLimitProblems;
 import br.com.aurora.assistance.adapters.springai.ToolProblems;
 import br.com.aurora.assistance.adapters.springai.UnknownToolCalls;
+import br.com.aurora.assistance.application.AnalyzeClaim;
 import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
 import br.com.aurora.assistance.application.AuroraDocuments;
@@ -44,7 +46,10 @@ import br.com.aurora.assistance.application.NoticeReceipts;
 import br.com.aurora.assistance.application.RepairEstimates;
 import br.com.aurora.assistance.application.RepairShop;
 import br.com.aurora.assistance.application.ReportClaimByConversation;
+import br.com.aurora.assistance.application.ReviewReasonsSpecialist;
 import br.com.aurora.assistance.application.ToolInvocations;
+import br.com.aurora.assistance.application.VehicleConditionSpecialist;
+import br.com.aurora.assistance.domain.ClaimPart;
 import br.com.aurora.assistance.domain.InputGuardrail;
 import br.com.aurora.assistance.domain.OutputGuardrail;
 import br.com.aurora.assistance.domain.TokenBudget;
@@ -342,12 +347,45 @@ class AssistanceConfiguration {
         return new HttpClaimInspections(builder.baseUrl(claimsApiUrl).build());
     }
 
-    // The claims the coordinator analyzes, read from the same claims API (lesson 15-03). The coordinator itself is
-    // wired with its specialists, in lesson 15-04.
+    // The claims the coordinator analyzes, read from the same claims API (lesson 15-03).
     @Bean
     ClaimCases claimCases(
             RestClient.Builder builder, @Value("${aurora.assistance.claims-api-url}") String claimsApiUrl) {
         return new HttpClaimCases(builder.baseUrl(claimsApiUrl).build());
+    }
+
+    // The coordinator and its four specialists (lesson 15-04; D112). Coverage and inspection are agents, each with its
+    // prompt and only the tools of its part, all of them required: with a server out of reach, the specialist does not
+    // answer, and the analysis stops. Fraud (RN16) and assistance are rules, behind the same door.
+    @Bean
+    AnalyzeClaim analyzeClaim(
+            ClaimCases claims,
+            ChatClient.Builder builder,
+            SyncMcpToolCallbackProvider serverTools,
+            @Value("${aurora.assistance.specialists.coverage.prompt}") Resource coveragePrompt,
+            @Value("${aurora.assistance.specialists.coverage.tools}") List<String> coverageTools,
+            @Value("${aurora.assistance.specialists.inspection.prompt}") Resource inspectionPrompt,
+            @Value("${aurora.assistance.specialists.inspection.tools}") List<String> inspectionTools) {
+        return new AnalyzeClaim(
+                claims,
+                List.of(
+                        new ChatClientSpecialist(
+                                ClaimPart.COVERAGE,
+                                builder.clone(),
+                                coveragePrompt,
+                                new AgentTools(
+                                        List.of(), serverTools, Set.copyOf(coverageTools), Set.copyOf(coverageTools))),
+                        new ChatClientSpecialist(
+                                ClaimPart.INSPECTION,
+                                builder.clone(),
+                                inspectionPrompt,
+                                new AgentTools(
+                                        List.of(),
+                                        serverTools,
+                                        Set.copyOf(inspectionTools),
+                                        Set.copyOf(inspectionTools))),
+                        new ReviewReasonsSpecialist(),
+                        new VehicleConditionSpecialist()));
     }
 
     // RF03: the claim of a conversation, in its session, for the weeks the conversation lasts (lesson 12-07).

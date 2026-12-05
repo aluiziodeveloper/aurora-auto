@@ -26,6 +26,7 @@ public final class HttpClaimCases implements ClaimCases {
             String policyNumber,
             String plate,
             LocalDate eventDate,
+            String vehicle,
             String status,
             @Nullable BigDecimal amount,
             Set<String> reviewReasons) {}
@@ -40,6 +41,7 @@ public final class HttpClaimCases implements ClaimCases {
                             found.policyNumber(),
                             found.plate(),
                             found.eventDate(),
+                            found.vehicle(),
                             found.status(),
                             found.amount(),
                             found.reviewReasons()));

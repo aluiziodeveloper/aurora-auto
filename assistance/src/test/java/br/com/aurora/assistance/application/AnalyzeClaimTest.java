@@ -29,6 +29,7 @@ class AnalyzeClaimTest {
             "AUR-2026-000321",
             "RIO4F27",
             LocalDate.parse("2026-12-04"),
+            "NEEDS_TOW",
             "TotalLoss",
             new BigDecimal("58400.00"),
             Set.of());
@@ -99,6 +100,7 @@ class AnalyzeClaimTest {
                 "AUR-2026-000321",
                 "RIO4F27",
                 INC_15.eventDate(),
+                "NEEDS_TOW",
                 "InAdjustment",
                 new BigDecimal("4300.00"),
                 Set.of());
@@ -107,6 +109,7 @@ class AnalyzeClaimTest {
                 "AUR-2026-000321",
                 "RIO4F27",
                 INC_15.eventDate(),
+                "NEEDS_TOW",
                 "InAdjustment",
                 new BigDecimal("4300.00"),
                 Set.of("EARLY_NOTICE"));
