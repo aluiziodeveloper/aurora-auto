@@ -1,5 +1,6 @@
 package br.com.aurora.assistance.adapters.spring;
 
+import br.com.aurora.assistance.adapters.claims.HttpClaimCases;
 import br.com.aurora.assistance.adapters.claims.HttpClaimInspections;
 import br.com.aurora.assistance.adapters.claims.HttpClaimNotices;
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
@@ -32,6 +33,7 @@ import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
 import br.com.aurora.assistance.application.AuroraDocuments;
 import br.com.aurora.assistance.application.AuthorizeRepair;
+import br.com.aurora.assistance.application.ClaimCases;
 import br.com.aurora.assistance.application.ClaimInspections;
 import br.com.aurora.assistance.application.ClaimNotices;
 import br.com.aurora.assistance.application.ConversationClaims;
@@ -338,6 +340,14 @@ class AssistanceConfiguration {
     ClaimInspections claimInspections(
             RestClient.Builder builder, @Value("${aurora.assistance.claims-api-url}") String claimsApiUrl) {
         return new HttpClaimInspections(builder.baseUrl(claimsApiUrl).build());
+    }
+
+    // The claims the coordinator analyzes, read from the same claims API (lesson 15-03). The coordinator itself is
+    // wired with its specialists, in lesson 15-04.
+    @Bean
+    ClaimCases claimCases(
+            RestClient.Builder builder, @Value("${aurora.assistance.claims-api-url}") String claimsApiUrl) {
+        return new HttpClaimCases(builder.baseUrl(claimsApiUrl).build());
     }
 
     // RF03: the claim of a conversation, in its session, for the weeks the conversation lasts (lesson 12-07).
