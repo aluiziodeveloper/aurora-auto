@@ -12,13 +12,24 @@
   </parent>
 
   <artifactId>repair-shop-server</artifactId>
-  <name>Partners · Oficina Centro · MCP server</name>
+  <name>Partners · Oficina Centro · MCP server and A2A agent</name>
   <description>The repair shop partner, another company, simulated (D22): no dependency on the Aurora</description>
 
   <dependencies>
     <dependency>
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
+    </dependency>
+    <!-- The agent of the shop over A2A (lesson 15-12), from the Spring AI community, on the a2a-java-sdk 1.4.0 -->
+    <dependency>
+      <groupId>org.springaicommunity</groupId>
+      <artifactId>spring-ai-a2a-server-autoconfigure</artifactId>
+      <version>${spring-ai-a2a.version}</version>
+    </dependency>
+    <!-- The autoconfiguration of the A2A server asks for the ChatClient class, even with an executor of its own -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-client-chat</artifactId>
     </dependency>
     <dependency>
       <groupId>org.jspecify</groupId>

@@ -7,3 +7,8 @@ spring:
         name: oficina-centro
         version: 1.4.2
         protocol: MODERN
+# The A2A agent of the shop (lesson 15-12). Without a TaskAuthorizationProvider the SDK refuses every task operation,
+# unless this is false: for now, anyone on the network of the shop reads any task (lesson 15-11).
+a2a:
+  authorization:
+    required: false

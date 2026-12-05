@@ -44,6 +44,7 @@ class RepairShopServerTest {
                 .web(WebApplicationType.NONE)
                 .run(
                         "--spring.ai.mcp.server.enabled=false",
+                        "--spring.ai.a2a.server.enabled=false",
                         "--spring.ai.mcp.client.streamable-http.connections.repair-shop.url=http://localhost:" + port,
                         "--spring.ai.mcp.client.streamable-http.connections.repair-shop.protocol=MODERN");
         List<SyncModernMcpConnection> connections = customer.<List<SyncModernMcpConnection>>getBeanProvider(

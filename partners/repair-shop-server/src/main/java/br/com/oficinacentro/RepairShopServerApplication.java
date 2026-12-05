@@ -4,8 +4,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * The MCP server of Oficina Centro. Another company: the Aurora does not write this catalog, and its code depends on
- * nothing of the Aurora (D22, lesson 11-11).
+ * The MCP server and the A2A agent of Oficina Centro. Another company: the Aurora does not write this catalog nor
+ * this agent, and its code depends on nothing of the Aurora (D22, lessons 11-11 and 15-12).
  */
 @SpringBootApplication
 public class RepairShopServerApplication {
