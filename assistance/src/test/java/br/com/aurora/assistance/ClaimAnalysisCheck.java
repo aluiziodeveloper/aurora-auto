@@ -47,6 +47,9 @@ import org.springframework.context.annotation.Primary;
 @Import({TestPolicyServer.class, TestAuroraServers.class})
 class ClaimAnalysisCheck {
 
+    // When the analysis started: each call prints when it started and ended, from here (lesson 15-06).
+    static volatile long started = System.nanoTime();
+
     static final UUID CLAIM = UUID.fromString("5b0c1f3e-7a2d-4c61-9e8f-0d4a6b2c3e15");
 
     static final ClaimCase INC_15 = new ClaimCase(
@@ -81,10 +84,12 @@ class ClaimAnalysisCheck {
                             .map(call -> call.name() + " " + call.arguments())
                             .toList();
                     System.out.printf(
-                            "  call: %d in, %d out, %d ms%s%n",
+                            "  call: %d in, %d out, %d ms (from %d to %d ms)%s%n",
                             usage.getPromptTokens(),
                             usage.getCompletionTokens(),
                             (System.nanoTime() - start) / 1_000_000,
+                            (start - started) / 1_000_000,
+                            (System.nanoTime() - started) / 1_000_000,
                             calls.isEmpty() ? "" : ", asks " + calls);
                     return response;
                 }
@@ -119,9 +124,9 @@ class ClaimAnalysisCheck {
         inspections.save(inspection);
 
         System.out.println("== the analysis of " + CLAIM);
-        long start = System.nanoTime();
+        started = System.nanoTime();
         ClaimAnalysis analysis = analyzeClaim.analyze(CLAIM);
-        System.out.printf("== done in %d ms%n", (System.nanoTime() - start) / 1_000_000);
+        System.out.printf("== done in %d ms%n", (System.nanoTime() - started) / 1_000_000);
         analysis.findings().forEach(finding -> {
             System.out.printf("  %s%n", finding.part());
             finding.facts().forEach((name, value) -> System.out.printf("    fact %s = %s%n", name, value));

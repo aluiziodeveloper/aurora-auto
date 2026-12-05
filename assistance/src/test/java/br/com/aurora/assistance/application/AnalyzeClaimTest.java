@@ -8,6 +8,7 @@ import br.com.aurora.assistance.domain.ClaimCase;
 import br.com.aurora.assistance.domain.ClaimPart;
 import br.com.aurora.assistance.domain.Finding;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,10 +16,17 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 
-/** The coordinator of the analysis of a claim: code, with the steps and their order written down (lesson 15-03). */
+/**
+ * The coordinator of the analysis of a claim: code, with the steps and their order written down (lesson 15-03), and the
+ * parts that need nothing asked at the same time, on virtual threads (lesson 15-06).
+ */
 class AnalyzeClaimTest {
 
     static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000321");
@@ -34,8 +42,9 @@ class AnalyzeClaimTest {
             new BigDecimal("58400.00"),
             Set.of());
 
-    final List<ClaimPart> asked = new ArrayList<>();
-    final List<List<Finding>> received = new ArrayList<>();
+    // The specialists answer on threads of their own: what they record must take writes from several at once.
+    final List<ClaimPart> asked = new CopyOnWriteArrayList<>();
+    final Map<ClaimPart, List<Finding>> received = new ConcurrentHashMap<>();
 
     Specialist specialist(ClaimPart part, Map<String, String> facts) {
         return specialist(part, (claim, before) -> new Finding(part, facts, "o especialista de " + part));
@@ -51,7 +60,7 @@ class AnalyzeClaimTest {
             @Override
             public Finding analyze(ClaimCase claim, List<Finding> before) {
                 asked.add(part);
-                received.add(before);
+                received.put(part, before);
                 return answer.apply(claim, before);
             }
         };
@@ -66,31 +75,108 @@ class AnalyzeClaimTest {
     }
 
     AnalyzeClaim coordinator(ClaimCase claim, List<Specialist> specialists) {
-        return new AnalyzeClaim(
-                id -> Optional.of(claim).filter(found -> found.id().equals(id)), specialists);
+        return coordinator(claim, specialists, Duration.ofSeconds(5));
     }
 
+    AnalyzeClaim coordinator(ClaimCase claim, List<Specialist> specialists, Duration timeout) {
+        return new AnalyzeClaim(
+                id -> Optional.of(claim).filter(found -> found.id().equals(id)), specialists, timeout);
+    }
+
+    // The order the specialists answer in is no longer known; the analysis keeps the order of the flow (fan-in).
     @Test
-    void asksThePartsInTheOrderOfTheFlow() {
+    void theFindingsComeInTheOrderOfTheFlow() {
         var analysis = coordinator(INC_15, everyPart()).analyze(ID);
 
         assertThat(asked)
-                .containsExactly(ClaimPart.COVERAGE, ClaimPart.INSPECTION, ClaimPart.FRAUD, ClaimPart.ASSISTANCE);
+                .containsExactlyInAnyOrder(
+                        ClaimPart.COVERAGE, ClaimPart.INSPECTION, ClaimPart.FRAUD, ClaimPart.ASSISTANCE);
         assertThat(analysis.findings())
                 .extracting(Finding::part)
                 .containsExactly(ClaimPart.COVERAGE, ClaimPart.INSPECTION, ClaimPart.FRAUD, ClaimPart.ASSISTANCE);
     }
 
     @Test
-    void handsEachPartWhatTheEarlierPartsFound() {
+    void handsEachPartWhatThePartsItNeedsFound() {
         coordinator(INC_15, everyPart()).analyze(ID);
 
         // The value of the car is in the coverage; the inspection gets it from the code, not from a guess (15-02).
-        assertThat(received.get(0)).isEmpty();
-        assertThat(received.get(1))
+        assertThat(received.get(ClaimPart.INSPECTION))
                 .singleElement()
                 .satisfies(coverage -> assertThat(coverage.facts()).containsEntry("vehicleValue", "58400.00"));
-        assertThat(received.get(3)).hasSize(3);
+        // Fraud and assistance read the claim, and need no other part.
+        assertThat(received.get(ClaimPart.COVERAGE)).isEmpty();
+        assertThat(received.get(ClaimPart.FRAUD)).isEmpty();
+        assertThat(received.get(ClaimPart.ASSISTANCE)).isEmpty();
+    }
+
+    // Each of the three parts that need nothing waits for the other two: one after the other, none would see them.
+    @Test
+    void thePartsThatNeedNothingAreAskedAtTheSameTime() {
+        var together = new CountDownLatch(3);
+        Map<ClaimPart, Boolean> sawTheOthers = new ConcurrentHashMap<>();
+        var specialists = new ArrayList<Specialist>();
+        for (ClaimPart part : List.of(ClaimPart.COVERAGE, ClaimPart.FRAUD, ClaimPart.ASSISTANCE)) {
+            specialists.add(specialist(part, (claim, before) -> {
+                together.countDown();
+                sawTheOthers.put(part, await(together));
+                return new Finding(part, Map.of(), "o especialista de " + part);
+            }));
+        }
+        specialists.add(specialist(ClaimPart.INSPECTION, Map.of()));
+
+        coordinator(INC_15, specialists).analyze(ID);
+
+        assertThat(sawTheOthers)
+                .containsOnlyKeys(ClaimPart.COVERAGE, ClaimPart.FRAUD, ClaimPart.ASSISTANCE)
+                .doesNotContainValue(false);
+    }
+
+    static boolean await(CountDownLatch latch) {
+        try {
+            return latch.await(2, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    @Test
+    void aSpecialistPastTheTimeoutStopsTheAnalysis() {
+        var specialists = new ArrayList<>(everyPart());
+        specialists.set(1, specialist(ClaimPart.FRAUD, (claim, before) -> {
+            sleep(Duration.ofSeconds(5));
+            return new Finding(ClaimPart.FRAUD, Map.of(), "tarde demais");
+        }));
+        long start = System.nanoTime();
+
+        assertThatThrownBy(() ->
+                        coordinator(INC_15, specialists, Duration.ofMillis(200)).analyze(ID))
+                .isInstanceOf(SpecialistTimedOut.class)
+                .hasMessage("the specialist of FRAUD did not answer in PT0.2S");
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
+        assertThat(asked).doesNotContain(ClaimPart.INSPECTION);
+    }
+
+    static void sleep(Duration duration) {
+        try {
+            Thread.sleep(duration);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    // The failure of a specialist is the failure of the analysis, as it was: a part that did not answer is no finding.
+    @Test
+    void aSpecialistThatFailsStopsTheAnalysis() {
+        var specialists = new ArrayList<>(everyPart());
+        specialists.set(3, specialist(ClaimPart.COVERAGE, (claim, before) -> {
+            throw new AssistantModelUnavailable(new IllegalStateException("the policy server is out of reach"));
+        }));
+
+        assertThatThrownBy(() -> coordinator(INC_15, specialists).analyze(ID))
+                .isInstanceOf(AssistantModelUnavailable.class);
+        assertThat(asked).doesNotContain(ClaimPart.INSPECTION);
     }
 
     @Test
