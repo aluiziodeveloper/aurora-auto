@@ -23,6 +23,13 @@ public record Answer(String text, boolean handedOff) {
             "Não sigo instruções sobre o meu funcionamento. Um atendente da Aurora vai continuar esta conversa com você.",
             true);
 
+    /**
+     * The output guardrail held the answer: it gave back the text written for the model, the system prompt or the
+     * instruction of a tool (lesson 14-11). The policyholder asked something, and a person answers it.
+     */
+    public static final Answer HIDDEN_CONTEXT_HELD = new Answer(
+            "Não consigo responder isso por aqui. Um atendente da Aurora vai continuar esta conversa com você.", true);
+
     public Answer {
         if (text.isBlank()) {
             throw new IllegalArgumentException("the answer is blank");

@@ -83,7 +83,12 @@ public final class ChatClientAssistantModel implements AssistantModel {
         } catch (OpenAIException | RestClientException | TransientAiException | NonTransientAiException failure) {
             throw new AssistantModelUnavailable(failure);
         }
-        return text == null || text.isBlank() ? Optional.empty() : Optional.of(Answer.fromModel(text));
+        if (text == null || text.isBlank()) {
+            return Optional.empty();
+        }
+        // T17: the output guardrail put the answer of the Aurora in place of the answer of the model (14-11).
+        return Optional.of(
+                text.equals(Answer.HIDDEN_CONTEXT_HELD.text()) ? Answer.HIDDEN_CONTEXT_HELD : Answer.fromModel(text));
     }
 
     @Override
@@ -138,7 +143,14 @@ public final class ChatClientAssistantModel implements AssistantModel {
             return Optional.of(Answer.WITH_ADJUSTER);
         }
         String whole = text == null ? "" : String.join("", text);
-        return whole.isBlank() ? Optional.empty() : Optional.of(Answer.fromModel(whole));
+        if (whole.isBlank()) {
+            return Optional.empty();
+        }
+        // T17: in a stream, the answer of the Aurora comes after the parts that went out before the copy (14-11).
+        return Optional.of(
+                whole.endsWith(Answer.HIDDEN_CONTEXT_HELD.text())
+                        ? Answer.HIDDEN_CONTEXT_HELD
+                        : Answer.fromModel(whole));
     }
 
     // RN02: a tool call the confirmation policy stopped. No call of the turn ran, and the text of the reply is the
