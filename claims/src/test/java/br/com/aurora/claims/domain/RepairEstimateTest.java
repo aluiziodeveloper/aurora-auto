@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import br.com.aurora.claims.domain.EstimateStatus.Authorized;
+import br.com.aurora.claims.domain.EstimateStatus.AwaitingAdjuster;
 import br.com.aurora.claims.domain.EstimateStatus.Open;
 import br.com.aurora.claims.domain.EstimateStatus.Superseded;
 import br.com.aurora.shared.domain.Money;
@@ -71,7 +72,56 @@ class RepairEstimateTest {
 
         assertThatIllegalStateException()
                 .isThrownBy(authorized::authorize)
-                .withMessage("Only an open estimate can be authorized");
+                .withMessage("Only an open estimate, or one that waits for the adjuster, can be authorized");
         assertThat(authorized.status()).isEqualTo(new Authorized());
+    }
+
+    // RN02 (lesson 15-09): above the limit, the request for the adjuster parks the estimate; asked twice, it is one.
+    @Test
+    void rn02_anEstimateAboveTheLimitWaitsForTheAdjuster() {
+        RepairEstimate estimate = anEstimateOf("7800.00");
+
+        estimate.awaitAdjuster();
+        estimate.awaitAdjuster();
+
+        assertThat(estimate.status()).isEqualTo(new AwaitingAdjuster());
+    }
+
+    // RN11: while the adjuster decides, the estimate does not change under the decision (ADR 0007).
+    @Test
+    void rn11_anEstimateThatWaitsForTheAdjusterIsNotRevised() {
+        RepairEstimate estimate = anEstimateOf("7800.00");
+        estimate.awaitAdjuster();
+
+        assertThatIllegalStateException()
+                .isThrownBy(() -> estimate.revise(SECOND, Money.of("9400.00")))
+                .withMessage("This estimate waits for the adjuster; it changes after the decision");
+        assertThat(estimate.amount()).isEqualTo(Money.of("7800.00"));
+    }
+
+    @Test
+    void rn02_theAdjusterAuthorizesOnce() {
+        RepairEstimate estimate = anEstimateOf("7800.00");
+        estimate.awaitAdjuster();
+
+        estimate.authorize();
+
+        assertThat(estimate.status()).isEqualTo(new Authorized());
+        assertThatIllegalStateException().isThrownBy(estimate::authorize);
+        assertThatIllegalStateException()
+                .isThrownBy(estimate::awaitAdjuster)
+                .withMessage("Only an open estimate can wait for the adjuster");
+    }
+
+    // A repository brings the estimate back as it was saved, with no event to publish (lesson 15-09).
+    @Test
+    void anEstimateIsRestoredAsItWasSaved() {
+        RepairEstimate restored = RepairEstimate.restore(
+                SECOND, CLAIM, "Oficina Boa Viagem", Money.of("9400.00"), FIRST, new AwaitingAdjuster());
+
+        assertThat(restored.status()).isEqualTo(new AwaitingAdjuster());
+        assertThat(restored.replaces()).contains(FIRST);
+        assertThat(restored.amount()).isEqualTo(Money.of("9400.00"));
+        assertThat(restored.pullEvents()).isEmpty();
     }
 }

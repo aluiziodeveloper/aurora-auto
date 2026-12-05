@@ -19,19 +19,39 @@ public final class AuthorizeRepair {
 
     public RepairAuthorization authorize(String estimateId) {
         Optional<UUID> id = parse(estimateId);
-        RepairAuthorization.Status status =
-                id.isEmpty() ? RepairAuthorization.Status.INVALID_ESTIMATE_ID : estimates.authorize(id.get());
-        return new RepairAuthorization(estimateId, status);
+        if (id.isEmpty()) {
+            return new RepairAuthorization(estimateId, RepairAuthorization.Status.INVALID_ESTIMATE_ID);
+        }
+        // RN02 (lesson 15-09): the adjuster authorized it in the back office; the model reads the decision as data.
+        if (estimates.find(id.get()).map(RepairEstimate::status).orElse(null) == RepairEstimate.Status.AUTHORIZED) {
+            return new RepairAuthorization(estimateId, RepairAuthorization.Status.AUTHORIZED);
+        }
+        return new RepairAuthorization(estimateId, estimates.authorize(id.get()));
+    }
+
+    /** RN02 (lesson 15-09): whether an adjuster already authorized the estimate, in the claims context. */
+    public boolean adjusterAuthorized(String estimateId) {
+        return parse(estimateId)
+                .flatMap(estimates::find)
+                .map(estimate -> estimate.status() == RepairEstimate.Status.AUTHORIZED)
+                .orElse(false);
+    }
+
+    /** RN02 (lesson 15-09): the call that waits for an adjuster becomes a request the claims context keeps. */
+    public void requestAdjuster(String estimateId) {
+        parse(estimateId).ifPresent(estimates::awaitAdjuster);
     }
 
     /**
      * Whether an adjuster decides the authorization. The amount is the one the shop sent, kept by the claims context,
-     * and never one the model wrote. An estimate that does not exist needs no one: the authorization only says so.
+     * and never one the model wrote. An estimate that does not exist needs no one: the authorization only says so. One
+     * the adjuster already authorized needs no one either: the decision is there (lesson 15-09).
      */
     public boolean needsAdjuster(String estimateId) {
         return parse(estimateId)
                 .flatMap(estimates::find)
-                .map(estimate -> estimate.approver() == RepairEstimate.Approver.ADJUSTER)
+                .map(estimate -> estimate.approver() == RepairEstimate.Approver.ADJUSTER
+                        && estimate.status() != RepairEstimate.Status.AUTHORIZED)
                 .orElse(false);
     }
 

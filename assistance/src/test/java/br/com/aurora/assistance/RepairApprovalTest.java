@@ -108,7 +108,8 @@ class RepairApprovalTest {
                 ConversationId.newOne(), new Question("Pode autorizar o reparo do orçamento " + LARGE + "?"));
 
         assertThat(answer).isEqualTo(Answer.WITH_ADJUSTER);
-        assertThat(estimates.find(LARGE).orElseThrow().status()).isEqualTo(RepairEstimate.Status.OPEN);
+        // Not authorized, and parked in the back office for the adjuster: the request outlives this process (15-09).
+        assertThat(estimates.find(LARGE).orElseThrow().status()).isEqualTo(RepairEstimate.Status.AWAITING_ADJUSTER);
         assertThat(model.prompts()).hasSize(1);
     }
 
@@ -127,7 +128,7 @@ class RepairApprovalTest {
 
         assertThat(answer).isEqualTo(Answer.WITH_ADJUSTER);
         assertThat(parts).isEmpty();
-        assertThat(estimates.find(LARGE).orElseThrow().status()).isEqualTo(RepairEstimate.Status.OPEN);
+        assertThat(estimates.find(LARGE).orElseThrow().status()).isEqualTo(RepairEstimate.Status.AWAITING_ADJUSTER);
     }
 
     // The session answers a call with no result with a fixed text in English, before the next turn; the Aurora answers
@@ -148,5 +149,33 @@ class RepairApprovalTest {
                         .map(ToolResponseMessage.ToolResponse::responseData))
                 .noneMatch(result -> result.contains("No result was recorded"))
                 .anyMatch(result -> result.startsWith("{\"problem\":\"O pedido de autorização"));
+    }
+
+    // RN02 (lesson 15-09): the adjuster authorized in the back office, and the next turn starts with the decision, as
+    // the data of authorizeRepair, before the model reads anything. In the check, the model answered from the history
+    // instead of asking again. The decision goes into the conversation once.
+    @Test
+    void theTurnAfterTheAdjusterDecidesStartsWithTheDecision() {
+        ConversationId conversation = ConversationId.newOne();
+        model = ScriptedChatModel.of(toolCall("authorizeRepair", "{\"estimateId\": \"" + LARGE + "\"}"));
+        answerQuestion.answer(conversation, new Question("Pode autorizar o reparo do orçamento " + LARGE + "?"));
+        estimates.save(estimates.find(LARGE).orElseThrow().authorized());
+        model = ScriptedChatModel.of(text("Sim, o reparo de R$ 7.800,00 está autorizado."), text("De nada."));
+
+        Answer answer = answerQuestion.answer(conversation, new Question("E agora, já está autorizado?"));
+        answerQuestion.answer(conversation, new Question("Obrigado."));
+
+        assertThat(answer.text()).isEqualTo("Sim, o reparo de R$ 7.800,00 está autorizado.");
+        assertThat(decisionsIn(model.prompts().getFirst())).isEqualTo(1);
+        assertThat(decisionsIn(model.prompts().getLast())).isEqualTo(1);
+    }
+
+    private static long decisionsIn(Prompt prompt) {
+        return prompt.getInstructions().stream()
+                .filter(ToolResponseMessage.class::isInstance)
+                .map(ToolResponseMessage.class::cast)
+                .flatMap(message -> message.getResponses().stream())
+                .filter(result -> result.responseData().contains("AUTHORIZED"))
+                .count();
     }
 }

@@ -12,4 +12,10 @@ public interface RepairEstimates {
 
     /** AUTHORIZED, NOT_OPEN or UNKNOWN_ESTIMATE. */
     RepairAuthorization.Status authorize(UUID id);
+
+    /**
+     * RN02 (lesson 15-09): asks an adjuster to decide the estimate. The claims context keeps the request, so it outlives
+     * this process; the same request twice is one.
+     */
+    void awaitAdjuster(UUID id);
 }

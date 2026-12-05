@@ -1,11 +1,11 @@
 package br.com.aurora.claims.adapters.spring;
 
 import br.com.aurora.claims.adapters.inspection.InspectionContextGateway;
-import br.com.aurora.claims.adapters.memory.InMemoryRepairEstimateRepository;
 import br.com.aurora.claims.adapters.policy.PolicyContextGateway;
 import br.com.aurora.claims.adapters.roadside.LoggingRoadsideAssistance;
 import br.com.aurora.claims.application.AdjustClaim;
 import br.com.aurora.claims.application.AuthorizeRepairEstimate;
+import br.com.aurora.claims.application.AwaitAdjuster;
 import br.com.aurora.claims.application.ClaimEventPublisher;
 import br.com.aurora.claims.application.ClaimRepository;
 import br.com.aurora.claims.application.PayIndemnity;
@@ -51,11 +51,6 @@ class ClaimsConfiguration {
     }
 
     @Bean
-    RepairEstimateRepository repairEstimateRepository() {
-        return new InMemoryRepairEstimateRepository();
-    }
-
-    @Bean
     ReportClaim reportClaim(
             ClaimRepository claims, PolicyContextGateway policies, ClaimEventPublisher publisher, Clock clock) {
         return new ReportClaim(claims, policies, new LoggingRoadsideAssistance(), publisher, clock);
@@ -95,6 +90,11 @@ class ClaimsConfiguration {
     @Bean
     AuthorizeRepairEstimate authorizeRepairEstimate(RepairEstimateRepository estimates) {
         return new AuthorizeRepairEstimate(estimates);
+    }
+
+    @Bean
+    AwaitAdjuster awaitAdjuster(RepairEstimateRepository estimates) {
+        return new AwaitAdjuster(estimates);
     }
 
     @Bean

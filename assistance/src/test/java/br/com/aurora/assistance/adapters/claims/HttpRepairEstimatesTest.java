@@ -58,4 +58,26 @@ class HttpRepairEstimatesTest {
         assertThat(estimates.authorize(ID)).isEqualTo(RepairAuthorization.Status.NOT_OPEN);
         assertThat(estimates.authorize(ID)).isEqualTo(RepairAuthorization.Status.UNKNOWN_ESTIMATE);
     }
+
+    // RN02 (lesson 15-09): the estimate the assistant parked for the adjuster, and the request that parks it.
+    @Test
+    void readsAnEstimateThatWaitsForTheAdjuster() {
+        api.expect(requestTo("http://backoffice/repair-estimates/" + ID))
+                .andRespond(withSuccess("""
+                        {"id": "%s", "claim": "00000000-0000-0000-0000-000000000001", "shop": "Oficina Central",
+                         "amount": 7800.00, "status": "AwaitingAdjuster", "approver": "ADJUSTER"}""".formatted(ID), MediaType.APPLICATION_JSON));
+
+        assertThat(estimates.find(ID).orElseThrow().status()).isEqualTo(RepairEstimate.Status.AWAITING_ADJUSTER);
+    }
+
+    @Test
+    void asksTheAdjusterToDecide() {
+        api.expect(requestTo("http://backoffice/repair-estimates/" + ID + "/adjuster-request"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+
+        estimates.awaitAdjuster(ID);
+
+        api.verify();
+    }
 }

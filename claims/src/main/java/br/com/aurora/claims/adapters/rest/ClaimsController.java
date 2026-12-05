@@ -3,6 +3,7 @@ package br.com.aurora.claims.adapters.rest;
 import static br.com.aurora.claims.adapters.rest.ReportClaimRequest.required;
 
 import br.com.aurora.claims.application.AuthorizeRepairEstimate;
+import br.com.aurora.claims.application.AwaitAdjuster;
 import br.com.aurora.claims.application.ClaimNotFound;
 import br.com.aurora.claims.application.ClaimRepository;
 import br.com.aurora.claims.application.RepairEstimateNotFound;
@@ -34,6 +35,7 @@ class ClaimsController {
     private final SubmitRepairEstimate submitRepairEstimate;
     private final ReviseRepairEstimate reviseRepairEstimate;
     private final AuthorizeRepairEstimate authorizeRepairEstimate;
+    private final AwaitAdjuster awaitAdjuster;
     private final ClaimRepository claims;
     private final RepairEstimateRepository estimates;
 
@@ -43,6 +45,7 @@ class ClaimsController {
             SubmitRepairEstimate submitRepairEstimate,
             ReviseRepairEstimate reviseRepairEstimate,
             AuthorizeRepairEstimate authorizeRepairEstimate,
+            AwaitAdjuster awaitAdjuster,
             ClaimRepository claims,
             RepairEstimateRepository estimates) {
         this.reportClaim = reportClaim;
@@ -50,6 +53,7 @@ class ClaimsController {
         this.submitRepairEstimate = submitRepairEstimate;
         this.reviseRepairEstimate = reviseRepairEstimate;
         this.authorizeRepairEstimate = authorizeRepairEstimate;
+        this.awaitAdjuster = awaitAdjuster;
         this.claims = claims;
         this.estimates = estimates;
     }
@@ -111,6 +115,16 @@ class ClaimsController {
     @PostMapping("/repair-estimates/{id}/authorization")
     ResponseEntity<Void> authorizeEstimate(@PathVariable UUID id) {
         authorizeRepairEstimate.authorize(new RepairEstimateId(id));
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * RN02 (lesson 15-09): the assistant asks an adjuster to decide an estimate above the limit. The estimate waits,
+     * saved, and the shop cannot change it until the decision. The same request twice is one.
+     */
+    @PostMapping("/repair-estimates/{id}/adjuster-request")
+    ResponseEntity<Void> awaitAdjuster(@PathVariable UUID id) {
+        awaitAdjuster.await(new RepairEstimateId(id));
         return ResponseEntity.noContent().build();
     }
 

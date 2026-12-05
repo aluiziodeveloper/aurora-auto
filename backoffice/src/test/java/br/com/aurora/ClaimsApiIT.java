@@ -248,6 +248,35 @@ class ClaimsApiIT {
                 .extractingPath("$.status")
                 .isEqualTo("Authorized");
         assertThat(again).hasStatus(HttpStatus.CONFLICT);
-        assertThat(again).bodyJson().extractingPath("$.detail").isEqualTo("Only an open estimate can be authorized");
+        assertThat(again)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Only an open estimate, or one that waits for the adjuster, can be authorized");
+    }
+
+    // RN02 (lesson 15-09): the assistant parks the estimate for the adjuster, the shop cannot change it meanwhile, and
+    // the adjuster's authorization counts once. Asked twice, the request is one.
+    @Test
+    void rn02_anEstimateWaitsForTheAdjusterAndIsAuthorizedOnce() {
+        String estimate = anEstimateOf("7800.00");
+
+        MvcTestResult requested = api.post().uri(estimate + "/adjuster-request").exchange();
+        MvcTestResult again = api.post().uri(estimate + "/adjuster-request").exchange();
+        MvcTestResult revised = api.post()
+                .uri(estimate + "/revisions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"amount\": 9200.00}")
+                .exchange();
+
+        assertThat(requested).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(again).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(api.get().uri(estimate).exchange())
+                .bodyJson()
+                .extractingPath("$.status")
+                .isEqualTo("AwaitingAdjuster");
+        assertThat(revised).hasStatus(HttpStatus.CONFLICT);
+        assertThat(api.post().uri(estimate + "/authorization").exchange()).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(api.post().uri(estimate + "/authorization").exchange()).hasStatus(HttpStatus.CONFLICT);
+        assertThat(api.post().uri(estimate + "/adjuster-request").exchange()).hasStatus(HttpStatus.CONFLICT);
     }
 }
