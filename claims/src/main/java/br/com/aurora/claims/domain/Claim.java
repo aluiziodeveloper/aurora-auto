@@ -117,9 +117,16 @@ public final class Claim {
 
     /**
      * The adjustment: the policy's assessment of the estimate decides the arrow out of adjustment (RN07). A loss the
-     * policy does not cover is denied.
+     * policy does not cover is denied. RN16 (lesson 15-07; INC-15): a claim marked for review waits in adjustment, and
+     * the arrow out of it is a person's.
      */
     public void adjust(PolicyAssessment assessment) {
+        if (!(status instanceof InAdjustment)) {
+            throw refused("be adjusted");
+        }
+        if (!reviewReasons.isEmpty()) {
+            return;
+        }
         switch (assessment) {
             case PolicyAssessment.TotalLossIndemnity total -> declareTotalLoss(total.indemnity());
             case PolicyAssessment.RepairIndemnity repair -> authorizeRepair(repair.indemnity());

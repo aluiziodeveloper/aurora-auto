@@ -4,17 +4,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.com.aurora.claims.adapters.memory.InMemoryClaimRepository;
+import br.com.aurora.claims.adapters.memory.InMemoryRepairEstimateRepository;
+import br.com.aurora.claims.domain.Claim;
 import br.com.aurora.claims.domain.ClaimEvent.ClaimReported;
 import br.com.aurora.claims.domain.ClaimEvent.IndemnityPaid;
+import br.com.aurora.claims.domain.ClaimEvent.MarkedForReview;
 import br.com.aurora.claims.domain.ClaimEvent.RepairApproved;
 import br.com.aurora.claims.domain.ClaimEvent.TotalLossDeclared;
 import br.com.aurora.claims.domain.ClaimId;
+import br.com.aurora.claims.domain.ClaimStatus.InAdjustment;
 import br.com.aurora.claims.domain.ClaimStatus.InInspection;
 import br.com.aurora.claims.domain.ClaimStatus.Indemnified;
 import br.com.aurora.claims.domain.ClaimStatus.RepairAuthorized;
 import br.com.aurora.claims.domain.IdempotencyKey;
 import br.com.aurora.claims.domain.PolicyAssessment;
 import br.com.aurora.claims.domain.PolicyCover;
+import br.com.aurora.claims.domain.ReviewReason;
 import br.com.aurora.claims.domain.VehicleCondition;
 import br.com.aurora.shared.domain.Money;
 import java.time.Clock;
@@ -23,6 +28,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +52,18 @@ class AdjustmentFlowTest {
             ? new PolicyAssessment.RepairIndemnity(estimate.minus(Money.of("2500.00")))
             : new PolicyAssessment.TotalLossIndemnity(Money.of("58400.00"));
 
-    private final AdjustClaim adjustClaim = new AdjustClaim(claims, policy, published::add, CLOCK);
+    /** The policy started on 2026-01-10, as in every lesson of the course; INC-15 moves it. */
+    private LocalDate coverageStart = LocalDate.of(2026, 1, 10);
+
+    private final ScreenClaim screenClaim = new ScreenClaim(
+            claims,
+            policyNumber -> coverageStart,
+            claim -> Optional.empty(),
+            new InMemoryRepairEstimateRepository(),
+            published::add,
+            CLOCK);
+
+    private final AdjustClaim adjustClaim = new AdjustClaim(claims, screenClaim, policy, published::add, CLOCK);
     private final PayIndemnity payIndemnity = new PayIndemnity(claims, published::add, CLOCK);
 
     private ClaimId aReportedClaim() {
@@ -96,6 +113,25 @@ class AdjustmentFlowTest {
         assertThat(published)
                 .extracting(PublishedEvent::event)
                 .hasExactlyElementsOfTypes(ClaimReported.class, TotalLossDeclared.class, IndemnityPaid.class);
+    }
+
+    // INC-15 (lessons 15-01 and 15-07): a policy that began three days before the accident, and an estimate of a total
+    // loss. The adjustment screens the claim with the signals of RN16 first; marked, it waits in adjustment for a
+    // person.
+    @Test
+    void inc15_theAdjustmentScreensTheClaimBeforeTheArrow() {
+        coverageStart = LocalDate.of(2026, 10, 30);
+        ClaimId id = aReportedClaim();
+        startInspection.start(id);
+
+        adjustClaim.adjust(id, Money.of("47300.00"));
+
+        Claim claim = claims.find(id).orElseThrow();
+        assertThat(claim.reviewReasons()).containsExactly(ReviewReason.EARLY_NOTICE);
+        assertThat(claim.status()).isEqualTo(new InAdjustment(Money.of("47300.00")));
+        assertThat(published)
+                .extracting(PublishedEvent::event)
+                .hasExactlyElementsOfTypes(ClaimReported.class, MarkedForReview.class);
     }
 
     @Test
