@@ -30,7 +30,7 @@ class HttpClaimCasesTest {
         api.expect(requestTo("http://backoffice/claims/" + ID))
                 .andRespond(withSuccess("""
                         {"id": "%s", "policyNumber": "AUR-2026-000321", "plate": "RIO4F27",
-                         "eventDate": "2026-12-04", "status": "TotalLoss", "amount": 58400.00,
+                         "eventDate": "2026-12-04", "vehicle": "NEEDS_TOW", "status": "TotalLoss", "amount": 58400.00,
                          "reviewReasons": ["EARLY_NOTICE"]}""".formatted(ID), MediaType.APPLICATION_JSON));
 
         assertThat(claims.find(ID))
@@ -39,6 +39,7 @@ class HttpClaimCasesTest {
                         "AUR-2026-000321",
                         "RIO4F27",
                         LocalDate.parse("2026-12-04"),
+                        "NEEDS_TOW",
                         "TotalLoss",
                         new BigDecimal("58400.00"),
                         Set.of("EARLY_NOTICE")));
@@ -49,7 +50,7 @@ class HttpClaimCasesTest {
         api.expect(requestTo("http://backoffice/claims/" + ID))
                 .andRespond(withSuccess("""
                         {"id": "%s", "policyNumber": "AUR-2026-000321", "plate": "RIO4F27",
-                         "eventDate": "2026-12-04", "status": "InInspection", "amount": null,
+                         "eventDate": "2026-12-04", "vehicle": "NEEDS_TOW", "status": "InInspection", "amount": null,
                          "reviewReasons": []}""".formatted(ID), MediaType.APPLICATION_JSON));
 
         assertThat(claims.find(ID)).hasValueSatisfying(claim -> {

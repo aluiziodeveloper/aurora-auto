@@ -126,6 +126,15 @@ aurora:
       # After the notice, the inspection of its claim (RF03; lesson 12-07).
       notice:
         tools: reportClaim, scheduleInspection
+    # The specialists of the analysis of a claim (lesson 15-04; D112): an agent where there is something to read, with
+    # its prompt and only the tools of its part, every one of them required. Fraud (RN16) and assistance are rules.
+    specialists:
+      coverage:
+        prompt: classpath:prompts/specialist-coverage-v1.st
+        tools: aurora_policy_checkCoverage, aurora_policy_listCoverages
+      inspection:
+        prompt: classpath:prompts/specialist-inspection-v1.st
+        tools: aurora_inspection_inspectionStatus
     notice-extraction-prompt: classpath:prompts/notice-extraction-v2.st
     # The prompt of the notice agent (lesson 12-06). v1 asked again for a date said as "ontem" or "hoje", and took a
     # question about the tow for a notice; v2 passes the word to the tool, sends a question to the assistant, and

@@ -84,6 +84,8 @@ class ClaimsApiIT {
         assertThat(created).hasStatus(HttpStatus.CREATED);
         assertThat(created).headers().containsHeader("Location");
         assertThat(created).bodyJson().extractingPath("$.status").isEqualTo("Reported");
+        // What the insured said about the car: the specialist of assistance reads it (lesson 15-04).
+        assertThat(created).bodyJson().extractingPath("$.vehicle").isEqualTo("DRIVABLE");
         assertThat(api.get().uri(created.getResponse().getHeader("Location")))
                 .bodyJson()
                 .extractingPath("$.plate")
