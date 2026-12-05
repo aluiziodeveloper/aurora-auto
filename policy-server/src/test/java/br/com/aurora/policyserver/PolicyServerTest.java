@@ -320,6 +320,30 @@ class PolicyServerTest {
                 .isEqualTo("Resource not found");
     }
 
+    // Lesson 14-10 (T20): the assistance was the confused deputy of 14-09, and read, with its own token, every policy
+    // whose number a conversation wrote. By itself, it now reads no policy: in a conversation, it reads in the name of
+    // the policyholder, with the token traded for this server. The adjuster still decides on any claim.
+    @Test
+    void theAssistanceByItselfReadsNoPolicy() {
+        aPolicy("AUR-2026-000124");
+        String assistance = TestIssuer.token("aurora-assistance", RESOURCE, SCOPES);
+
+        assertThat(checkCoverageAs(assistance, "AUR-2026-000124"))
+                .startsWith("{\"problem\":\"Não existe apólice com o número AUR-2026-000124.");
+        assertThat(checkCoverageAs(TestIssuer.token("aurora-adjuster", RESOURCE, SCOPES), "AUR-2026-000124"))
+                .doesNotContain("problem");
+    }
+
+    @Test
+    void inTheNameOfMariaTheAssistanceReadsHerPolicyAndNotTheNeighbors() {
+        aPolicy("AUR-2026-000124");
+        String onBehalf = TestIssuer.onBehalf("maria", "AUR-2026-000123", "aurora-assistance", RESOURCE, SCOPES);
+
+        assertThat(checkCoverageAs(onBehalf, "AUR-2026-000123")).doesNotContain("problem");
+        assertThat(checkCoverageAs(onBehalf, "AUR-2026-000124"))
+                .startsWith("{\"problem\":\"Não existe apólice com o número AUR-2026-000124.");
+    }
+
     private JsonNode readAs(String token, String number) {
         return requestAs(
                 token,
@@ -383,7 +407,7 @@ class PolicyServerTest {
     }
 
     private JsonNode request(String version, String method, @Nullable String name, String params) {
-        return requestAs(TestIssuer.token("aurora-assistance", RESOURCE, SCOPES), version, method, name, params);
+        return requestAs(TestIssuer.token("aurora-adjuster", RESOURCE, SCOPES), version, method, name, params);
     }
 
     // Lesson 13-08: the same request, with the token of who asks.

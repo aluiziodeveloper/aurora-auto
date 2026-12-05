@@ -246,7 +246,7 @@ class InspectionServerTest {
     }
 
     private JsonNode request(String version, String method, @Nullable String name, String params) {
-        return requestAs(TestIssuer.token("aurora-assistance", RESOURCE, SCOPES), version, method, name, params);
+        return requestAs(TestIssuer.token("aurora-adjuster", RESOURCE, SCOPES), version, method, name, params);
     }
 
     // Lesson 13-08: the same request, with the token of who asks.

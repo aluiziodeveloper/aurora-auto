@@ -3,10 +3,18 @@ package br.com.aurora.authorizationserver;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +57,13 @@ import tools.jackson.databind.json.JsonMapper;
 class AuthorizationServerTest {
 
     static final String POLICY_SERVER = "http://policy-server:8080/mcp";
+
+    // Where the app sends the questions of the policyholder: the channel of the assistance (module 15).
+    static final String ASSISTANCE = "http://assistance:8080";
+
+    static final String TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
+
+    static final String ACCESS_TOKEN = "urn:ietf:params:oauth:token-type:access_token";
 
     @LocalServerPort
     int port;
@@ -148,6 +163,128 @@ class AuthorizationServerTest {
                 .containsEntry("policy_number", "AUR-2026-000123");
         assertThat(claimsOfAToken(AuthorizationGrantType.CLIENT_CREDENTIALS, "aurora-assistance"))
                 .doesNotContainKey("policy_number");
+    }
+
+    // Lesson 14-10 (RFC 8693): the assistance trades the token Maria gave it for one for the policy server, in her
+    // name. Her policy, as in the token of the app, and the assistance as the actor (act): delegation, not a disguise.
+    @Test
+    void theAssistanceTradesThePolicyholderTokenForOneInHerName() {
+        String maria = loginAsMaria(ASSISTANCE);
+        String own = token("aurora-assistance", "assistance-secret", "policy.coverage.read", POLICY_SERVER);
+
+        String answer = exchange("aurora-assistance", "assistance-secret", maria, own);
+
+        assertThat(answer).contains("access_token");
+        JsonNode claims = claimsOf(json.readTree(answer).path("access_token").asString());
+        assertThat(claims.path("sub").asString()).isEqualTo("maria");
+        assertThat(claims.path("aud").asString()).isEqualTo(POLICY_SERVER);
+        assertThat(claims.path("policy_number").asString()).isEqualTo("AUR-2026-000123");
+        assertThat(claims.path("act").path("sub").asString()).isEqualTo("aurora-assistance");
+        assertThat(claims.path("scope").toString()).isEqualTo("[\"policy.coverage.read\"]");
+    }
+
+    // The shop was not given the trade: a token of a policyholder in its hands opens nothing more.
+    @Test
+    void theShopCannotTradeATokenOfThePolicyholder() {
+        String maria = loginAsMaria(ASSISTANCE);
+        String own = token("oficina-centro", "shop-secret", "inspection.status.read", POLICY_SERVER);
+
+        assertThat(exchange("oficina-centro", "shop-secret", maria, own)).contains("unauthorized_client");
+    }
+
+    private String exchange(String client, String secret, String subject, String actor) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("grant_type", TOKEN_EXCHANGE);
+        form.add("subject_token", subject);
+        form.add("subject_token_type", ACCESS_TOKEN);
+        form.add("actor_token", actor);
+        form.add("actor_token_type", ACCESS_TOKEN);
+        form.add("scope", "policy.coverage.read");
+        form.add("resource", POLICY_SERVER);
+        return http().post()
+                .uri("/oauth2/token")
+                .headers(headers -> headers.setBasicAuth(client, secret))
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(form)
+                .exchange((request, response) -> new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8));
+    }
+
+    // Maria logs in as with the app (lesson 13-08): the code flow with PKCE, the login form, the code for a token.
+    private String loginAsMaria(String resource) {
+        String verifier = "a-verifier-of-the-app-with-forty-three-characters-or-more";
+        String base = "http://localhost:" + port;
+        String authorize = base + "/oauth2/authorize?response_type=code&client_id=aurora-app"
+                + "&scope=policy.coverage.read&redirect_uri=http://localhost:8081/callback"
+                + "&code_challenge=" + challenge(verifier) + "&code_challenge_method=S256&resource=" + resource;
+        HttpClient browser = HttpClient.newBuilder()
+                .cookieHandler(new CookieManager())
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .build();
+        send(browser, HttpRequest.newBuilder(URI.create(authorize)).build());
+        String form = send(
+                        browser,
+                        HttpRequest.newBuilder(URI.create(base + "/login")).build())
+                .body();
+        String csrf = form.replaceFirst("(?s).*name=\"_csrf\" type=\"hidden\" value=\"([^\"]+)\".*", "$1");
+        send(
+                browser,
+                HttpRequest.newBuilder(URI.create(base + "/login"))
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(
+                                encoded(Map.of("username", "maria", "password", "maria-password", "_csrf", csrf))))
+                        .build());
+        String callback = send(
+                        browser, HttpRequest.newBuilder(URI.create(authorize)).build())
+                .headers()
+                .firstValue("Location")
+                .orElseThrow();
+        String code = callback.replaceFirst(".*[?&]code=([^&]+).*", "$1");
+        String answer = send(
+                        browser,
+                        HttpRequest.newBuilder(URI.create(base + "/oauth2/token"))
+                                .header("Content-Type", "application/x-www-form-urlencoded")
+                                .POST(HttpRequest.BodyPublishers.ofString(encoded(Map.of(
+                                        "grant_type",
+                                        "authorization_code",
+                                        "client_id",
+                                        "aurora-app",
+                                        "code",
+                                        code,
+                                        "redirect_uri",
+                                        "http://localhost:8081/callback",
+                                        "code_verifier",
+                                        verifier,
+                                        "resource",
+                                        resource))))
+                                .build())
+                .body();
+        return json.readTree(answer).path("access_token").asString();
+    }
+
+    private static HttpResponse<String> send(HttpClient browser, HttpRequest request) {
+        try {
+            return browser.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String encoded(Map<String, String> fields) {
+        return fields.entrySet().stream()
+                .map(field -> field.getKey() + "=" + URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8))
+                .collect(Collectors.joining("&"));
+    }
+
+    private static String challenge(String verifier) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private Map<String, Object> claimsOfAToken(AuthorizationGrantType grant, String principal) {
