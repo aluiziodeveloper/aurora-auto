@@ -16,6 +16,7 @@ import br.com.aurora.assistance.adapters.springai.InspectionTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
 import br.com.aurora.assistance.adapters.springai.NoticeTools;
+import br.com.aurora.assistance.adapters.springai.OutputGuardrailAdvisor;
 import br.com.aurora.assistance.adapters.springai.RepairShopTools;
 import br.com.aurora.assistance.adapters.springai.RepairTools;
 import br.com.aurora.assistance.adapters.springai.SessionConversationClaims;
@@ -43,6 +44,7 @@ import br.com.aurora.assistance.application.RepairShop;
 import br.com.aurora.assistance.application.ReportClaimByConversation;
 import br.com.aurora.assistance.application.ToolInvocations;
 import br.com.aurora.assistance.domain.InputGuardrail;
+import br.com.aurora.assistance.domain.OutputGuardrail;
 import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
 import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
@@ -165,7 +167,8 @@ class AssistanceConfiguration {
                 Set.copyOf(tools),
                 Set.copyOf(required)));
         // RN14: each turn adds what it spent to its conversation, every round of the tool loop counted (08-07).
-        builder.defaultAdvisors(new TokenUsageAdvisor(tokens));
+        // T17: an answer that repeats the system prompt or the instruction of a tool is held (14-11).
+        builder.defaultAdvisors(new TokenUsageAdvisor(tokens), new OutputGuardrailAdvisor(new OutputGuardrail()));
         return new ChatClientAssistantModel(
                 builder,
                 systemPrompt,
@@ -375,7 +378,7 @@ class AssistanceConfiguration {
                 serverTools,
                 Set.copyOf(tools),
                 Set.copyOf(required)));
-        builder.defaultAdvisors(new TokenUsageAdvisor(tokens));
+        builder.defaultAdvisors(new TokenUsageAdvisor(tokens), new OutputGuardrailAdvisor(new OutputGuardrail()));
         AssistantModel model = new ChatClientAssistantModel(
                 builder,
                 new SystemPrompt(prompt, clock),
