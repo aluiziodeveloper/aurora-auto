@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import br.com.aurora.claims.adapters.inspection.InspectionContextGateway;
 import br.com.aurora.claims.adapters.memory.InMemoryClaimRepository;
+import br.com.aurora.claims.adapters.memory.InMemoryRepairEstimateRepository;
 import br.com.aurora.claims.adapters.policy.PolicyContextGateway;
 import br.com.aurora.claims.domain.ClaimId;
 import br.com.aurora.claims.domain.ClaimStatus;
@@ -95,14 +96,14 @@ class AdjustmentGoldenMasterTest {
         ClaimId id = new ReportClaim(claims, policyContext, (claim, plate) -> {}, publisher, CLOCK)
                 .report(new ReportClaimCommand(
                         new IdempotencyKey("golden"), "AUR-2026-000123", "BRA2E19", EVENT, VehicleCondition.DRIVABLE));
-        new StartInspection(
-                        claims,
-                        new InspectionContextGateway(
-                                new ScheduleInspection(inspections), new InspectionQueries(inspections)))
-                .start(id);
+        InspectionContextGateway inspectionContext =
+                new InspectionContextGateway(new ScheduleInspection(inspections), new InspectionQueries(inspections));
+        new StartInspection(claims, inspectionContext).start(id);
         InspectionReport report = new CompleteInspection(inspections, event -> {})
                 .complete(inspections.findByClaim(id.value()).orElseThrow().id(), Money.of(c[3]));
-        new AdjustClaim(claims, policyContext, publisher, CLOCK)
+        ScreenClaim screenClaim = new ScreenClaim(
+                claims, policyContext, inspectionContext, new InMemoryRepairEstimateRepository(), publisher, CLOCK);
+        new AdjustClaim(claims, screenClaim, policyContext, publisher, CLOCK)
                 .adjust(new ClaimId(report.claim()), report.damageEstimate());
 
         return switch (claims.find(id).orElseThrow().status()) {

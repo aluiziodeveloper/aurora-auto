@@ -68,8 +68,12 @@ class ClaimsConfiguration {
 
     @Bean
     AdjustClaim adjustClaim(
-            ClaimRepository claims, PolicyContextGateway policies, ClaimEventPublisher publisher, Clock clock) {
-        return new AdjustClaim(claims, policies, publisher, clock);
+            ClaimRepository claims,
+            ScreenClaim screenClaim,
+            PolicyContextGateway policies,
+            ClaimEventPublisher publisher,
+            Clock clock) {
+        return new AdjustClaim(claims, screenClaim, policies, publisher, clock);
     }
 
     @Bean
