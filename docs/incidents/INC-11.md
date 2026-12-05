@@ -5,9 +5,9 @@
 - **Status:** Resolved; the catalog of each MCP server of the Aurora is a snapshot checked in the
   build (lesson 11-09), and the catalog is translated to the domain by symbol, not mirrored from it
   (lesson 11-03)
-- **Reproduction:** lesson 11-01, `dev-env/capturas/11-01` on the prototype server and client
+- **Reproduction:** lesson 11-01, a probe outside the repository on the prototype server and client
   (Spring AI 2.1.0, MCP Java SDK 2.2.0) in their own compose; again at the end of the module,
-  `dev-env/capturas/11-12`. On the policy server of the Aurora: lessons 11-09 and 11-12
+  in lesson 11-12. On the policy server of the Aurora: lessons 11-09 and 11-12
 
 ## Summary
 
@@ -65,7 +65,7 @@ and `policy-server`, the snapshot, with the line in the diff.
 
 - `theCatalogIsTheOneInTheSnapshot` in `PolicyServerTest`, `ClaimsServerTest` and
   `InspectionServerTest`, in every build.
-- `dev-env/capturas/11-01/rodar.sh`, outside the build, for the behavior of the model.
+- The probe of lesson 11-01, outside the build, for the behavior of the model.
 
 ## Lessons
 

@@ -100,7 +100,7 @@ diagram. What can go wrong: T18, the address of the discovery taken from the req
 13-06. What are we going to do: T01 to T05 have their checks; T06 (the back office REST API)
 moved to module 18 and T07 (who called a tool) to module 16, each with its reason in ADR 0012.
 Did we do a good enough job: the requests of INC-13 were made again on each server, protected,
-with the credentials of the shop at the real authorization server (`dev-env/capturas/13-11`):
+with the credentials of the shop at the real authorization server (lesson 13-11):
 401 with no token, `invalid_scope` for the scopes it does not have, 100 × 401 or 100 × 403 on the
 policy numbers, 403 on `authorizeRepair` with both estimates still open, and "ainda não tem
 vistoria" for the inspections, its own too, until module 15 (docs/incidents/INC-13.md).

@@ -3,7 +3,7 @@
 - **Date:** 2026-11-29
 - **Module:** 07, Sessions and memory
 - **Status:** Mitigated; the facts of the claim come from the tools of module 08
-- **Reproduction:** lesson 07-01, `dev-env/capturas/07-01` on the Ollama of the compose; after
+- **Reproduction:** lesson 07-01, a probe outside the repository on the Ollama of the compose; after
   the mitigation, `RecallCheck` (lesson 07-04)
 
 ## Summary

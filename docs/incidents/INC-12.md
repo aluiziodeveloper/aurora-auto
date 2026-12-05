@@ -4,7 +4,7 @@
 - **Module:** 12, MCP clients and the agent
 - **Status:** Resolved; no tool of a partner reaches the model (lesson 12-03), and each agent gets
   only the tools of its list (lesson 12-04)
-- **Reproduction:** lesson 12-01, `dev-env/capturas/12-01` on the prototype server and client
+- **Reproduction:** lesson 12-01, a probe outside the repository on the prototype server and client
   (Spring AI 2.1.0, MCP Java SDK 2.2.0) in their own compose; on the assistant of the Aurora,
   `Inc12Check`, at the end of the module
 

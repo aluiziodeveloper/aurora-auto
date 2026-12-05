@@ -64,8 +64,8 @@ the claim notice, and tests what the code guarantees when the model errs.
 
 Taken in the module 12 lessons, in the `dev` container of the compose of the Aurora (Spring AI
 2.1.0, MCP Java SDK 2.2.0, Java 25), with `qwen3:8b` at temperature 0 and seed 42 on the Ollama
-of the compose; 12-01 ran on the prototype of module 10 (`dev-env/reference-app/p3-mcp-modern`)
-in its own compose with no published ports.
+of the compose; 12-01 ran on the prototype of module 10, outside the
+repository, in its own compose with no published ports.
 
 | What | Result | Lesson, date |
 |---|---|---|

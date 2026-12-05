@@ -3,8 +3,8 @@
 - **Date:** 2026-11-28
 - **Module:** 06, Spring AI 2 essentials
 - **Status:** Mitigated; solved in module 08, with the `checkCoverage` tool
-- **Reproduction:** lesson 06-01, `dev-env/capturas/06-01` on the Ollama of the compose; after
-  the mitigation, `dev-env/capturas/06-06/medir.py`
+- **Reproduction:** lesson 06-01, a probe outside the repository on the Ollama of the compose;
+  after the mitigation, the measurement script of lesson 06-06, outside the repository
 
 ## Summary
 
@@ -73,7 +73,7 @@ time" for a notice 40 days late, a statement on a deadline that the prompt forbi
   sends.
 - `AnswerQuestionTest.handsOffWhenTheModelIsUnavailable` and `AssistantModelContract`: a model
   out of reach, on any provider, hands off.
-- Outside the build, `dev-env/capturas/06-06/medir.py`: the prompt on the model, before a new
+- Outside the build, the measurement script of lesson 06-06: the prompt on the model, before a new
   version is chosen.
 
 ## Lessons
