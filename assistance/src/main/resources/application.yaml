@@ -136,6 +136,8 @@ aurora:
       inspection:
         prompt: classpath:prompts/specialist-inspection-v1.st
         tools: aurora_inspection_inspectionStatus
+      # The time of the whole analysis (lesson 15-06). In lesson 15-04, with the model cold, it took 83.5 s.
+      timeout: PT2M
     notice-extraction-prompt: classpath:prompts/notice-extraction-v2.st
     # The prompt of the notice agent (lesson 12-06). v1 asked again for a date said as "ontem" or "hoje", and took a
     # question about the tow for a notice; v2 passes the word to the tool, sends a question to the assistant, and

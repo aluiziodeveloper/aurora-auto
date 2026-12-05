@@ -65,6 +65,7 @@ import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
 import io.modelcontextprotocol.modern.client.McpClient;
 import io.modelcontextprotocol.modern.client.McpSyncClient;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -366,7 +367,8 @@ class AssistanceConfiguration {
 
     // The coordinator and its four specialists (lesson 15-04; D112). Coverage and inspection are agents, each with its
     // prompt and only the tools of its part, all of them required: with a server out of reach, the specialist does not
-    // answer, and the analysis stops. Fraud (RN16) and assistance are rules, behind the same door.
+    // answer, and the analysis stops. Fraud (RN16) and assistance are rules, behind the same door. The parts that need
+    // nothing are asked at the same time, on virtual threads, within the time of the analysis (lesson 15-06).
     @Bean
     AnalyzeClaim analyzeClaim(
             ClaimCases claims,
@@ -375,7 +377,8 @@ class AssistanceConfiguration {
             @Value("${aurora.assistance.specialists.coverage.prompt}") Resource coveragePrompt,
             @Value("${aurora.assistance.specialists.coverage.tools}") List<String> coverageTools,
             @Value("${aurora.assistance.specialists.inspection.prompt}") Resource inspectionPrompt,
-            @Value("${aurora.assistance.specialists.inspection.tools}") List<String> inspectionTools) {
+            @Value("${aurora.assistance.specialists.inspection.tools}") List<String> inspectionTools,
+            @Value("${aurora.assistance.specialists.timeout}") Duration timeout) {
         return new AnalyzeClaim(
                 claims,
                 List.of(
@@ -395,7 +398,8 @@ class AssistanceConfiguration {
                                         Set.copyOf(inspectionTools),
                                         Set.copyOf(inspectionTools))),
                         new ReviewReasonsSpecialist(),
-                        new VehicleConditionSpecialist()));
+                        new VehicleConditionSpecialist()),
+                timeout);
     }
 
     // The handoffs the models ask for in a turn, until the use case takes them (lesson 15-05).
