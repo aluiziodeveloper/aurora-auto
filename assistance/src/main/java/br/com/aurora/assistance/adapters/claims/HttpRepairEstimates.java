@@ -4,7 +4,6 @@ import br.com.aurora.assistance.application.RepairEstimates;
 import br.com.aurora.assistance.domain.RepairAuthorization;
 import br.com.aurora.assistance.domain.RepairEstimate;
 import java.math.BigDecimal;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -20,7 +19,8 @@ public final class HttpRepairEstimates implements RepairEstimates {
         this.api = api;
     }
 
-    // The estimate as the API answers it: the status by the name of its class (Open, Authorized, Superseded).
+    // The estimate as the API answers it: the status by the name of its class (Open, AwaitingAdjuster, Authorized,
+    // Superseded).
     record ApiEstimate(UUID id, BigDecimal amount, String status, String approver) {}
 
     @Override
@@ -32,10 +32,34 @@ public final class HttpRepairEstimates implements RepairEstimates {
                     .map(found -> new RepairEstimate(
                             found.id(),
                             found.amount(),
-                            RepairEstimate.Status.valueOf(found.status().toUpperCase(Locale.ROOT)),
+                            statusOf(found.status()),
                             RepairEstimate.Approver.valueOf(found.approver())));
         } catch (HttpClientErrorException.NotFound unknown) {
             return Optional.empty();
+        }
+    }
+
+    private static RepairEstimate.Status statusOf(String name) {
+        return switch (name) {
+            case "Open" -> RepairEstimate.Status.OPEN;
+            case "AwaitingAdjuster" -> RepairEstimate.Status.AWAITING_ADJUSTER;
+            case "Authorized" -> RepairEstimate.Status.AUTHORIZED;
+            case "Superseded" -> RepairEstimate.Status.SUPERSEDED;
+            default -> throw new IllegalStateException("Unknown estimate status in the claims API: " + name);
+        };
+    }
+
+    // A conflict is an estimate the adjuster already decided, and a 404 one that no longer exists: the call to the
+    // model goes on, and the tool tells the model what the estimate is when it is asked again.
+    @Override
+    public void awaitAdjuster(UUID id) {
+        try {
+            api.post()
+                    .uri("/repair-estimates/{id}/adjuster-request", id)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (HttpClientErrorException.Conflict | HttpClientErrorException.NotFound decidedOrGone) {
+            // Nothing to park.
         }
     }
 

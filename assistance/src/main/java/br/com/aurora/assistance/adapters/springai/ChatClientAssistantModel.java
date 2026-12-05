@@ -90,6 +90,8 @@ public final class ChatClientAssistantModel implements AssistantModel {
     @Override
     public Optional<Answer> answer(ConversationId conversation, Question question) {
         String text;
+        // RN02: what an adjuster decided since the last turn goes in first, as data (lesson 15-09).
+        pausedCalls.beforeTurn(conversation);
         // OpenAIException: the OpenAI API out of reach or refusing; ProviderContractCheck found it (lesson 06-12).
         try {
             ChatResponse response = chatClient
@@ -124,6 +126,7 @@ public final class ChatClientAssistantModel implements AssistantModel {
         List<String> text;
         AtomicBoolean pastTheBudget = new AtomicBoolean();
         AtomicBoolean waiting = new AtomicBoolean();
+        pausedCalls.beforeTurn(conversation);
         try {
             text = chatClient
                     .prompt()

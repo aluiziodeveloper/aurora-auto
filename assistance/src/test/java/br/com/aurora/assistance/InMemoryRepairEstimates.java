@@ -34,4 +34,13 @@ final class InMemoryRepairEstimates implements RepairEstimates {
         estimates.put(id, estimate.authorized());
         return RepairAuthorization.Status.AUTHORIZED;
     }
+
+    // RN02 (lesson 15-09): the back office parks the open estimate for the adjuster; asked twice, it is one request.
+    @Override
+    public void awaitAdjuster(UUID id) {
+        estimates.computeIfPresent(
+                id,
+                (key, estimate) ->
+                        estimate.status() == RepairEstimate.Status.OPEN ? estimate.awaitingAdjuster() : estimate);
+    }
 }

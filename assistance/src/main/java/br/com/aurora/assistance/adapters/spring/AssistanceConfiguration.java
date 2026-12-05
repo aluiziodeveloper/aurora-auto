@@ -7,6 +7,7 @@ import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
 import br.com.aurora.assistance.adapters.partners.McpRepairShop;
 import br.com.aurora.assistance.adapters.partners.PartnerToolCatalog;
+import br.com.aurora.assistance.adapters.springai.AdjusterRequests;
 import br.com.aurora.assistance.adapters.springai.AgentTools;
 import br.com.aurora.assistance.adapters.springai.ApprovalLimitConfirmation;
 import br.com.aurora.assistance.adapters.springai.AuditedToolCalls;
@@ -191,8 +192,9 @@ class AssistanceConfiguration {
                 builder,
                 systemPrompt,
                 SessionAdvisors.builder(sessions).compaction(trigger, strategy).sessionIdInToolContext(true),
-                // RN02: a call that waits for an adjuster is answered in the session, for the next turn (08-10).
-                new SessionPausedCalls(sessions));
+                // RN02: a call that waits for an adjuster is answered in the session, for the next turn (08-10), and
+                // asked of the adjuster in the back office, where it outlives a restart (15-09).
+                new SessionPausedCalls(sessions).andThen(new AdjusterRequests(authorizeRepair, sessions)));
     }
 
     // The shop of the connection repair-shop, asked by the code of the assistant through the MCP client (12-03). RN15:

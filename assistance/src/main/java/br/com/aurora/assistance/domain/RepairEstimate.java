@@ -12,6 +12,8 @@ public record RepairEstimate(UUID id, BigDecimal amount, Status status, Approver
 
     public enum Status {
         OPEN,
+        /** Parked in the claims context for the adjuster to decide (RN02, lesson 15-09). */
+        AWAITING_ADJUSTER,
         AUTHORIZED,
         SUPERSEDED
     }
@@ -23,6 +25,10 @@ public record RepairEstimate(UUID id, BigDecimal amount, Status status, Approver
 
     public static RepairEstimate open(UUID id, BigDecimal amount, Approver approver) {
         return new RepairEstimate(id, amount, Status.OPEN, approver);
+    }
+
+    public RepairEstimate awaitingAdjuster() {
+        return new RepairEstimate(id, amount, Status.AWAITING_ADJUSTER, approver);
     }
 
     public RepairEstimate authorized() {

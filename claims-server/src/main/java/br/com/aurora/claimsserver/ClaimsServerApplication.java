@@ -16,7 +16,7 @@ import org.springframework.core.env.Environment;
 /**
  * The claims server of Aurora: the authorization of a repair over MCP. An application of its own, like the policy
  * server (lesson 11-02). It declares only what its tool needs: the use case and the repair estimates, which live in
- * memory, as in the back office. It does not scan the configuration of the context, which brings the claims in
+ * memory here; the back office keeps them in PostgreSQL since lesson 15-09. It does not scan the configuration of the context, which brings the claims in
  * PostgreSQL, the policy and the inspection.
  */
 @SpringBootApplication

@@ -1,6 +1,7 @@
 package br.com.aurora.claims.domain;
 
 import br.com.aurora.claims.domain.EstimateStatus.Authorized;
+import br.com.aurora.claims.domain.EstimateStatus.AwaitingAdjuster;
 import br.com.aurora.claims.domain.EstimateStatus.Open;
 import br.com.aurora.claims.domain.EstimateStatus.Superseded;
 import br.com.aurora.shared.domain.Money;
@@ -36,6 +37,19 @@ public final class RepairEstimate {
         return new RepairEstimate(id, claim, shop, amount, null);
     }
 
+    /** An estimate as a repository saved it, with no event to publish (lesson 15-09). Only repositories call it. */
+    public static RepairEstimate restore(
+            RepairEstimateId id,
+            ClaimId claim,
+            String shop,
+            Money amount,
+            @Nullable RepairEstimateId replaces,
+            EstimateStatus status) {
+        RepairEstimate estimate = new RepairEstimate(id, claim, shop, amount, replaces);
+        estimate.status = status;
+        return estimate;
+    }
+
     /**
      * RN11: before the authorization, the shop changes this estimate. After it, the authorized estimate stays as it was
      * and is superseded; the change is a new open estimate, which goes back to the adjustment. The estimate that is
@@ -47,6 +61,9 @@ public final class RepairEstimate {
                 this.amount = newAmount;
                 yield this;
             }
+            // The adjuster decides on this amount: a change under the decision would authorize another one.
+            case AwaitingAdjuster awaiting ->
+                throw new ClaimStepRefused("This estimate waits for the adjuster; it changes after the decision");
             case Authorized authorized -> {
                 this.status = new Superseded(nextId);
                 events.add(new ClaimEvent.EstimateReplaced(id, nextId));
@@ -58,10 +75,24 @@ public final class RepairEstimate {
         };
     }
 
+    /**
+     * RN02 (lesson 15-09): above the limit, the request for the adjuster parks the estimate until the decision. The same
+     * request twice is one: the assistant may ask again after a restart, or in another turn.
+     */
+    public void awaitAdjuster() {
+        switch (status) {
+            case Open open -> this.status = new AwaitingAdjuster();
+            case AwaitingAdjuster awaiting -> {}
+            case Authorized authorized -> throw new ClaimStepRefused("Only an open estimate can wait for the adjuster");
+            case Superseded superseded -> throw new ClaimStepRefused("Only an open estimate can wait for the adjuster");
+        }
+    }
+
+    /** Up to the limit, the open estimate; above it, the one that waits for the adjuster, by the adjuster. Once. */
     public void authorize() {
-        if (!(status instanceof Open)) {
+        if (!(status instanceof Open || status instanceof AwaitingAdjuster)) {
             // A rule of the business, answered as a conflict by the API (lesson 08-10).
-            throw new ClaimStepRefused("Only an open estimate can be authorized");
+            throw new ClaimStepRefused("Only an open estimate, or one that waits for the adjuster, can be authorized");
         }
         this.status = new Authorized();
     }

@@ -8,6 +8,7 @@ import br.com.aurora.claims.adapters.memory.InMemoryRepairEstimateRepository;
 import br.com.aurora.claims.domain.ClaimEvent.EstimateReplaced;
 import br.com.aurora.claims.domain.ClaimId;
 import br.com.aurora.claims.domain.EstimateStatus.Authorized;
+import br.com.aurora.claims.domain.EstimateStatus.AwaitingAdjuster;
 import br.com.aurora.claims.domain.EstimateStatus.Open;
 import br.com.aurora.claims.domain.EstimateStatus.Superseded;
 import br.com.aurora.claims.domain.IdempotencyKey;
@@ -37,6 +38,7 @@ class RepairEstimateUseCasesTest {
     private final SubmitRepairEstimate submit = new SubmitRepairEstimate(claims, estimates);
     private final ReviseRepairEstimate revise = new ReviseRepairEstimate(estimates, published::add, CLOCK);
     private final AuthorizeRepairEstimate authorize = new AuthorizeRepairEstimate(estimates);
+    private final AwaitAdjuster awaitAdjuster = new AwaitAdjuster(estimates);
 
     private ClaimId aClaim() {
         return new ReportClaim(
@@ -97,5 +99,24 @@ class RepairEstimateUseCasesTest {
         assertThatThrownBy(() -> submit.submit(unknown, "Oficina Boa Viagem", Money.of("8000.00")))
                 .isInstanceOf(ClaimNotFound.class)
                 .hasMessage("Unknown claim: 00000000-0000-0000-0000-000000000009");
+    }
+
+    // RN02 (lesson 15-09): the request of the assistant parks the estimate; the adjuster's authorization takes it out.
+    @Test
+    void rn02_theRequestForTheAdjusterParksTheEstimateUntilTheAuthorization() {
+        RepairEstimateId id = submit.submit(aClaim(), "Oficina Boa Viagem", Money.of("7800.00"));
+
+        awaitAdjuster.await(id);
+        assertThat(stored(id).status()).isEqualTo(new AwaitingAdjuster());
+        authorize.authorize(id);
+
+        assertThat(stored(id).status()).isEqualTo(new Authorized());
+    }
+
+    @Test
+    void anUnknownEstimateDoesNotWait() {
+        RepairEstimateId unknown = new RepairEstimateId(UUID.fromString("00000000-0000-0000-0000-0000000000e9"));
+
+        assertThatThrownBy(() -> awaitAdjuster.await(unknown)).isInstanceOf(RepairEstimateNotFound.class);
     }
 }
