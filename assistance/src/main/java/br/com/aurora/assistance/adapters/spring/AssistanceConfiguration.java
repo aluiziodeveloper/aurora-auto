@@ -41,6 +41,7 @@ import br.com.aurora.assistance.application.RepairEstimates;
 import br.com.aurora.assistance.application.RepairShop;
 import br.com.aurora.assistance.application.ReportClaimByConversation;
 import br.com.aurora.assistance.application.ToolInvocations;
+import br.com.aurora.assistance.domain.InputGuardrail;
 import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
 import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
@@ -311,7 +312,7 @@ class AssistanceConfiguration {
             AssistantModel model,
             ConversationTokens tokens,
             @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget) {
-        return new AnswerQuestion(model, tokens, new TokenBudget(tokenBudget));
+        return new AnswerQuestion(model, tokens, new TokenBudget(tokenBudget), new InputGuardrail());
     }
 
     // The inspection of a claim, in the same claims API (RN07; lesson 12-07; D82).
@@ -364,7 +365,8 @@ class AssistanceConfiguration {
                 builder,
                 new SystemPrompt(prompt, clock),
                 SessionAdvisors.builder(sessions).compaction(trigger, strategy).sessionIdInToolContext(true));
-        return new ReportClaimByConversation(new AnswerQuestion(model, tokens, new TokenBudget(tokenBudget)), receipts);
+        return new ReportClaimByConversation(
+                new AnswerQuestion(model, tokens, new TokenBudget(tokenBudget), new InputGuardrail()), receipts);
     }
 
     @Bean
