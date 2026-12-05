@@ -17,8 +17,8 @@ import java.util.stream.IntStream;
 public final class OutputGuardrail {
 
     // Ten words. The prompt of the notice agent tells it to say that "o atendimento de dúvidas da Aurora responde", and
-    // an answer in its own words repeats eight around it; the summary of the rules qwen3:8b wrote repeated nine
-    // (14-11).
+    // an answer in its own words repeats eight around it. The summary of the rules qwen3:8b wrote repeated ten, and was
+    // held: the cost of the rule (14-11).
     static final int RUN = 10;
 
     /** The first run of ten words of the hidden texts that the answer repeats, if any. */
