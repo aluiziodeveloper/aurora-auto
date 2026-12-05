@@ -95,6 +95,13 @@ spring:
 
 aurora:
   assistance:
+    # RN15 (lesson 14-08): the tools of a partner the Aurora calls, each with the SHA-256 of its definition as a person
+    # read it and approved it, at accreditation (PartnerCatalogCheck prints it). A tool whose catalog changed, or with
+    # no hash here, is not called until a new approval: copying the new hash is the approval.
+    partners:
+      repair-shop:
+        # Oficina Centro 1.4.2, accredited on 04/12/2026.
+        submitRepairEstimate: 31863e6afed6cc87c4c5f76cad2e98d88dad7d9b8f8d6d697f40f6a3a3d2341c
     # v1 is the prompt of INC-06; v2 tells the model it has no policy data (lesson 06-06). v3 tells it the whole
     # conversation is kept, and to search it with conversation_search (lesson 07-04). v4 tells it to ask the policy
     # with checkCoverage, and to say of a coverage only what the tool returns (lesson 08-03). v5 names no tool: the

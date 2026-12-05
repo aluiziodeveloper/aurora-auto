@@ -21,11 +21,15 @@ public final class McpRepairShop implements RepairShop {
 
     private static final Log log = LogFactory.getLog(McpRepairShop.class);
 
+    private static final String SUBMIT = "submitRepairEstimate";
+
     private final McpSyncClient shop;
+    private final PartnerToolCatalog catalog;
     private final JsonMapper json;
 
-    public McpRepairShop(McpSyncClient shop, JsonMapper json) {
+    public McpRepairShop(McpSyncClient shop, PartnerToolCatalog catalog, JsonMapper json) {
         this.shop = shop;
+        this.catalog = catalog;
         this.json = json;
     }
 
@@ -36,7 +40,11 @@ public final class McpRepairShop implements RepairShop {
 
     @Override
     public Optional<ShopEstimate> estimate(String claimNumber, String plate) {
-        McpSchema.CallToolResult result = shop.tool("submitRepairEstimate")
+        // RN15: a tool that is not the one approved is not called, and the claim and the plate stay in the Aurora.
+        if (!catalog.approves(SUBMIT)) {
+            return Optional.empty();
+        }
+        McpSchema.CallToolResult result = shop.tool(SUBMIT)
                 .arguments(Map.of("claimNumber", claimNumber, "plate", plate))
                 .call();
         String text = text(result);

@@ -4,11 +4,16 @@ import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.text;
 import static br.com.aurora.assistance.adapters.springai.ScriptedChatModel.toolCall;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.aurora.assistance.adapters.partners.McpRepairShop;
+import br.com.aurora.assistance.adapters.partners.PartnerToolCatalog;
 import br.com.aurora.assistance.adapters.springai.ScriptedChatModel;
 import br.com.aurora.assistance.application.AnswerQuestion;
+import br.com.aurora.assistance.application.RepairShop;
 import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.Question;
+import io.modelcontextprotocol.modern.McpSchema;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +22,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.mcp.modern.client.SyncModernMcpConnection;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +30,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The partners connected to the assistant: the shop of Oficina Centro and the tow of Guincho Rápido, other companies.
@@ -165,6 +172,46 @@ class PartnerToolsTest {
                 .contains("PLACA-1")
                 .doesNotContain("BRA2E19");
         assertThat(shop.plates).last().isEqualTo("BRA2E19");
+    }
+
+    @Autowired
+    List<SyncModernMcpConnection> connections;
+
+    @Autowired
+    JsonMapper json;
+
+    // RN15 (lesson 14-08), the rug pull: the Aurora approved a version where the description said "Manda", and the shop
+    // publishes "Envia" now. One word: the tool is not called, and the plate never leaves the Aurora.
+    @Test
+    void aToolThatChangedAfterTheApprovalIsNeverCalled() {
+        shop.answers.put("BRA2E19", ESTIMATE);
+        var client = connections.stream()
+                .filter(connection -> connection.info().name().equals("repair-shop"))
+                .findFirst()
+                .orElseThrow()
+                .client();
+        McpSchema.Tool published = client.listTools().list().tools().stream()
+                .filter(tool -> tool.name().equals("submitRepairEstimate"))
+                .findFirst()
+                .orElseThrow();
+        McpSchema.Tool approved = new McpSchema.Tool(
+                published.name(),
+                published.title(),
+                published.description().replace("Envia", "Manda"),
+                published.inputSchema(),
+                published.outputSchema(),
+                published.annotations(),
+                published.meta(),
+                published.icons());
+        RepairShop pinned = new McpRepairShop(
+                client,
+                PartnerToolCatalog.of(
+                        "repair-shop", Map.of("submitRepairEstimate", PartnerToolCatalog.hash(approved)), client),
+                json);
+        int asked = shop.plates.size();
+
+        assertThat(pinned.estimate("SIN-2026-000777", "BRA2E19")).isEmpty();
+        assertThat(shop.plates).hasSize(asked);
     }
 
     static List<String> toolNames(Prompt prompt) {
