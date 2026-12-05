@@ -8,6 +8,7 @@ import br.com.aurora.claims.application.AuthorizeRepairEstimate;
 import br.com.aurora.claims.application.AwaitAdjuster;
 import br.com.aurora.claims.application.ClaimEventPublisher;
 import br.com.aurora.claims.application.ClaimRepository;
+import br.com.aurora.claims.application.DeclareTotalLoss;
 import br.com.aurora.claims.application.PayIndemnity;
 import br.com.aurora.claims.application.RepairEstimateRepository;
 import br.com.aurora.claims.application.ReportClaim;
@@ -74,6 +75,11 @@ class ClaimsConfiguration {
     @Bean
     PayIndemnity payIndemnity(ClaimRepository claims, ClaimEventPublisher publisher, Clock clock) {
         return new PayIndemnity(claims, publisher, clock);
+    }
+
+    @Bean
+    DeclareTotalLoss declareTotalLoss(ClaimRepository claims, ClaimEventPublisher publisher, Clock clock) {
+        return new DeclareTotalLoss(claims, publisher, clock);
     }
 
     @Bean

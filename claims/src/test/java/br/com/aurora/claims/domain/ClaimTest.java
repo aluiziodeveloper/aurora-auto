@@ -44,7 +44,8 @@ class ClaimTest {
     @Test
     void aTotalLossIsPaidOnceAndBecomesIndemnified() {
         Claim claim = inAdjustment();
-        claim.declareTotalLoss(Money.of("58400.00"));
+        claim.proposeTotalLoss(Money.of("58400.00"));
+        claim.declareTotalLoss();
 
         Money paid = claim.pay();
 
@@ -55,7 +56,8 @@ class ClaimTest {
     @Test
     void inc04_anIndemnifiedClaimCannotBePaidAgain() {
         Claim claim = inAdjustment();
-        claim.declareTotalLoss(Money.of("58400.00"));
+        claim.proposeTotalLoss(Money.of("58400.00"));
+        claim.declareTotalLoss();
         claim.pay();
 
         assertThatThrownBy(claim::pay)
@@ -67,10 +69,11 @@ class ClaimTest {
     @Test
     void inc04_anIndemnifiedClaimCannotBeDecidedAgain() {
         Claim claim = inAdjustment();
-        claim.declareTotalLoss(Money.of("58400.00"));
+        claim.proposeTotalLoss(Money.of("58400.00"));
+        claim.declareTotalLoss();
         claim.pay();
 
-        assertThatThrownBy(() -> claim.declareTotalLoss(Money.of("58400.00")))
+        assertThatThrownBy(claim::declareTotalLoss)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("a claim Indemnified cannot be declared a total loss");
     }

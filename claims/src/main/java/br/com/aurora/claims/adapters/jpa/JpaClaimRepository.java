@@ -99,6 +99,7 @@ public final class JpaClaimRepository implements ClaimRepository {
             case ClaimStatus.RepairAuthorized s -> "REPAIR_AUTHORIZED";
             case ClaimStatus.InRepair s -> "IN_REPAIR";
             case ClaimStatus.Completed s -> "COMPLETED";
+            case ClaimStatus.TotalLossProposed s -> "TOTAL_LOSS_PROPOSED";
             case ClaimStatus.TotalLoss s -> "TOTAL_LOSS";
             case ClaimStatus.Indemnified s -> "INDEMNIFIED";
             case ClaimStatus.Denied s -> "DENIED";
@@ -111,6 +112,7 @@ public final class JpaClaimRepository implements ClaimRepository {
             case ClaimStatus.RepairAuthorized s -> s.indemnity().amount();
             case ClaimStatus.InRepair s -> s.indemnity().amount();
             case ClaimStatus.Completed s -> s.indemnity().amount();
+            case ClaimStatus.TotalLossProposed s -> s.indemnity().amount();
             case ClaimStatus.TotalLoss s -> s.indemnity().amount();
             case ClaimStatus.Indemnified s -> s.indemnity().amount();
             case ClaimStatus.Reported s -> null;
@@ -127,6 +129,7 @@ public final class JpaClaimRepository implements ClaimRepository {
             case "REPAIR_AUTHORIZED" -> new ClaimStatus.RepairAuthorized(money(amount));
             case "IN_REPAIR" -> new ClaimStatus.InRepair(money(amount));
             case "COMPLETED" -> new ClaimStatus.Completed(money(amount));
+            case "TOTAL_LOSS_PROPOSED" -> new ClaimStatus.TotalLossProposed(money(amount));
             case "TOTAL_LOSS" -> new ClaimStatus.TotalLoss(money(amount));
             case "INDEMNIFIED" -> new ClaimStatus.Indemnified(money(amount));
             case "DENIED" -> new ClaimStatus.Denied();

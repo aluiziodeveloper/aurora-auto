@@ -16,6 +16,8 @@ import br.com.aurora.claims.domain.ClaimStatus.InAdjustment;
 import br.com.aurora.claims.domain.ClaimStatus.InInspection;
 import br.com.aurora.claims.domain.ClaimStatus.Indemnified;
 import br.com.aurora.claims.domain.ClaimStatus.RepairAuthorized;
+import br.com.aurora.claims.domain.ClaimStatus.TotalLoss;
+import br.com.aurora.claims.domain.ClaimStatus.TotalLossProposed;
 import br.com.aurora.claims.domain.IdempotencyKey;
 import br.com.aurora.claims.domain.PolicyAssessment;
 import br.com.aurora.claims.domain.PolicyCover;
@@ -65,6 +67,7 @@ class AdjustmentFlowTest {
 
     private final AdjustClaim adjustClaim = new AdjustClaim(claims, screenClaim, policy, published::add, CLOCK);
     private final PayIndemnity payIndemnity = new PayIndemnity(claims, published::add, CLOCK);
+    private final DeclareTotalLoss declareTotalLoss = new DeclareTotalLoss(claims, published::add, CLOCK);
 
     private ClaimId aReportedClaim() {
         return reportClaim.report(new ReportClaimCommand(
@@ -103,6 +106,7 @@ class AdjustmentFlowTest {
         ClaimId id = aReportedClaim();
         startInspection.start(id);
         adjustClaim.adjust(id, Money.of("47300.00"));
+        declareTotalLoss.declare(id);
         assertThat(payIndemnity.pay(id)).isEqualTo(Money.of("58400.00"));
 
         assertThatThrownBy(() -> payIndemnity.pay(id))
@@ -113,6 +117,27 @@ class AdjustmentFlowTest {
         assertThat(published)
                 .extracting(PublishedEvent::event)
                 .hasExactlyElementsOfTypes(ClaimReported.class, TotalLossDeclared.class, IndemnityPaid.class);
+    }
+
+    // RN02 (lesson 15-10): a clean claim, with no signal, and an estimate of a total loss. The adjustment proposes it,
+    // nothing is paid, and the adjuster's declaration is the one that publishes the total loss.
+    @Test
+    void rn02_aCleanTotalLossWaitsForTheAdjusterBeforeThePayment() {
+        ClaimId id = aReportedClaim();
+        startInspection.start(id);
+
+        adjustClaim.adjust(id, Money.of("47300.00"));
+
+        assertThat(claims.find(id).orElseThrow().status()).isEqualTo(new TotalLossProposed(Money.of("58400.00")));
+        assertThatThrownBy(() -> payIndemnity.pay(id)).isInstanceOf(IllegalStateException.class);
+        assertThat(published).extracting(PublishedEvent::event).hasExactlyElementsOfTypes(ClaimReported.class);
+
+        declareTotalLoss.declare(id);
+
+        assertThat(claims.find(id).orElseThrow().status()).isEqualTo(new TotalLoss(Money.of("58400.00")));
+        assertThat(published)
+                .extracting(PublishedEvent::event)
+                .hasExactlyElementsOfTypes(ClaimReported.class, TotalLossDeclared.class);
     }
 
     // INC-15 (lessons 15-01 and 15-07): a policy that began three days before the accident, and an estimate of a total

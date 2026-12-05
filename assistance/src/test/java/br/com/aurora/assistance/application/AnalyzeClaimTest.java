@@ -206,6 +206,24 @@ class AnalyzeClaimTest {
         assertThat(coordinator(earlyNotice, everyPart()).analyze(ID).next()).isEqualTo(NextStep.ADJUSTER);
     }
 
+    // RN02 (lesson 15-10): the claims API now shows the total loss the adjustment proposed, before the adjuster
+    // declares
+    // it. The coordinator sends it to the adjuster, as the declared one.
+    @Test
+    void aProposedTotalLossGoesToTheAdjuster() {
+        var proposed = new ClaimCase(
+                ID,
+                "AUR-2026-000321",
+                "RIO4F27",
+                INC_15.eventDate(),
+                "NEEDS_TOW",
+                "TotalLossProposed",
+                new BigDecimal("58400.00"),
+                Set.of());
+
+        assertThat(coordinator(proposed, everyPart()).analyze(ID).next()).isEqualTo(NextStep.ADJUSTER);
+    }
+
     @Test
     void aFindingOfAnotherPartIsRefused() {
         var specialists = new ArrayList<>(everyPart());

@@ -22,7 +22,8 @@ class ClaimEventsTest {
     @Test
     void aTotalLossRecordsTheDeclarationAndThenThePayment() {
         Claim claim = inAdjustment();
-        claim.declareTotalLoss(Money.of("58400.00"));
+        claim.proposeTotalLoss(Money.of("58400.00"));
+        claim.declareTotalLoss();
         claim.pay();
 
         assertThat(claim.pullEvents())
@@ -57,7 +58,8 @@ class ClaimEventsTest {
     @Test
     void inc04_aRefusedPaymentRecordsNothing() {
         Claim claim = inAdjustment();
-        claim.declareTotalLoss(Money.of("58400.00"));
+        claim.proposeTotalLoss(Money.of("58400.00"));
+        claim.declareTotalLoss();
         claim.pay();
         claim.pullEvents();
 
