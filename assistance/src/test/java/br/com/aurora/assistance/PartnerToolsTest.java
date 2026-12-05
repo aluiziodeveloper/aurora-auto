@@ -83,7 +83,8 @@ class PartnerToolsTest {
                         "consultDocuments",
                         "aurora_policy_checkCoverage",
                         "aurora_policy_listCoverages",
-                        "requestShopEstimate");
+                        "requestShopEstimate",
+                        "handOffToNotice");
     }
 
     // The answer of Oficina Centro in lesson 11-11, word for word.

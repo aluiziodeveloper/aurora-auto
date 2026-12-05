@@ -118,14 +118,15 @@ aurora:
       assistant:
         tools: >-
           conversation_search, consultDocuments, authorizeRepair, requestShopEstimate,
-          aurora_policy_checkCoverage, aurora_policy_listCoverages, aurora_inspection_inspectionStatus
+          aurora_policy_checkCoverage, aurora_policy_listCoverages, aurora_inspection_inspectionStatus, handOffToNotice
         # The tools it cannot work without: with the policy server out of reach, the assistant hands off to a person.
         required: aurora_policy_checkCoverage, aurora_policy_listCoverages
       # The notice agent registers the notice of the policyholder: one tool, and what comes after it, the tow included,
       # is the use case of the claims context (D80; lesson 12-06). It needs no server, and has no required tool.
-      # After the notice, the inspection of its claim (RF03; lesson 12-07).
+      # After the notice, the inspection of its claim (RF03; lesson 12-07). Each agent hands the conversation to the
+      # other with the tool of its list, and only that one (lesson 15-05).
       notice:
-        tools: reportClaim, scheduleInspection
+        tools: reportClaim, scheduleInspection, handOffToAssistant
     # The specialists of the analysis of a claim (lesson 15-04; D112): an agent where there is something to read, with
     # its prompt and only the tools of its part, every one of them required. Fraud (RN16) and assistance are rules.
     specialists:
@@ -139,8 +140,9 @@ aurora:
     # The prompt of the notice agent (lesson 12-06). v1 asked again for a date said as "ontem" or "hoje", and took a
     # question about the tow for a notice; v2 passes the word to the tool, sends a question to the assistant, and
     # leaves the receipt of the notice to the code. v3 adds the inspection (lesson 12-07): with a second tool, v2 asked
-    # again for the date of "ontem", and told the policyholder how the inspection would go.
-    notice-agent-prompt: classpath:prompts/notice-agent-v3.st
+    # again for the date of "ontem", and told the policyholder how the inspection would go. v4 hands a question off to
+    # the assistant with handOffToAssistant, instead of sending the policyholder away (lesson 15-05).
+    notice-agent-prompt: classpath:prompts/notice-agent-v4.st
     # The prompt of the cited answer, in the knowledge jar (lesson 09-08).
     cited-answer-prompt: classpath:prompts/cited-answer-v1.st
     # The active view of a conversation (lesson 07-03). In lesson 07-01, a turn added about 100 tokens to the

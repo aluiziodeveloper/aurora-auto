@@ -59,7 +59,8 @@ class AgentToolsTest {
     }
 
     // The assistant answers questions: it reads the policy, the documents, the inspection and the estimate of the
-    // shop, and asks for the authorization of a repair under RN02 (module 08). It never writes in a server.
+    // shop, and asks for the authorization of a repair under RN02 (module 08). It never writes in a server. A notice
+    // goes to the notice agent (15-05).
     @Test
     void theAssistantGetsOnlyTheToolsOfItsWork() {
         answerQuestion.answer(ConversationId.newOne(), new Question("Em que pé está a vistoria do meu carro?"));
@@ -72,6 +73,7 @@ class AgentToolsTest {
                         "requestShopEstimate",
                         "aurora_policy_checkCoverage",
                         "aurora_policy_listCoverages",
-                        "aurora_inspection_inspectionStatus");
+                        "aurora_inspection_inspectionStatus",
+                        "handOffToNotice");
     }
 }

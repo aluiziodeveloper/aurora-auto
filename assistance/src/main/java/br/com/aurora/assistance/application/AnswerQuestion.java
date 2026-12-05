@@ -12,7 +12,7 @@ import java.util.function.Consumer;
  * assistant (lesson 14-05) and a conversation past its token budget (RN14, lesson 08-07) go to a person without calling
  * the model.
  */
-public final class AnswerQuestion {
+public final class AnswerQuestion implements Agent {
 
     private final AssistantModel model;
     private final ConversationTokens tokens;
@@ -27,6 +27,7 @@ public final class AnswerQuestion {
         this.guardrail = guardrail;
     }
 
+    @Override
     public Answer answer(ConversationId conversation, Question question) {
         if (guardrail.instructionIn(question).isPresent()) {
             return Answer.INSTRUCTIONS_REFUSED;
