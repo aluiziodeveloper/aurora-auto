@@ -5,6 +5,7 @@ import br.com.aurora.assistance.adapters.claims.HttpClaimNotices;
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
 import br.com.aurora.assistance.adapters.partners.McpRepairShop;
+import br.com.aurora.assistance.adapters.partners.PartnerToolCatalog;
 import br.com.aurora.assistance.adapters.springai.AgentTools;
 import br.com.aurora.assistance.adapters.springai.ApprovalLimitConfirmation;
 import br.com.aurora.assistance.adapters.springai.AuditedToolCalls;
@@ -46,6 +47,7 @@ import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
 import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
 import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
+import io.modelcontextprotocol.modern.client.McpSyncClient;
 import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
@@ -170,10 +172,15 @@ class AssistanceConfiguration {
                 new SessionPausedCalls(sessions));
     }
 
-    // The shop of the connection repair-shop, asked by the code of the assistant through the MCP client (12-03).
+    // The shop of the connection repair-shop, asked by the code of the assistant through the MCP client (12-03). RN15:
+    // only the tools whose hash was approved at accreditation, in aurora.assistance.partners.repair-shop (14-08).
     @Bean
-    RepairShop repairShop(List<SyncModernMcpConnection> connections, JsonMapper json) {
-        return new McpRepairShop(connection(connections, "repair-shop").client(), json);
+    RepairShop repairShop(List<SyncModernMcpConnection> connections, Environment environment, JsonMapper json) {
+        McpSyncClient client = connection(connections, "repair-shop").client();
+        Map<String, String> approved = Binder.get(environment)
+                .bind("aurora.assistance.partners.repair-shop", Bindable.mapOf(String.class, String.class))
+                .orElse(Map.of());
+        return new McpRepairShop(client, PartnerToolCatalog.of("repair-shop", approved, client), json);
     }
 
     private static SyncModernMcpConnection connection(List<SyncModernMcpConnection> connections, String name) {
