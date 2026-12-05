@@ -10,7 +10,7 @@ import java.util.List;
  * the model's; the receipt is the code's. qwen3:8b said "Aviso de sinistro registrado" with no call to reportClaim:
  * the answer shows the receipt only when the claims context reported the claim in this turn.
  */
-public final class ReportClaimByConversation {
+public final class ReportClaimByConversation implements Agent {
 
     private final AnswerQuestion agent;
     private final NoticeReceipts receipts;
@@ -20,6 +20,7 @@ public final class ReportClaimByConversation {
         this.receipts = receipts;
     }
 
+    @Override
     public Answer answer(ConversationId conversation, Question message) {
         Answer answer = agent.answer(conversation, message);
         List<String> taken = receipts.take(conversation);

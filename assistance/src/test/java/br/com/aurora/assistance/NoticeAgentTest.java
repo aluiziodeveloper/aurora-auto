@@ -79,7 +79,7 @@ class NoticeAgentTest {
 
         assertThat(answer.text()).isEqualTo("Qual é a placa do carro?");
         assertThat(PartnerToolsTest.toolNames(model.prompts().getFirst()))
-                .containsExactlyInAnyOrder("reportClaim", "scheduleInspection");
+                .containsExactlyInAnyOrder("reportClaim", "scheduleInspection", "handOffToAssistant");
     }
 
     // RN10: the key of the notice is the conversation's, so a repeated call gets the same claim. RN04: the model wrote

@@ -14,6 +14,7 @@ import br.com.aurora.assistance.adapters.springai.ChatClientAssistantModel;
 import br.com.aurora.assistance.adapters.springai.ChatClientNoticeExtractor;
 import br.com.aurora.assistance.adapters.springai.ChatClientSpecialist;
 import br.com.aurora.assistance.adapters.springai.DocumentTools;
+import br.com.aurora.assistance.adapters.springai.HandoffTools;
 import br.com.aurora.assistance.adapters.springai.InspectionTools;
 import br.com.aurora.assistance.adapters.springai.MaskingAdvisor;
 import br.com.aurora.assistance.adapters.springai.MaskingChatModel;
@@ -21,6 +22,7 @@ import br.com.aurora.assistance.adapters.springai.NoticeTools;
 import br.com.aurora.assistance.adapters.springai.OutputGuardrailAdvisor;
 import br.com.aurora.assistance.adapters.springai.RepairShopTools;
 import br.com.aurora.assistance.adapters.springai.RepairTools;
+import br.com.aurora.assistance.adapters.springai.SessionConversationAgents;
 import br.com.aurora.assistance.adapters.springai.SessionConversationClaims;
 import br.com.aurora.assistance.adapters.springai.SessionConversationTokens;
 import br.com.aurora.assistance.adapters.springai.SessionPausedCalls;
@@ -30,17 +32,21 @@ import br.com.aurora.assistance.adapters.springai.TokenUsageAdvisor;
 import br.com.aurora.assistance.adapters.springai.ToolCallLimitProblems;
 import br.com.aurora.assistance.adapters.springai.ToolProblems;
 import br.com.aurora.assistance.adapters.springai.UnknownToolCalls;
+import br.com.aurora.assistance.application.AgentName;
 import br.com.aurora.assistance.application.AnalyzeClaim;
 import br.com.aurora.assistance.application.AnswerQuestion;
 import br.com.aurora.assistance.application.AssistantModel;
+import br.com.aurora.assistance.application.AttendConversation;
 import br.com.aurora.assistance.application.AuroraDocuments;
 import br.com.aurora.assistance.application.AuthorizeRepair;
 import br.com.aurora.assistance.application.ClaimCases;
 import br.com.aurora.assistance.application.ClaimInspections;
 import br.com.aurora.assistance.application.ClaimNotices;
+import br.com.aurora.assistance.application.ConversationAgents;
 import br.com.aurora.assistance.application.ConversationClaims;
 import br.com.aurora.assistance.application.ConversationTokens;
 import br.com.aurora.assistance.application.DraftNotice;
+import br.com.aurora.assistance.application.Handoffs;
 import br.com.aurora.assistance.application.NoticeExtractor;
 import br.com.aurora.assistance.application.NoticeReceipts;
 import br.com.aurora.assistance.application.RepairEstimates;
@@ -144,7 +150,7 @@ class AssistanceConfiguration {
     // Only the assistant keeps sessions: the notice extraction reads one message, and a session advisor refuses a
     // call with no session id.
     @Bean
-    AssistantModel assistantModel(
+    ChatClientAssistantModel assistantModel(
             ChatClient.Builder builder,
             SystemPrompt systemPrompt,
             SessionService sessions,
@@ -156,12 +162,15 @@ class AssistanceConfiguration {
             AuthorizeRepair authorizeRepair,
             AuroraDocuments documents,
             RepairShop repairShop,
-            ConversationTokens tokens) {
+            ConversationTokens tokens,
+            Handoffs handoffs) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
         // authorizeRepair: the model asks for the authorization of a repair; RN02 says who answers (08-10).
         // consultDocuments: the model asks the documents of the Aurora when a question needs them (09-11).
         // requestShopEstimate: the estimate of the partner shop, in the words of the Aurora (12-03).
+        // handOffToNotice: the policyholder wants to report a claim, and the notice agent takes the conversation
+        // (15-05).
         // The tools of the servers of the Aurora come through the MCP client, with the description and the schema of
         // each server word for word (ADR 0009, decision 3; 12-02). The model gets the ones on the list of the agent.
         builder.defaultToolCallbacks(new AgentTools(
@@ -169,7 +178,8 @@ class AssistanceConfiguration {
                         SessionRecallTools.builder(sessions).build(),
                         new RepairTools(authorizeRepair),
                         new DocumentTools(documents),
-                        new RepairShopTools(repairShop))),
+                        new RepairShopTools(repairShop),
+                        new HandoffTools(handoffs))),
                 serverTools,
                 Set.copyOf(tools),
                 Set.copyOf(required)));
@@ -388,6 +398,38 @@ class AssistanceConfiguration {
                         new VehicleConditionSpecialist()));
     }
 
+    // The handoffs the models ask for in a turn, until the use case takes them (lesson 15-05).
+    @Bean
+    Handoffs handoffs() {
+        return new Handoffs();
+    }
+
+    // The agent a conversation was handed to, in its session, like its claim (lesson 15-05).
+    @Bean
+    ConversationAgents conversationAgents(SessionService sessions) {
+        return new SessionConversationAgents(sessions);
+    }
+
+    // A conversation of the policyholder starts with the assistant, and goes to the notice agent when the policyholder
+    // reports a claim; a question in the middle of the notice is answered by the assistant, and the notice agent keeps
+    // the conversation until the notice is reported (lesson 15-05; D113).
+    @Bean
+    AttendConversation attendConversation(
+            ReportClaimByConversation noticeAgent,
+            AnswerQuestion assistant,
+            ChatClientAssistantModel assistantModel,
+            ConversationTokens tokens,
+            @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget,
+            ConversationAgents agents,
+            ConversationClaims claims,
+            Handoffs handoffs) {
+        // The consultant is the assistant, with its guardrails and the budget of RN14, keeping only its answer.
+        AnswerQuestion consultant = new AnswerQuestion(
+                assistantModel.consultation(), tokens, new TokenBudget(tokenBudget), new InputGuardrail());
+        return new AttendConversation(
+                noticeAgent, assistant, consultant, AgentName.ASSISTANT, agents, claims, handoffs);
+    }
+
     // RF03: the claim of a conversation, in its session, for the weeks the conversation lasts (lesson 12-07).
     @Bean
     ConversationClaims conversationClaims(SessionService sessions) {
@@ -418,11 +460,14 @@ class AssistanceConfiguration {
             ConversationClaims claims,
             NoticeReceipts receipts,
             ConversationTokens tokens,
-            @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget) {
+            @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget,
+            Handoffs handoffs) {
+        // handOffToAssistant: a question is not a notice, and the assistant takes the conversation (15-05).
         builder.defaultToolCallbacks(new AgentTools(
                 List.of(ToolCallbacks.from(
                         new NoticeTools(notices, claims, receipts, clock),
-                        new InspectionTools(claims, inspections, receipts))),
+                        new InspectionTools(claims, inspections, receipts),
+                        new HandoffTools(handoffs))),
                 serverTools,
                 Set.copyOf(tools),
                 Set.copyOf(required)));

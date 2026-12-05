@@ -15,12 +15,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.model.tool.ToolCallDecisions;
 import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.ai.retry.TransientAiException;
+import org.springframework.ai.session.MessageFilter;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.web.client.RestClientException;
@@ -34,7 +36,11 @@ public final class ChatClientAssistantModel implements AssistantModel {
 
     private static final System.Logger LOG = System.getLogger(ChatClientAssistantModel.class.getName());
 
+    // A consultation does not keep the question again: the turn of the other agent kept it (lesson 15-05).
+    private static final MessageFilter NOT_THE_QUESTION_AGAIN = MessageFilter.byMessageType(MessageType.ASSISTANT);
+
     private final ChatClient chatClient;
+    private final ChatClient consultation;
     private final SystemPrompt systemPrompt;
     private final PausedCalls pausedCalls;
 
@@ -54,9 +60,31 @@ public final class ChatClientAssistantModel implements AssistantModel {
             SystemPrompt systemPrompt,
             SessionAdvisors.Builder sessions,
             PausedCalls pausedCalls) {
+        ChatClient.Builder consulting = builder.clone();
         this.chatClient = builder.defaultAdvisors(sessions.build()).build();
+        this.consultation = consulting
+                .defaultAdvisors(sessions.memory(memory -> memory.messageFilter(NOT_THE_QUESTION_AGAIN))
+                        .build())
+                .build();
         this.systemPrompt = systemPrompt;
         this.pausedCalls = pausedCalls;
+    }
+
+    private ChatClientAssistantModel(ChatClient consultation, SystemPrompt systemPrompt, PausedCalls pausedCalls) {
+        this.chatClient = consultation;
+        this.consultation = consultation;
+        this.systemPrompt = systemPrompt;
+        this.pausedCalls = pausedCalls;
+    }
+
+    /**
+     * The same assistant, answering a question another agent handed it for one turn (lesson 15-05; D113). It reads the
+     * whole conversation, and does not keep the question again: the turn of the other agent kept it, and the question
+     * twice in the session made the notice agent ask again for the policy. Its tools and its answer stay in the session,
+     * and the tokens and the audit stay the conversation's.
+     */
+    public AssistantModel consultation() {
+        return new ChatClientAssistantModel(consultation, systemPrompt, pausedCalls);
     }
 
     @Override
