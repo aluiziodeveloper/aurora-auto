@@ -4,7 +4,7 @@
 - **Module:** 08, Tool calling and tool design
 - **Status:** Resolved; the questions of the incident answered right, twice, at the end of the
   module
-- **Reproduction:** lesson 08-01, `dev-env/capturas/08-01` on the Ollama of the compose; after
+- **Reproduction:** lesson 08-01, a probe outside the repository on the Ollama of the compose; after
   the fix, `Inc08Check` (lesson 08-12)
 
 ## Summary

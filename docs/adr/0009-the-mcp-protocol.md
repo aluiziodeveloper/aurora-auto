@@ -57,7 +57,7 @@ the MCP project.
 
 ## Measurements
 
-Taken in the module 10 lessons, with the prototype in `dev-env/reference-app/p3-mcp-modern`
+Taken in the module 10 lessons, with a prototype outside the repository
 (Spring AI 2.1.0, MCP Java SDK 2.2.0, Java 25) in its own compose with no published ports, the
 MCP Inspector 2.16.0 and, in lesson 10-07, the reference server
 `@modelcontextprotocol/server-everything` 2.4.0. The chat model is `qwen3:8b` on the Ollama of

@@ -4,9 +4,9 @@
 - **Module:** 10, MCP: fundamentals and the 2026-07-28 spec
 - **Status:** Mitigated; the protocol is decided in ADR 0009 and written in the configuration of
   both sides by the policy server (module 11) and the MCP client of the assistant (module 12)
-- **Reproduction:** lesson 10-01, `dev-env/capturas/10-01` on the prototype server and client
+- **Reproduction:** lesson 10-01, a probe outside the repository on the prototype server and client
   (Spring AI 2.1.0, MCP Java SDK 2.2.0) in their own compose; again at the end of the module,
-  `dev-env/capturas/10-08`
+  in lesson 10-08
 
 ## Summary
 
@@ -65,7 +65,7 @@ with the model loading.
 
 ## Regression check
 
-- `dev-env/capturas/10-01/rodar.sh`, outside the build: the four pairs of client and server, the
+- The probe of lesson 10-01, outside the build: the four pairs of client and server, the
   `initialize` by hand and the Inspector in both eras.
 - From module 11 on, the integration tests with a real MCP client (lesson 11-08) and the catalog
   snapshot (lesson 11-09) run in the build, on the modern protocol.

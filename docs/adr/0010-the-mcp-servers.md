@@ -65,7 +65,7 @@ makes it the MCP client.
 
 Taken in the module 11 lessons. Lessons 11-02 to 11-09 and 11-11 ran in the `dev` container of
 the compose of the Aurora (Spring AI 2.1.0, MCP Java SDK 2.2.0, Java 25); 11-01, 11-10 and the
-end of the module ran on the prototype of module 10 (`dev-env/reference-app/p3-mcp-modern`) in its
+end of the module ran on the prototype of module 10, outside the repository, in its
 own compose with no published ports, with `qwen3:8b` at temperature 0 and seed 42.
 
 | What | Result | Lesson, date |

@@ -4,8 +4,8 @@
 - **Module:** 13, security I: authorization
 - **Status:** Resolved; every server of the Aurora answers only a token issued for it, with the
   scope of the call and the ownership of the data (ADR 0012)
-- **Reproduction:** lesson 13-01, `dev-env/capturas/13-01`, a probe outside the repository on
-  the Aurora of tag `aula-12-09`; measured again in lesson 13-11, `dev-env/capturas/13-11`, on
+- **Reproduction:** lesson 13-01, a probe outside the repository on
+  the Aurora of tag `aula-12-09`; measured again in lesson 13-11, with the same probe, on
   the Aurora of tag `aula-13-10`
 
 ## Summary

@@ -4,8 +4,8 @@
 - **Module:** 09, Production RAG
 - **Status:** Resolved; no claim report reached another policyholder when the questions of the
   incident were asked again at the end of the module
-- **Reproduction:** lesson 09-01, `dev-env/capturas/09-01` on the Ollama and the pgvector of the
-  compose; after the fix, `Inc09Check` (lesson 09-12)
+- **Reproduction:** lesson 09-01, a probe outside the repository on the Ollama and the
+  pgvector of the compose; after the fix, `Inc09Check` (lesson 09-12)
 
 ## Summary
 
