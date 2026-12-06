@@ -100,6 +100,11 @@ docker compose --profile observability up -d
 `dev` knows the collector (`AURORA_OTLP_URL`) but leaves the export off, because the tests run
 there. A run that exports turns it on: `docker compose exec -e AURORA_OTLP_EXPORT=true dev ...`.
 
+The cost of the assistant (RN14): `aurora.turn.tokens` measures each turn, the rounds of the tool
+loop added up, with the tag `type` (`input` or `output`); `aurora.token.budget.spent` counts the
+conversations whose turn spent the token budget. No metric names a conversation: the log line of
+the budget does, and the `TOKENS` events of its session keep what each turn spent.
+
 ## Workflow
 
 `main` is protected by the ruleset in `.github/ruleset-main.json`: no direct pushes, changes

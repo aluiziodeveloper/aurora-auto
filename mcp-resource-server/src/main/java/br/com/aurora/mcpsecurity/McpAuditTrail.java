@@ -30,7 +30,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * RN13 and T07 on the MCP servers (lesson 16-07): each call the server serves leaves a line in the table mcp_call of
  * its database. Who: the subject of the token, and the actor when someone acts for them (RFC 8693, lesson 14-10). What:
  * the method and the name of the tool, resource or prompt. When, and with the scopes of the token. The result: the
- * status of the answer, written when the call ends.
+ * status of the answer, written when the chain returns: the client may already have the answer, and for a moment the
+ * line has no status (lesson 16-08).
  *
  * <p>The line is written after Spring Security let the request in and before the tool runs: a call that never ends, or
  * a server that dies in the middle, leaves a line with no status (INC-15, INC-16). With no line, no call: a database out

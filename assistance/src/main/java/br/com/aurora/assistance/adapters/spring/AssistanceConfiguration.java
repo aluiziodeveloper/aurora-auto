@@ -65,6 +65,7 @@ import br.com.aurora.assistance.domain.TokenBudget;
 import br.com.aurora.knowledge.adapters.springai.CitedAnswers;
 import br.com.aurora.knowledge.adapters.springai.CorpusIndex;
 import br.com.aurora.knowledge.adapters.springai.CorpusSearch;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.modelcontextprotocol.modern.client.McpClient;
 import io.modelcontextprotocol.modern.client.McpSyncClient;
 import java.time.Clock;
@@ -167,6 +168,8 @@ class AssistanceConfiguration {
             AuroraDocuments documents,
             ShopEstimates shopEstimates,
             ConversationTokens tokens,
+            @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget,
+            MeterRegistry registry,
             Handoffs handoffs) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
@@ -188,9 +191,12 @@ class AssistanceConfiguration {
                 serverTools,
                 Set.copyOf(tools),
                 Set.copyOf(required)));
-        // RN14: each turn adds what it spent to its conversation, every round of the tool loop counted (08-07).
+        // RN14: each turn adds what it spent to its conversation, every round of the tool loop counted (08-07); it is
+        // measured, and the turn that spends the budget is counted and logged (16-08).
         // T17: an answer that repeats the system prompt or the instruction of a tool is held (14-11).
-        builder.defaultAdvisors(new TokenUsageAdvisor(tokens), new OutputGuardrailAdvisor(new OutputGuardrail()));
+        builder.defaultAdvisors(
+                new TokenUsageAdvisor(tokens, new TokenBudget(tokenBudget), registry),
+                new OutputGuardrailAdvisor(new OutputGuardrail()));
         return new ChatClientAssistantModel(
                 builder,
                 systemPrompt,
@@ -493,6 +499,7 @@ class AssistanceConfiguration {
             NoticeReceipts receipts,
             ConversationTokens tokens,
             @Value("${aurora.assistance.conversation.token-budget}") int tokenBudget,
+            MeterRegistry registry,
             Handoffs handoffs) {
         // handOffToAssistant: a question is not a notice, and the assistant takes the conversation (15-05).
         builder.defaultToolCallbacks(new AgentTools(
@@ -503,7 +510,9 @@ class AssistanceConfiguration {
                 serverTools,
                 Set.copyOf(tools),
                 Set.copyOf(required)));
-        builder.defaultAdvisors(new TokenUsageAdvisor(tokens), new OutputGuardrailAdvisor(new OutputGuardrail()));
+        builder.defaultAdvisors(
+                new TokenUsageAdvisor(tokens, new TokenBudget(tokenBudget), registry),
+                new OutputGuardrailAdvisor(new OutputGuardrail()));
         AssistantModel model = new ChatClientAssistantModel(
                 builder,
                 new SystemPrompt(prompt, clock),
