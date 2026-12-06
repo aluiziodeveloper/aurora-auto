@@ -15,6 +15,9 @@ services:
     working_dir: /src
     environment:
       AURORA_OLLAMA_NUM_THREAD: *ollama-cpus
+      # Where the spans and the metrics go when the export is on (lesson 16-04). The export itself stays off here: the
+      # tests run in this container and read the spans in memory. A run that exports says so: -e AURORA_OTLP_EXPORT=true.
+      AURORA_OTLP_URL: http://otel-collector:4318
     # Testcontainers starts its containers through the host's Docker. Whoever reaches this
     # socket controls that Docker, so only the dev container gets it.
     group_add:
@@ -96,6 +99,43 @@ services:
     volumes:
       - ./partners:/partners:ro
     networks: [redteam]
+
+  # The observability stack (lesson 16-04), only with --profile observability. The applications send everything to the
+  # collector; the collector sends the traces to Tempo and the metrics to Prometheus; Grafana reads both. No data
+  # volume: the traces and the metrics live while the containers live.
+  otel-collector:
+    image: otel/opentelemetry-collector:0.166.0
+    profiles: [observability]
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./docker/observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+
+  tempo:
+    image: grafana/tempo:3.1.1
+    profiles: [observability]
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./docker/observability/tempo.yaml:/etc/tempo/tempo.yaml:ro
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: [observability]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --web.enable-otlp-receiver
+    volumes:
+      - ./docker/observability/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+
+  # The only published port of the compose, and only on 127.0.0.1: nobody outside your machine reaches it. The login is
+  # the default one, admin and admin; an anonymous user only views, and Explore asks for more (lesson 16-04).
+  # GRAFANA_PORT if 3000 is taken.
+  grafana:
+    image: grafana/grafana:13.3.2
+    profiles: [observability]
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./docker/observability/grafana:/etc/grafana/provisioning:ro
 
 networks:
   default:

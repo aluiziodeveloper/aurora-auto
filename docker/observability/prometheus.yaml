@@ -1,0 +1,4 @@
+# Prometheus scrapes nothing (lesson 16-04): the metrics come pushed by the collector, to the OTLP receiver
+# (--web.enable-otlp-receiver). The service.name of the application becomes the label job.
+global:
+  evaluation_interval: 1m
