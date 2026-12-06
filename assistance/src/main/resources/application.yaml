@@ -100,6 +100,8 @@ aurora:
     negotiation:
       repair-shop:
         url: ${AURORA_REPAIR_SHOP_A2A_URL:http://repair-shop:8080}
+        # The token of the Aurora for the shop (lesson 15-14): this scope, and the url above as the resource.
+        scope: repair-shop.estimate.revise
         timeout: 10s
         interval: 500ms
     # RN15 (lesson 14-08): the tools of a partner the Aurora calls, each with the SHA-256 of its definition as a person

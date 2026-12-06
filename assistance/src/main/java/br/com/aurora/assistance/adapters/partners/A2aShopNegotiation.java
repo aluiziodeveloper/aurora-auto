@@ -8,8 +8,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
+import org.a2aproject.sdk.client.http.A2ACardResolver;
+import org.a2aproject.sdk.client.http.JdkA2AHttpClient;
 import org.a2aproject.sdk.client.transport.jsonrpc.JSONRPCTransport;
+import org.a2aproject.sdk.client.transport.spi.interceptors.auth.AuthInterceptor;
+import org.a2aproject.sdk.spec.A2AClientError;
 import org.a2aproject.sdk.spec.A2AClientException;
+import org.a2aproject.sdk.spec.AgentCard;
+import org.a2aproject.sdk.spec.AgentInterface;
 import org.a2aproject.sdk.spec.Artifact;
 import org.a2aproject.sdk.spec.DataPart;
 import org.a2aproject.sdk.spec.EventKind;
@@ -26,33 +33,46 @@ import org.apache.commons.logging.LogFactory;
 /**
  * The agent of the shop over A2A (lessons 15-12 and 15-13). The request goes as data, with the ceiling as text; the
  * task comes back at once, and the Aurora asks for it until it ends or until its own deadline. The answer is read as
- * data, through the rule of the Aurora (RN15): the items, never the total of the shop, and no text of the shop.
+ * data, through the rule of the Aurora (RN15): the items, never the total of the shop, and no text of the shop. From
+ * lesson 15-14, the card of the shop says how to authenticate, and every call carries the token of the Aurora for the
+ * shop; with no token, the shop is not asked.
  */
 public final class A2aShopNegotiation implements ShopNegotiation {
 
     private static final Log log = LogFactory.getLog(A2aShopNegotiation.class);
 
-    private final JSONRPCTransport shop;
+    private final String url;
+    private final Supplier<String> token;
     private final Duration timeout;
     private final Duration interval;
 
-    public A2aShopNegotiation(String url, Duration timeout, Duration interval) {
-        this.shop = new JSONRPCTransport(url);
+    /** @param token the token of the Aurora for this shop, from the authorization server of the Aurora */
+    public A2aShopNegotiation(String url, Supplier<String> token, Duration timeout, Duration interval) {
+        this.url = url;
+        this.token = token;
         this.timeout = timeout;
         this.interval = interval;
     }
 
     @Override
     public Optional<ShopEstimate> revise(String claimNumber, String plate, BigDecimal ceiling) {
+        String credential;
         try {
-            Optional<Task> task = finished(send(claimNumber, plate, ceiling));
+            credential = token.get();
+        } catch (RuntimeException e) {
+            log.warn("No token for the shop: the revision of the claim " + claimNumber + " was not asked", e);
+            return Optional.empty();
+        }
+        try {
+            JSONRPCTransport shop = transport(credential);
+            Optional<Task> task = finished(shop, send(shop, claimNumber, plate, ceiling));
             if (task.isEmpty() || task.get().status().state() != TaskState.TASK_STATE_COMPLETED) {
                 log.warn("The shop gave no revision of the claim " + claimNumber + ": "
                         + task.map(t -> t.status().state().name()).orElse("no answer in " + timeout));
                 return Optional.empty();
             }
             return estimate(claimNumber, task.get());
-        } catch (A2AClientException e) {
+        } catch (A2AClientException | A2AClientError e) {
             log.warn("The shop could not be asked for the revision of the claim " + claimNumber, e);
             return Optional.empty();
         } catch (NumberFormatException e) {
@@ -64,8 +84,21 @@ public final class A2aShopNegotiation implements ShopNegotiation {
         }
     }
 
+    // The card of the shop, read at each revision: the address of the agent, and how to authenticate. The interceptor
+    // of the SDK puts the token in the scheme the card asks for (lesson 15-14).
+    private JSONRPCTransport transport(String credential) throws A2AClientError {
+        AgentCard card = A2ACardResolver.builder().baseUrl(url).build().getAgentCard();
+        AgentInterface jsonRpc = card.supportedInterfaces().stream()
+                .filter(face -> face.protocolBinding().equals("JSONRPC"))
+                .findFirst()
+                .orElseThrow(() -> new A2AClientError("The shop offers no JSON-RPC interface"));
+        return new JSONRPCTransport(
+                new JdkA2AHttpClient(), card, jsonRpc, List.of(new AuthInterceptor((scheme, context) -> credential)));
+    }
+
     // The task at once (returnImmediately): no connection waits for the work of the shop.
-    private EventKind send(String claimNumber, String plate, BigDecimal ceiling) throws A2AClientException {
+    private static EventKind send(JSONRPCTransport shop, String claimNumber, String plate, BigDecimal ceiling)
+            throws A2AClientException {
         Message message = Message.builder()
                 .role(Message.Role.ROLE_USER)
                 .messageId(UUID.randomUUID().toString())
@@ -83,7 +116,8 @@ public final class A2aShopNegotiation implements ShopNegotiation {
     }
 
     // GetTask until a final state, or until the deadline of the Aurora: empty when the shop does not end in time.
-    private Optional<Task> finished(EventKind answer) throws A2AClientException, InterruptedException {
+    private Optional<Task> finished(JSONRPCTransport shop, EventKind answer)
+            throws A2AClientException, InterruptedException {
         if (!(answer instanceof Task task)) {
             return Optional.empty();
         }

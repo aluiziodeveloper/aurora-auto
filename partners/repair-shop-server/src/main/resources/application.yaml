@@ -7,8 +7,9 @@ spring:
         name: oficina-centro
         version: 1.4.2
         protocol: MODERN
-# The A2A agent of the shop (lesson 15-12). Without a TaskAuthorizationProvider the SDK refuses every task operation,
-# unless this is false: for now, anyone on the network of the shop reads any task (lesson 15-11).
-a2a:
-  authorization:
-    required: false
+# The A2A agent of the shop (lesson 15-12): its address, which is also the audience of the tokens it accepts, and the
+# issuer of the Aurora, whose tokens it trusts (lesson 15-14).
+oficina:
+  a2a:
+    url: ${OFICINA_A2A_URL:http://repair-shop:8080}
+    issuer: ${AURORA_AUTH_ISSUER:http://localhost:9000}

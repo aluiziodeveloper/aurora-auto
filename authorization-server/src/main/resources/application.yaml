@@ -3,6 +3,8 @@
 #   policy.summary.read    -> aurora://policies/{policyNumber} (aurora-policy)
 #   inspection.status.read -> inspectionStatus                 (aurora-inspection)
 #   claim.repair.authorize -> authorizeRepair                  (aurora-claims)
+# And one of a partner, which the servers of the Aurora do not know (lesson 15-14):
+#   repair-shop.estimate.revise -> the A2A agent of Oficina Centro, asked by the assistance
 spring:
   application:
     name: aurora-auth
@@ -24,7 +26,8 @@ spring:
         issuer: ${AURORA_AUTH_ISSUER}
         client:
           # The assistance: in the name of the Aurora, machine to machine, and, with the token a policyholder gave it,
-          # in the name of the policyholder (RFC 8693, lesson 14-10). Only the assistance trades tokens.
+          # in the name of the policyholder (RFC 8693, lesson 14-10). Only the assistance trades tokens. And, for the agent
+          # of the shop, a token with the shop as the resource (lesson 15-14).
           aurora-assistance:
             token:
               access-token-time-to-live: 5m
@@ -33,7 +36,7 @@ spring:
               client-secret: ${AURORA_ASSISTANCE_CLIENT_SECRET}
               client-authentication-methods: [client_secret_basic]
               authorization-grant-types: [client_credentials, "urn:ietf:params:oauth:grant-type:token-exchange"]
-              scopes: [policy.coverage.read, inspection.status.read, claim.repair.authorize]
+              scopes: [policy.coverage.read, inspection.status.read, claim.repair.authorize, repair-shop.estimate.revise]
           # A partner, another company: the inspection of the cars it repairs (INC-13).
           oficina-centro:
             token:

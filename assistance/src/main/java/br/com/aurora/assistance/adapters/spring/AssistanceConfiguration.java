@@ -209,10 +209,20 @@ class AssistanceConfiguration {
             RepairShop repairShop,
             ConversationClaims conversations,
             ClaimCases claims,
+            Environment environment,
             @Value("${aurora.assistance.negotiation.repair-shop.url}") String url,
+            @Value("${aurora.assistance.negotiation.repair-shop.scope}") String scope,
             @Value("${aurora.assistance.negotiation.repair-shop.timeout}") Duration timeout,
             @Value("${aurora.assistance.negotiation.repair-shop.interval}") Duration interval) {
-        return new ShopEstimates(repairShop, new A2aShopNegotiation(url, timeout, interval), conversations, claims);
+        // The token of the Aurora for the agent of the shop, with the shop as the resource (15-14).
+        PartnerAgentToken token = new PartnerAgentToken(
+                environment.getRequiredProperty("aurora.assistance.auth.issuer"),
+                environment.getRequiredProperty("aurora.assistance.auth.client-secret"),
+                "repair-shop-agent",
+                scope,
+                url);
+        return new ShopEstimates(
+                repairShop, new A2aShopNegotiation(url, token, timeout, interval), conversations, claims);
     }
 
     @Bean

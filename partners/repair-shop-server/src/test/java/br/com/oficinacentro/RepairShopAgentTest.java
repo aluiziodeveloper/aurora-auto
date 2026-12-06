@@ -2,6 +2,7 @@ package br.com.oficinacentro;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import br.com.aurora.mcpsecurity.testing.TestIssuer;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -12,15 +13,26 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The agent of Oficina Centro, called over A2A as an insurer calls it: JSON-RPC on HTTP, the card at the well-known
- * address, a message with the data of the request, and a task with the answer of the shop.
+ * address, a message with the data of the request, and a task with the answer of the shop. With the token of the
+ * Aurora for the shop, from lesson 15-14.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class RepairShopAgentTest {
+
+    @DynamicPropertySource
+    static void issuer(DynamicPropertyRegistry registry) {
+        registry.add("oficina.a2a.issuer", TestIssuer::url);
+    }
+
+    static final String TOKEN =
+            TestIssuer.token("aurora-assistance", "http://repair-shop:8080", "repair-shop.estimate.revise");
 
     @LocalServerPort
     int port;
@@ -97,6 +109,7 @@ class RepairShopAgentTest {
                 HttpRequest.newBuilder(uri("/"))
                         .header("Content-Type", "application/json")
                         .header("A2A-Version", "1.0")
+                        .header("Authorization", "Bearer " + TOKEN)
                         .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
