@@ -22,7 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The agent of the shop over A2A, asked by the Aurora (lesson 15-13), against a JSON-RPC server that answers as the
  * agent of Oficina Centro answered in lesson 15-12: the task comes back WORKING, and the Aurora asks for it until it
- * ends, or until its own deadline.
+ * ends, or until its own deadline. From lesson 15-14, the card says how to authenticate, in the shape the shop serves
+ * it, and every call carries the token of the Aurora for the shop.
  */
 class A2aShopNegotiationTest {
 
@@ -33,6 +34,7 @@ class A2aShopNegotiationTest {
     final JsonMapper json = JsonMapper.builder().build();
     final List<JsonNode> requests = new CopyOnWriteArrayList<>();
     final AtomicInteger gets = new AtomicInteger();
+    final List<String> authorizations = new CopyOnWriteArrayList<>();
     HttpServer server;
     String items = ITEMS;
 
@@ -64,6 +66,24 @@ class A2aShopNegotiationTest {
         assertThat(sent.at("/params/configuration/returnImmediately").asBoolean())
                 .isTrue();
         assertThat(gets.get()).isEqualTo(3);
+        assertThat(authorizations).hasSize(4).containsOnly("Bearer token-da-aurora");
+    }
+
+    // With no token, nothing leaves the Aurora: the shop is asked nothing, and the estimate it sent stands.
+    @Test
+    void withNoTokenTheShopIsNotAsked() {
+        shop("TASK_STATE_COMPLETED", 0, "TASK_STATE_COMPLETED", "");
+        A2aShopNegotiation negotiation = new A2aShopNegotiation(
+                url(),
+                () -> {
+                    throw new IllegalStateException("No token for repair-shop-agent");
+                },
+                Duration.ofSeconds(5),
+                Duration.ofMillis(50));
+
+        assertThat(negotiation.revise("SIN-2026-000777", "BRA2E19", new BigDecimal("4500.00")))
+                .isEmpty();
+        assertThat(requests).isEmpty();
     }
 
     // RN15: an amount out of shape is no revision, never an exception in the turn of the policyholder.
@@ -98,13 +118,24 @@ class A2aShopNegotiationTest {
     }
 
     private A2aShopNegotiation negotiation(Duration timeout) {
-        return new A2aShopNegotiation(
-                "http://localhost:" + server.getAddress().getPort(), timeout, Duration.ofMillis(50));
+        return new A2aShopNegotiation(url(), () -> "token-da-aurora", timeout, Duration.ofMillis(50));
+    }
+
+    private String url() {
+        return "http://localhost:" + server.getAddress().getPort();
     }
 
     /** A shop whose task starts in a state, stays there for some GetTask, and then ends in another, with the items. */
     private void shop(String first, int working, String last, String extra) {
+        server.createContext("/.well-known/agent-card.json", exchange -> {
+            byte[] body = card().getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
         server.createContext("/", exchange -> {
+            authorizations.add(String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")));
             JsonNode request = json.readTree(exchange.getRequestBody().readAllBytes());
             requests.add(request);
             boolean send = request.get("method").asString().equals("SendMessage");
@@ -120,6 +151,21 @@ class A2aShopNegotiationTest {
             exchange.close();
         });
         server.start();
+    }
+
+    // The card of the shop as it serves it from lesson 15-14, in the JSON of the protocol, with this server as its
+    // address.
+    private String card() {
+        return "{\"name\":\"Oficina Centro - orçamentos\",\"description\":\"Agente de orçamentos.\","
+                + "\"supportedInterfaces\":[{\"url\":\"" + url() + "\",\"protocolBinding\":\"JSONRPC\","
+                + "\"protocolVersion\":\"1.0\"}],\"version\":\"1.0.0\","
+                + "\"capabilities\":{\"streaming\":false,\"pushNotifications\":false},"
+                + "\"securitySchemes\":{\"aurora\":{\"httpAuthSecurityScheme\":{\"scheme\":\"Bearer\","
+                + "\"bearerFormat\":\"JWT\"}}},"
+                + "\"securityRequirements\":[{\"schemes\":{\"aurora\":{\"list\":[\"repair-shop.estimate.revise\"]}}}],"
+                + "\"defaultInputModes\":[\"application/json\"],\"defaultOutputModes\":[\"application/json\"],"
+                + "\"skills\":[{\"id\":\"revisar-orcamento\",\"name\":\"Revisar orçamento\","
+                + "\"description\":\"Revisa.\",\"tags\":[\"orçamento\"]}]}";
     }
 
     private String artifact(String extra) {

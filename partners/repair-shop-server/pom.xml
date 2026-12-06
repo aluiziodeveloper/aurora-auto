@@ -31,9 +31,21 @@
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-client-chat</artifactId>
     </dependency>
+    <!-- Only the insurers the issuer of the Aurora vouches for call the agent (lesson 15-14) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.jspecify</groupId>
       <artifactId>jspecify</artifactId>
+    </dependency>
+    <!-- A token of the issuer of the Aurora, signed in the test as the authorization server signs it (lesson 15-14) -->
+    <dependency>
+      <groupId>br.com.aurora</groupId>
+      <artifactId>mcp-test-issuer</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
