@@ -12,7 +12,8 @@ import org.springframework.context.event.EventListener;
 /**
  * RN13: each ToolInvoked as an event of its conversation's session, of the type TOOL_INVOKED, as the tokens of RN14
  * (lesson 08-07). The session log is kept in the database of the assistance, and the view that goes to the model takes
- * only the MESSAGE events. The audit trail outside the conversation is the work of module 16 (lesson 08-11).
+ * only the MESSAGE events (lesson 08-11). Outside the conversation, each MCP server of the Aurora keeps who called it,
+ * for whom and with which scopes, in its own trail (lesson 16-07).
  */
 public final class SessionToolAudit {
 

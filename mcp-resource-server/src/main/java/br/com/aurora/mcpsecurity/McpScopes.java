@@ -25,7 +25,8 @@ import org.springframework.web.util.UriTemplate;
  */
 final class McpScopes implements AuthorizationManager<RequestAuthorizationContext> {
 
-    private static final Set<String> NAMED = Set.of("tools/call", "resources/read", "prompts/get");
+    // The methods that name what they ask for, in the Mcp-Name header; the audit trail records them (16-07).
+    static final Set<String> NAMED = Set.of("tools/call", "resources/read", "prompts/get");
 
     // The name of a tool or prompt, or the URI template of a resource, and its scope.
     private final Map<String, String> scopes;

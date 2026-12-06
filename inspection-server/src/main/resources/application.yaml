@@ -16,6 +16,9 @@ spring:
 # A resource server of OAuth 2.1 (lesson 13-06, module mcp-resource-server), from the environment, with no default:
 #   AURORA_AUTH_ISSUER   the authorization server whose tokens this server accepts
 #   AURORA_MCP_RESOURCE  the address of this server as the clients name it: the audience a token must have
+# And the database of its audit trail (RN13, T07, lesson 16-07), the table mcp_call, also with no default:
+#   SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD
+# With no database, the server does not start: a call it could not record, it does not serve.
 aurora:
   mcp:
     # The clients that act for the Aurora and read the data of every policyholder (RN03, lesson 13-08). A person
