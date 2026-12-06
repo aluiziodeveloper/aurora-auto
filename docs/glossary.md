@@ -37,6 +37,8 @@ lessons use the Portuguese word in parentheses.
 | **adjustment** (regulação) | `AdjustClaim`: the inspection's estimate goes to the claim, the policy context assesses it, and the claim follows the arrow (`PolicyAssessment`, RN07) | 05-05 |
 | **Aurora table** (tabela Aurora) | `VehicleValueTable`: the value of each vehicle on a date, the base of the reference value (RN09) | 05-05 |
 | **repair estimate** (orçamento da oficina) | `RepairEstimate`: what the shop says the repair costs. Open, the shop changes it; authorized, it does not change, and a change is a new open estimate that goes back to the adjustment, with `EstimateReplaced` (RN11) | 05-06 |
+| **proposed total loss** (perda total proposta) | `TotalLossProposed`: the adjustment found a total loss and proposes it, with the indemnity of the policy; it is not paid until the adjuster declares it, once (`DeclareTotalLoss`, RN02) | 15-10 |
+| **awaiting adjuster** (aguardando o regulador) | `EstimateStatus.AwaitingAdjuster`: an estimate above the limit of RN02, parked in the back office until the adjuster decides it, once; saved, so a restart loses nothing, and locked against revision (RN11) | 15-09 |
 
 ## Domain design
 
@@ -217,3 +219,11 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **token passthrough** (repasse de *token*) | A server forwarding the token it received to another server. Forbidden by the MCP spec; the policy server refuses the token of the policyholder, issued for the assistance, with 401 | 14-09 |
 | **token exchange** (troca de *tokens*) | RFC 8693: the assistance trades the token of the policyholder for one for each server, with its own token as the actor; the new token carries the person in `sub` and `policy_number`, and the assistance in `act` | 14-10 |
 | **hidden context** (contexto escondido) | What the model reads and the policyholder may not: the system prompt and the instructions of the tools (OWASP LLM08:2026). `OutputGuardrail` holds an answer that repeats ten words of it in a row | 14-11 |
+| **coordinator** (coordenador) | `AnalyzeClaim`: the code that asks the parts of the analysis of a claim to the specialists, in the order of the flow, and decides the next step by a rule of the domain. Not a model | 15-03 |
+| **specialist** (especialista) | `Specialist`: what answers one part of the analysis of a claim, as a finding. An agent with its prompt and only its tools when it has something to read (`ChatClientSpecialist`), a rule when it does not | 15-04 |
+| **handoff** (*handoff*) | The conversation passed from one agent to another: the model asks with its handoff tool, and the code passes it, in the same turn and the same session (`AttendConversation`) | 15-05 |
+| **fan-out and fan-in** (*fan-out* e *fan-in*) | The parts that need nothing still missing asked together, on virtual threads, and their findings gathered back in the order of the flow, with one deadline for all | 15-06 |
+| **human in the loop** (*human-in-the-loop*) | A step of the flow that waits for a person to decide. In the Aurora it waits in the business, saved with an id, and the decision is taken once, on any instance | 15-08 |
+| **A2A** (Agent2Agent) | The protocol for an agent to talk to an agent of another company it does not see inside: the card, the messages and the tasks, over JSON-RPC | 15-11 |
+| **agent card** (card do agente) | The JSON an A2A agent serves at `/.well-known/agent-card.json`: its name, its address, its skills and how to authenticate | 15-11 |
+| **task** (*task* do A2A) | The unit of work of an A2A agent, with an id and a state (`WORKING`, `COMPLETED`, `REJECTED`); the Aurora asks with `returnImmediately` and reads it with `GetTask` until its own deadline | 15-11 |

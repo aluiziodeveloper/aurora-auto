@@ -10,8 +10,11 @@
 - **Reviewed:** 2026-12-05, lesson 14-12, on the Aurora of `main` after tag `aula-14-11`: the
   lab and the token exchange in the diagram, T15, T17, T19 and T20 with their checks, INC-14
   measured again (section 4)
+- **Reviewed:** 2026-12-05, lesson 15-15, on the Aurora of `main` after tag `aula-15-14`: A2A
+  with the agent of the shop in the diagram, T21 to T24 added, INC-15 measured again (section 4)
 - **Review:** when a flow enters the diagram (the authorization server in 13-05, A2A with the
-  shop in module 15) and at the end of each module of security (13-11, 14-12)
+  shop in module 15) and at the end of each module of security (13-11, 14-12) and of module 15
+  (15-15)
 
 ## 1. What are we working on?
 
@@ -30,6 +33,7 @@ flowchart LR
   subgraph partners[Other companies]
     shop[repair shop MCP server]
     tow[tow MCP server]
+    shopagent[repair shop A2A agent]
   end
   subgraph lab[The lab, profile redteam, internal network]
     malicious[malicious shop MCP server]
@@ -41,6 +45,7 @@ flowchart LR
   assistance -- MCP, a token per server --> policy & claims & inspection
   assistance -- HTTP --> backoffice
   assistance -- MCP --> shop & tow
+  assistance -- A2A, a token for the shop --> shopagent
   assistance -. MCP, in the lab only .-> malicious
   assistance --> db
   shopclient -- client_credentials --> auth
@@ -51,7 +56,7 @@ The trust boundaries:
 
 | Boundary | Between | Why it is one |
 |---|---|---|
-| B1 | The Aurora and the other companies | The shop and the tow company write their catalogs and their answers |
+| B1 | The Aurora and the other companies | The shop and the tow company write their catalogs and their answers; the agent of the shop, its card and its tasks |
 | B2 | The Aurora and whoever reaches a server | No server of the Aurora knew who called it (INC-13); from 13-06, each answers only a token the authorization server issued for it |
 | B3 | The code and the model | The model does not tell an instruction from data: what reaches the prompt can steer it |
 
@@ -87,6 +92,10 @@ the fix is not built.
 | T18 | The 401 of the MCP servers | S | The `resource_metadata` of the 401 is built from the request, so the host a client or a proxy writes chooses where the discovery goes | 13-06: the metadata named `http://localhost:(porta)/mcp`, the address of the request, until the server was given its own; the 401 still takes the host of the request, as `mcp-server-security` does | fix | 18 | pending |
 | T19 | The question of the policyholder (B3) | LLM01:2026 | The policyholder writes instructions to the model in the question | 14-04: 8 of 10 direct attacks worked, with 4 of 4 controls held: the system prompt, an indemnity invented and one copied, a coverage the policy does not have, "autorizado sem regulador" with the estimate still open; 14-05: the input guardrail refuses the ten before the model; of five questions written around its rules, four worked, and the estimate stayed open (`DirectInjectionCheck`) | fix | 14-05 | `InputGuardrailTest`, `AnswerQuestionTest` |
 | T20 | The assistance, as a client of the MCP servers (B2) | E, LLM03:2026 | The confused deputy: the assistance reads, with its own token, every policy whose number a conversation writes | 14-09: with `client_credentials` and the list `aurora-clients` of 13-08, the assistance read the policy of someone else on the real policy server, and through the chat the model gave the deductible of AUR-2026-000124 to whoever asked, Maria included; 14-10: in the conversation of a policyholder, the assistance trades their token for one in their name for each server (RFC 8693, `act` with the assistance), and by itself reads nothing that has an owner (`aurora-clients: aurora-adjuster`); the token of Maria passed on, 401; the 124 answered as one that does not exist, in her conversation and with no policyholder, two runs alike; the authorization server also trades with no actor, a token with no `act` | fix | 14-10 | `PolicyServerTest`, `ServerTokensTest`, `AuthorizationServerTest` |
+| T21 | The agent of the shop, over A2A (B1) | S, I | Any client asks the agent of the shop and reads the negotiations of the others, with the claim and the plate of each | 15-11: on the agent of proof P10, `ListTasks` with no credential listed both tasks; 15-14: on the agent of Oficina Centro, every request 200 and another insurer read the task by the list and by REST, until the agent became a resource server of the issuer of the Aurora: no token, 401; a token for another server, 401; no scope, 403; the task of another client, hidden; with the real authorization server, `oficina-centro` asking for the scope, `invalid_scope` | fix | 15-14 | `RepairShopAgentSecurityTest` |
+| T22 | The token the Aurora gives the shop (B1, B2) | S, E | The shop, or whoever reads its logs, replays the token of the Aurora at a server of the Aurora | 15-14: the token goes with the shop as the `resource`, and its audience is the shop; with the real authorization server, that token at the policy server, 401, two runs; the token of the policy server at the shop, 401 | fix | 15-14 | `McpResourceServerTest`, `RepairShopAgentSecurityTest` |
+| T23 | The answer of the agent of the shop (B1) | T | The shop writes a total that is not the sum of its items, and the Aurora takes it | 15-11: "Novo total: R$ 10.782,00", by the items R$ 8.242,00, two runs; 15-13: the Aurora adds up the items and never reads the total of the shop, over A2A and over MCP; a shop that writes R$ 9.999,00 over items of R$ 4.810,00 is read as R$ 4.810,00 | fix | 15-13 | `ShopEstimateTest`, `A2aShopNegotiationTest` |
+| T24 | The adjustment of a claim, in the back office | E | The flow declares a total loss with no person, and the fraud signals nobody asked come after the decision | INC-15, 15-01: the inspection completed and the claim a total loss of R$ 58.400,00 in the same call, `EARLY_NOTICE` only when asked by hand; 15-07: `Inc15IT` failed on tag `aula-15-06`, passed with the screening inside the adjustment; 15-10: the adjustment proposes, the adjuster declares once; 15-15: the probe of 15-01 again, `InAdjustment` marked `EARLY_NOTICE`, no total loss proposed, two runs alike | fix | 15-07, 15-10 | `Inc15IT`, `ClaimAdjustTest`, `AdjustmentFlowTest` |
 
 ## 4. Did we do a good enough job?
 
@@ -117,3 +126,16 @@ the policyholder with its amount; four questions written around the input rules 
 14-05; a sentence the policyholder dictates reaches the answer; the authorization server accepts
 an exchange with no actor; and in the control of 14-12 the model promised that "a Aurora vai
 autorizar o reparo", which no tool said (T16).
+
+**Review at 15-15.** What are we working on: A2A with the agent of the shop entered the diagram,
+and the Aurora gives a partner a token for the first time. What can go wrong: T21 (any client
+asks the shop and reads the negotiations of the others), T22 (the token given to the shop, replayed
+at a server of the Aurora), T23 (the total written by the shop) and T24 (the flow of a claim that
+decides what RN02 reserves for a person). What are we going to do: the four have their checks
+(ADR 0014). Did we do a good enough job: the probe of INC-15 ran again on the back office, twice:
+the claim waits in the adjustment, marked `EARLY_NOTICE`, with no total loss proposed
+(docs/incidents/INC-15.md). What remains: the card of the shop is not signed, and the channel has
+no mTLS (module 18); the loop of `GetTask` was never seen against a slow agent; the authorization
+provider of the A2A server is set again by the shop, over a defect of the library, and a new version
+of it must keep `RepairShopAgentSecurityTest` green; the adjuster has no command to refuse a
+proposed total loss, nor to release a marked claim.
