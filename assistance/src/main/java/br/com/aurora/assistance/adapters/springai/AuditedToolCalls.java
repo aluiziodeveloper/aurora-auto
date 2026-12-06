@@ -4,12 +4,16 @@ import br.com.aurora.assistance.application.ToolInvocations;
 import br.com.aurora.assistance.domain.ConversationId;
 import br.com.aurora.assistance.domain.ToolInvoked;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -29,8 +33,18 @@ import org.springframework.ai.tool.definition.ToolDefinition;
  * RN13: every tool call that reaches the ToolCallingManager becomes a ToolInvoked, whatever came of it: the tool ran,
  * the limit stopped it (RN14), or it waits for an adjuster (RN02). The manager is where the calls run, the one place
  * that sees all of them; the conversation comes in the tool context, where the session advisors put it (lesson 08-11).
+ *
+ * <p>The ToolInvoked comes when the calls return. A call that does not return leaves nothing in the audit, so the calls
+ * also leave a line in the log when they start, and another when they end, with the conversation in the MDC and the
+ * trace beside it: the names of the tools and how each ended, never the arguments nor the results, which carry what the
+ * policyholder wrote (INC-16, RNF03, lesson 16-06).
  */
 public final class AuditedToolCalls implements ToolCallingManager {
+
+    private static final Logger LOG = LoggerFactory.getLogger(AuditedToolCalls.class);
+
+    // The key of the conversation in the MDC: in each line logged while the calls run.
+    public static final String CONVERSATION = "conversation";
 
     private static final String PROBLEM = "{\"problem\"";
 
@@ -64,6 +78,26 @@ public final class AuditedToolCalls implements ToolCallingManager {
     }
 
     private ToolExecutionResult audited(Prompt prompt, ChatResponse response, Supplier<ToolExecutionResult> calls) {
+        ConversationId conversation = conversationOf(prompt);
+        List<String> ended = new ArrayList<>();
+        long start = System.nanoTime();
+        try (MDC.MDCCloseable inTheLog =
+                conversation == null ? null : MDC.putCloseable(CONVERSATION, conversation.value())) {
+            LOG.info(
+                    "Tool calls started: {}",
+                    asked(response).stream()
+                            .map(AssistantMessage.ToolCall::name)
+                            .toList());
+            try {
+                return audited(prompt, response, calls, ended);
+            } finally {
+                LOG.info("Tool calls ended in {} ms: {}", (System.nanoTime() - start) / 1_000_000, ended);
+            }
+        }
+    }
+
+    private ToolExecutionResult audited(
+            Prompt prompt, ChatResponse response, Supplier<ToolExecutionResult> calls, List<String> ended) {
         ToolExecutionResult result;
         try {
             result = calls.get();
@@ -78,26 +112,27 @@ public final class AuditedToolCalls implements ToolCallingManager {
                         prompt,
                         asked.get(i),
                         waits ? ToolInvoked.Outcome.AWAITING_CONFIRMATION : ToolInvoked.Outcome.NOT_RUN,
-                        null);
+                        null,
+                        ended);
             }
             throw pause;
         } catch (ToolCallLimitExceededException breach) {
-            publishAll(prompt, response, breach.getPartialToolExecutionResult().conversationHistory());
+            publishAll(prompt, response, breach.getPartialToolExecutionResult().conversationHistory(), ended);
             throw breach;
         }
-        publishAll(prompt, response, result.conversationHistory());
+        publishAll(prompt, response, result.conversationHistory(), ended);
         return result;
     }
 
     // Each call the model asked for, with the result of the last message of the history, by the id of the call.
-    private void publishAll(Prompt prompt, ChatResponse response, List<Message> history) {
+    private void publishAll(Prompt prompt, ChatResponse response, List<Message> history, List<String> ended) {
         Map<String, String> results = new HashMap<>();
         if (!history.isEmpty() && history.getLast() instanceof ToolResponseMessage last) {
             last.getResponses().forEach(answer -> results.put(answer.id(), answer.responseData()));
         }
         for (AssistantMessage.ToolCall call : asked(response)) {
             String result = results.get(call.id());
-            publish(prompt, call, outcomeOf(result), result);
+            publish(prompt, call, outcomeOf(result), result, ended);
         }
     }
 
@@ -111,7 +146,12 @@ public final class AuditedToolCalls implements ToolCallingManager {
     }
 
     private void publish(
-            Prompt prompt, AssistantMessage.ToolCall call, ToolInvoked.Outcome outcome, @Nullable String result) {
+            Prompt prompt,
+            AssistantMessage.ToolCall call,
+            ToolInvoked.Outcome outcome,
+            @Nullable String result,
+            List<String> ended) {
+        ended.add(call.name() + " " + outcome);
         ConversationId conversation = conversationOf(prompt);
         if (conversation == null) {
             return;

@@ -27,6 +27,14 @@ spring:
       # A photo is read out of any conversation, and nobody waits for it: two more attempts, not the default ten.
       max-attempts: 2
 
+# Structured logs (lesson 16-06): one JSON object per line, in the Elastic Common Schema, with the trace and the span
+# of the line (traceId, spanId) and what the MDC has, such as the conversation of a tool call. A line is searched by
+# its fields, and it leads to the trace. The tests keep the text lines of logback-test.xml.
+logging:
+  structured:
+    format:
+      console: ecs
+
 # Traces and metrics (lesson 16-03): every request is traced, as in the assistance. A request that comes with a
 # traceparent follows the decision of the caller.
 management:

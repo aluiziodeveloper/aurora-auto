@@ -109,6 +109,14 @@ spring:
       backoff:
         initial-interval: 500ms
 
+# Structured logs (lesson 16-06): one JSON object per line, in the Elastic Common Schema, with the trace and the span
+# of the line (traceId, spanId) and what the MDC has, such as the conversation of a tool call. A line is searched by
+# its fields, and it leads to the trace. The tests keep the text lines of logback-test.xml.
+logging:
+  structured:
+    format:
+      console: ecs
+
 # Traces and metrics (lesson 16-03). Every turn is traced: the default samples one in ten, and the conversation of
 # INC-16 would most likely be one of the nine left out. The collector is lesson 16-04.
 management:
