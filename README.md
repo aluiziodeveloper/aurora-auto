@@ -85,6 +85,21 @@ Ollama gets `OLLAMA_CPUS` CPUs (4 by default). It sizes its thread pool from the
 not from that limit, so every request sends `num_thread` with the same number; `dev` has it
 in `AURORA_OLLAMA_NUM_THREAD`.
 
+## Observability
+
+The OpenTelemetry Collector, Tempo, Prometheus and Grafana run with the `observability`
+profile. The applications send traces and metrics to the collector, which sends the traces to
+Tempo and the metrics to Prometheus. Grafana reads both, on `http://localhost:3000` (user and
+password `admin`), the only port the compose publishes, and only on `127.0.0.1`; set
+`GRAFANA_PORT` if 3000 is taken. The traces and the metrics live while the containers live.
+
+```bash
+docker compose --profile observability up -d
+```
+
+`dev` knows the collector (`AURORA_OTLP_URL`) but leaves the export off, because the tests run
+there. A run that exports turns it on: `docker compose exec -e AURORA_OTLP_EXPORT=true dev ...`.
+
 ## Workflow
 
 `main` is protected by the ruleset in `.github/ruleset-main.json`: no direct pushes, changes
@@ -136,6 +151,7 @@ what can go wrong, with what is done about it, in [`docs/threat-model.md`](docs/
 | `labs/embeddings` | Lab: which local embedding model finds the right clause of the general conditions ([results](labs/embeddings/README.md)) |
 | `docker/dev.Dockerfile` | The development container (JDK 25, Maven 3.9.16) |
 | `docker/postgres/init.sql` | Enables pgvector when the database is created |
+| `docker/observability/` | The configuration of the collector, Tempo and Prometheus, and the data sources Grafana starts with |
 | `compose.yaml` | Local services |
 | `.github/workflows/ci.yml` | CI: format, lint, test, build and integration jobs |
 | `.github/workflows/pr-title.yml` | CI: the pull request title follows Conventional Commits |

@@ -1,0 +1,19 @@
+# The two sources of Grafana, provisioned (lesson 16-04): nobody configures them by hand.
+apiVersion: 1
+
+datasources:
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    jsonData:
+      # From a span to the metrics of its service.
+      tracesToMetrics:
+        datasourceUid: prometheus
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
