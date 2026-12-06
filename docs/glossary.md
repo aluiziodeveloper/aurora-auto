@@ -227,3 +227,15 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **A2A** (Agent2Agent) | The protocol for an agent to talk to an agent of another company it does not see inside: the card, the messages and the tasks, over JSON-RPC | 15-11 |
 | **agent card** (card do agente) | The JSON an A2A agent serves at `/.well-known/agent-card.json`: its name, its address, its skills and how to authenticate | 15-11 |
 | **task** (*task* do A2A) | The unit of work of an A2A agent, with an id and a state (`WORKING`, `COMPLETED`, `REJECTED`); the Aurora asks with `returnImmediately` and reads it with `GetTask` until its own deadline | 15-11 |
+| **trace** | The path of one request across services, as a tree of spans with one id; in the Aurora, a turn of the assistant, its tools and the `POST /claims` to the back office | 16-02 |
+| **span** | One timed step of a trace, with a name, a parent and attributes; it is exported when it ends | 16-02 |
+| **metric** | A number measured over time and summed by labels, never by request; in the Aurora, the cost of a turn by `type` | 16-02 |
+| **cardinality** (cardinalidade) | How many values a label takes; each value is a series in Prometheus, so a conversation is never a label | 16-02 |
+| **`traceparent`** | The W3C header that carries the trace id and the parent span to the next service | 16-03 |
+| **OTLP** | The protocol of OpenTelemetry to send traces, metrics and logs; the applications of the Aurora send it to the collector | 16-03 |
+| **collector** (coletor) | The OpenTelemetry Collector, the only address of the applications: it sends traces to Tempo and metrics to Prometheus | 16-04 |
+| **TraceQL** | The query language of Tempo; the Aurora finds a turn by `span.spring.ai.chat.client.conversation.id` | 16-05 |
+| **structured log** (log estruturado) | One JSON object per line, with fields; in the Aurora, the Elastic Common Schema, with `traceId`, `spanId` and the conversation | 16-06 |
+| **MDC** (*Mapped Diagnostic Context*) | The map of the thread that each log line carries; the conversation goes there while the tool calls run | 16-06 |
+| **audit trail** (trilha de auditoria) | The table `mcp_call` of each MCP server: who called, for whom, what, when, with which scopes and the status, written before the tool runs | 16-07 |
+| **token usage** (uso de *tokens*) | What a turn sent to the model and what came back, apart (`TokenUsage`), as a provider prices them apart | 16-08 |

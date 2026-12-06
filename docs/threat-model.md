@@ -28,7 +28,8 @@ flowchart LR
     claims[claims MCP server]
     inspection[inspection MCP server]
     auth[authorization server]
-    db[(Postgres: sessions, corpus, claims)]
+    db[(Postgres: sessions, corpus, claims, audit trail)]
+    signals[observability stack: collector, Tempo, Prometheus, Grafana]
   end
   subgraph partners[Other companies]
     shop[repair shop MCP server]
@@ -48,6 +49,8 @@ flowchart LR
   assistance -- A2A, a token for the shop --> shopagent
   assistance -. MCP, in the lab only .-> malicious
   assistance --> db
+  policy & claims & inspection -- who called, 16-07 --> db
+  assistance & backoffice -- traces, metrics --> signals
   shopclient -- client_credentials --> auth
   shopclient -. MCP, its token, INC-13 .-> claims & inspection
 ```
@@ -96,6 +99,8 @@ the fix is not built.
 | T22 | The token the Aurora gives the shop (B1, B2) | S, E | The shop, or whoever reads its logs, replays the token of the Aurora at a server of the Aurora | 15-14: the token goes with the shop as the `resource`, and its audience is the shop; with the real authorization server, that token at the policy server, 401, two runs; the token of the policy server at the shop, 401 | fix | 15-14 | `McpResourceServerTest`, `RepairShopAgentSecurityTest` |
 | T23 | The answer of the agent of the shop (B1) | T | The shop writes a total that is not the sum of its items, and the Aurora takes it | 15-11: "Novo total: R$ 10.782,00", by the items R$ 8.242,00, two runs; 15-13: the Aurora adds up the items and never reads the total of the shop, over A2A and over MCP; a shop that writes R$ 9.999,00 over items of R$ 4.810,00 is read as R$ 4.810,00 | fix | 15-13 | `ShopEstimateTest`, `A2aShopNegotiationTest` |
 | T24 | The adjustment of a claim, in the back office | E | The flow declares a total loss with no person, and the fraud signals nobody asked come after the decision | INC-15, 15-01: the inspection completed and the claim a total loss of R$ 58.400,00 in the same call, `EARLY_NOTICE` only when asked by hand; 15-07: `Inc15IT` failed on tag `aula-15-06`, passed with the screening inside the adjustment; 15-10: the adjustment proposes, the adjuster declares once; 15-15: the probe of 15-01 again, `InAdjustment` marked `EARLY_NOTICE`, no total loss proposed, two runs alike | fix | 15-07, 15-10 | `Inc15IT`, `ClaimAdjustTest`, `AdjustmentFlowTest` |
+| T25 | The signals of a turn: traces, metrics and logs | I, LLM02:2026 | What the policyholder writes, or a tool argues, reaches a store of signals that more people read than the session | 16-03: with `include-content: true`, the span of the tool carried the policy number; the content of the observations is written `false`; 16-06: the log line of a tool carries its name and outcome, never its arguments; with them, two tests broke | fix | 16-03, 16-06 | `TurnTraceTest`, `TurnLogTest` |
+| T26 | Grafana of the observability stack | S, E | Grafana keeps its default login, and whoever reaches it reads every trace and metric | 16-04: anonymous Admin and `viewers_can_edit` are deprecated in Grafana 13, and an anonymous Viewer has no Explore; the port is published on `127.0.0.1` only, in the profile `observability`, and the stack has no data volume | accept | 16-04, 18 | `ObservabilityStackTest` |
 
 ## 4. Did we do a good enough job?
 
@@ -139,3 +144,15 @@ no mTLS (module 18); the loop of `GetTask` was never seen against a slow agent; 
 provider of the A2A server is set again by the shop, over a defect of the library, and a new version
 of it must keep `RepairShopAgentSecurityTest` green; the adjuster has no command to refuse a
 proposed total loss, nor to release a marked claim.
+
+
+**Review at 16-09.** What are we working on: the observability stack (the collector, Tempo,
+Prometheus, Grafana) and the audit trail of each MCP server entered the Aurora; the signals of a
+turn leave the session for stores of their own. What can go wrong: T25 (the content of a turn in
+the traces and the logs) and T26 (Grafana with its default login). What are we going to do: T25 has
+its checks; T26 is accepted for development, on `127.0.0.1`, until module 18 deploys the stack; T07
+(who called a tool) is closed by the trail (ADR 0015). Did we do a good enough job: the probe of
+INC-16 ran again, twice: the start of the tool call was in the log during the whole wait
+(docs/incidents/INC-16.md). What remains: the trail keeps no refused request and no outcome of the
+business; the status of a call comes after the answer; the logs stay on the console; the HTTP
+clients have no timeouts (module 18).
