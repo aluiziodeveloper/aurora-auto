@@ -2,8 +2,10 @@ package br.com.aurora.mcpsecurity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import br.com.aurora.mcpsecurity.testing.TestIssuer;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -111,7 +113,7 @@ class McpAuditTrailTest {
         int status = call(TestIssuer.token("aurora-adjuster", RESOURCE, "test.ping"), "ping", "{}");
 
         assertThat(status).isEqualTo(200);
-        assertThat(trail()).singleElement().satisfies(line -> {
+        assertThat(trailOnceAnswered()).singleElement().satisfies(line -> {
             assertThat(line)
                     .containsEntry("SERVER", "aurora-test")
                     .containsEntry("METHOD", "tools/call")
@@ -147,7 +149,9 @@ class McpAuditTrailTest {
                 .singleElement()
                 .satisfies(
                         line -> assertThat(line).containsEntry("NAME", "lookUp").containsEntry("STATUS", null));
-        assertThat(trail()).singleElement().satisfies(line -> assertThat(line).containsEntry("STATUS", 200));
+        assertThat(trailOnceAnswered())
+                .singleElement()
+                .satisfies(line -> assertThat(line).containsEntry("STATUS", 200));
     }
 
     // RNF03: the arguments are in the request, not in the trail; and tools/list names no tool, so it is not a call.
@@ -180,6 +184,14 @@ class McpAuditTrailTest {
                         .close())
                 .hasMessageContaining("mcpAuditTrail")
                 .hasMessageContaining("javax.sql.DataSource");
+    }
+
+    // The status is written when the chain returns, which can be after the client has read the answer (lesson 16-08:
+    // the CI of the next lesson caught the line with no status).
+    private List<Map<String, Object>> trailOnceAnswered() {
+        await().atMost(Duration.ofSeconds(5))
+                .until(() -> trail().stream().allMatch(line -> line.get("STATUS") != null));
+        return trail();
     }
 
     private List<Map<String, Object>> trail() {
