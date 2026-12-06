@@ -33,8 +33,9 @@ public final class McpRepairShop implements RepairShop {
         this.json = json;
     }
 
-    // The estimate in the words of the shop: the fields the Aurora reads. Whatever else it sends is not read.
-    record ShopAnswer(String estimateNumber, List<ShopItem> items, BigDecimal total) {}
+    // The estimate in the words of the shop: the fields the Aurora reads. Whatever else it sends is not read, the total
+    // of the shop included: the Aurora adds up the items (lesson 15-13).
+    record ShopAnswer(String estimateNumber, List<ShopItem> items) {}
 
     record ShopItem(String description, BigDecimal amount) {}
 
@@ -61,8 +62,7 @@ public final class McpRepairShop implements RepairShop {
                 answer.estimateNumber(),
                 answer.items().stream()
                         .map(item -> ShopEstimate.Item.fromPartner(item.description(), item.amount()))
-                        .toList(),
-                answer.total()));
+                        .toList()));
     }
 
     private static String text(McpSchema.CallToolResult result) {

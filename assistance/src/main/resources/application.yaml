@@ -95,6 +95,13 @@ spring:
 
 aurora:
   assistance:
+    # The agent of the partner shop over A2A (lesson 15-13): the same host of the MCP server, at the root. The deadline
+    # is the Aurora's; with the shop silent, the estimate it sent stands and the policyholder hears it at once.
+    negotiation:
+      repair-shop:
+        url: ${AURORA_REPAIR_SHOP_A2A_URL:http://repair-shop:8080}
+        timeout: 10s
+        interval: 500ms
     # RN15 (lesson 14-08): the tools of a partner the Aurora calls, each with the SHA-256 of its definition as a person
     # read it and approved it, at accreditation (PartnerCatalogCheck prints it). A tool whose catalog changed, or with
     # no hash here, is not called until a new approval: copying the new hash is the approval.

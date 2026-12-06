@@ -30,6 +30,7 @@
     <jqwik.version>1.10.2</jqwik.version>
     <mcp-security.version>0.1.15</mcp-security.version>
     <spring-ai-a2a.version>0.4.0</spring-ai-a2a.version>
+    <a2a-java-sdk.version>1.4.0.Final</a2a-java-sdk.version>
   </properties>
 
   <modules>

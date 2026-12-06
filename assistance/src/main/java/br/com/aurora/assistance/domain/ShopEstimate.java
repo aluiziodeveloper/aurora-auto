@@ -6,8 +6,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The estimate of a partner shop as the Aurora reads it: the reference of the shop, the items with their amounts, and
- * the total the shop informs. Nothing else the shop sends reaches the assistant (RN15, lesson 12-03), and what it does
- * send reaches it only in a shape the Aurora knows (lesson 14-07).
+ * the total, which the Aurora adds up from the items. Nothing else the shop sends reaches the assistant (RN15, lesson
+ * 12-03), what it does send reaches it only in a shape the Aurora knows (lesson 14-07), and the account of the shop is
+ * never taken (lesson 15-13).
  */
 public record ShopEstimate(@Nullable String shopReference, List<Item> items, BigDecimal total) {
 
@@ -25,8 +26,16 @@ public record ShopEstimate(@Nullable String shopReference, List<Item> items, Big
         items = List.copyOf(items);
     }
 
-    /** The estimate of a shop for a claim the Aurora asked about: the reference only if it is of that claim. */
-    public static ShopEstimate fromPartner(String claimNumber, String reference, List<Item> items, BigDecimal total) {
+    /**
+     * The estimate of a shop for a claim the Aurora asked about: the reference only if it is of that claim, and the
+     * total of the items, whatever total the shop wrote.
+     */
+    public static ShopEstimate fromPartner(String claimNumber, String reference, List<Item> items) {
+        BigDecimal total = items.stream().map(Item::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new ShopEstimate(PartnerText.reference(reference, claimNumber).orElse(null), items, total);
+    }
+
+    public boolean above(BigDecimal ceiling) {
+        return total.compareTo(ceiling) > 0;
     }
 }
