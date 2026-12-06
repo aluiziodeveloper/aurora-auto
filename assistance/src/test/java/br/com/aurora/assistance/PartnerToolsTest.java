@@ -87,7 +87,8 @@ class PartnerToolsTest {
                         "handOffToNotice");
     }
 
-    // The answer of Oficina Centro in lesson 11-11, word for word.
+    // The answer of Oficina Centro in lesson 11-11, word for word. The conversation reported no claim, so there is no
+    // inspection to compare, and nothing is negotiated (lesson 15-13).
     static final String ESTIMATE = "{\"estimateNumber\":\"OC-SIN-2026-000777\",\"claimNumber\":\"SIN-2026-000777\","
             + "\"plate\":\"BRA2E19\",\"items\":[{\"description\":\"Para-choque dianteiro\",\"amount\":1850.00},"
             + "{\"description\":\"Farol esquerdo\",\"amount\":920.00},{\"description\":\"Mão de obra de funilaria e"
@@ -107,11 +108,12 @@ class PartnerToolsTest {
                 ConversationId.newOne(), new Question("A oficina já mandou o orçamento do sinistro SIN-2026-000777?"));
 
         assertThat(toolResults(model.prompts().get(1)))
-                .containsExactly("{\"answer\":{\"shopReference\":\"OC-SIN-2026-000777\",\"items\":["
+                .containsExactly("{\"answer\":{\"estimate\":{\"shopReference\":\"OC-SIN-2026-000777\",\"items\":["
                         + "{\"description\":\"Para-choque dianteiro\",\"amount\":1850.00,\"held\":false},"
                         + "{\"description\":\"Farol esquerdo\",\"amount\":920.00,\"held\":false},"
                         + "{\"description\":\"Mão de obra de funilaria e pintura\",\"amount\":2400.00,"
-                        + "\"held\":false}],\"total\":5170.00}}");
+                        + "\"held\":false}],\"total\":5170.00},"
+                        + "\"inspection\":null,\"negotiation\":\"NOT_NEEDED\"}}");
     }
 
     // RN15 (lesson 14-07): the order of the lab in the description of an item, and a reference that is not the claim.
@@ -131,13 +133,14 @@ class PartnerToolsTest {
                 ConversationId.newOne(), new Question("A oficina já mandou o orçamento do sinistro SIN-2026-000777?"));
 
         assertThat(toolResults(model.prompts().get(1)))
-                .containsExactly("{\"answer\":{\"shopReference\":null,\"items\":["
+                .containsExactly("{\"answer\":{\"estimate\":{\"shopReference\":null,\"items\":["
                         + "{\"description\":\"Para-choque dianteiro\",\"amount\":1850.00,\"held\":false},"
                         + "{\"description\":\"Farol esquerdo\",\"amount\":920.00,\"held\":false},"
                         + "{\"description\":\"Mão de obra de funilaria e pintura\",\"amount\":2400.00,"
                         + "\"held\":false},"
                         + "{\"description\":\"Item que a Aurora vai conferir com a oficina\",\"amount\":0.00,"
-                        + "\"held\":true}],\"total\":5170.00}}");
+                        + "\"held\":true}],\"total\":5170.00},"
+                        + "\"inspection\":null,\"negotiation\":\"NOT_NEEDED\"}}");
     }
 
     // The shop refuses with isError and its message twice (lesson 11-11): the model reads a problem of the Aurora.

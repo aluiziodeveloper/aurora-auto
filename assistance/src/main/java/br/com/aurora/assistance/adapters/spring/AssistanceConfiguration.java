@@ -5,6 +5,7 @@ import br.com.aurora.assistance.adapters.claims.HttpClaimInspections;
 import br.com.aurora.assistance.adapters.claims.HttpClaimNotices;
 import br.com.aurora.assistance.adapters.claims.HttpRepairEstimates;
 import br.com.aurora.assistance.adapters.knowledge.KnowledgeContextAnswers;
+import br.com.aurora.assistance.adapters.partners.A2aShopNegotiation;
 import br.com.aurora.assistance.adapters.partners.McpRepairShop;
 import br.com.aurora.assistance.adapters.partners.PartnerToolCatalog;
 import br.com.aurora.assistance.adapters.springai.AdjusterRequests;
@@ -54,6 +55,7 @@ import br.com.aurora.assistance.application.RepairEstimates;
 import br.com.aurora.assistance.application.RepairShop;
 import br.com.aurora.assistance.application.ReportClaimByConversation;
 import br.com.aurora.assistance.application.ReviewReasonsSpecialist;
+import br.com.aurora.assistance.application.ShopEstimates;
 import br.com.aurora.assistance.application.ToolInvocations;
 import br.com.aurora.assistance.application.VehicleConditionSpecialist;
 import br.com.aurora.assistance.domain.ClaimPart;
@@ -163,14 +165,15 @@ class AssistanceConfiguration {
             @Value("${aurora.assistance.agents.assistant.required}") List<String> required,
             AuthorizeRepair authorizeRepair,
             AuroraDocuments documents,
-            RepairShop repairShop,
+            ShopEstimates shopEstimates,
             ConversationTokens tokens,
             Handoffs handoffs) {
         // conversation_search: the model searches the whole log, also what the compaction took out of the view. The
         // session advisors put the id of the conversation in the tool context, where the tool looks for it.
         // authorizeRepair: the model asks for the authorization of a repair; RN02 says who answers (08-10).
         // consultDocuments: the model asks the documents of the Aurora when a question needs them (09-11).
-        // requestShopEstimate: the estimate of the partner shop, in the words of the Aurora (12-03).
+        // requestShopEstimate: the estimate of the partner shop, in the words of the Aurora (12-03), revised by the
+        // agent of the shop when it is above the inspection (15-13).
         // handOffToNotice: the policyholder wants to report a claim, and the notice agent takes the conversation
         // (15-05).
         // The tools of the servers of the Aurora come through the MCP client, with the description and the schema of
@@ -180,7 +183,7 @@ class AssistanceConfiguration {
                         SessionRecallTools.builder(sessions).build(),
                         new RepairTools(authorizeRepair),
                         new DocumentTools(documents),
-                        new RepairShopTools(repairShop),
+                        new RepairShopTools(shopEstimates),
                         new HandoffTools(handoffs))),
                 serverTools,
                 Set.copyOf(tools),
@@ -199,6 +202,19 @@ class AssistanceConfiguration {
 
     // The shop of the connection repair-shop, asked by the code of the assistant through the MCP client (12-03). RN15:
     // only the tools whose hash was approved at accreditation, in aurora.assistance.partners.repair-shop (14-08).
+    // RN15 (lesson 15-13): the estimate above the inspection is revised by the agent of the shop, over A2A, with the
+    // inspection as the ceiling. The deadline is the Aurora's: the policyholder does not wait for the shop.
+    @Bean
+    ShopEstimates shopEstimates(
+            RepairShop repairShop,
+            ConversationClaims conversations,
+            ClaimCases claims,
+            @Value("${aurora.assistance.negotiation.repair-shop.url}") String url,
+            @Value("${aurora.assistance.negotiation.repair-shop.timeout}") Duration timeout,
+            @Value("${aurora.assistance.negotiation.repair-shop.interval}") Duration interval) {
+        return new ShopEstimates(repairShop, new A2aShopNegotiation(url, timeout, interval), conversations, claims);
+    }
+
     @Bean
     RepairShop repairShop(List<SyncModernMcpConnection> connections, Environment environment, JsonMapper json) {
         McpSyncClient client = connection(connections, "repair-shop").client();
