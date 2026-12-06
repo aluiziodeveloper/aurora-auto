@@ -29,6 +29,12 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>
     </dependency>
+    <!-- Traces and metrics (lesson 16-03): the bridge of Micrometer Tracing to OpenTelemetry, the SDK and the OTLP
+         exporters. The observations Spring AI already opens become spans and timers; the collector is lesson 16-04. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-opentelemetry</artifactId>
+    </dependency>
     <!-- The MCP client: the assistant asks the policy server of module 11 over the network (lesson 12-02). -->
     <!-- The tokens of the assistant for the servers of the Aurora (lesson 13-10). The library only, not the starter:
          the assistant serves nothing over HTTP, and has no filter chain to configure. -->
@@ -81,6 +87,17 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- The tests that read the spans: @AutoConfigureTracing, and the spans in memory (lesson 16-03). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-opentelemetry-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-sdk-testing</artifactId>
       <scope>test</scope>
     </dependency>
     <!-- The policy server of module 11, started by the tests in this JVM: the policy context with its tools, and the
