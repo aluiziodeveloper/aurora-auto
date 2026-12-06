@@ -27,6 +27,33 @@ spring:
       # A photo is read out of any conversation, and nobody waits for it: two more attempts, not the default ten.
       max-attempts: 2
 
+# Traces and metrics (lesson 16-03): every request is traced, as in the assistance. A request that comes with a
+# traceparent follows the decision of the caller.
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+    # The traceparent goes out and comes in always; the spans leave only for a collector, from lesson 16-04
+    # (AURORA_OTLP_EXPORT=true). Without one, the exporters would try localhost:4318 and log the failure.
+    export:
+      otlp:
+        enabled: ${AURORA_OTLP_EXPORT:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${AURORA_OTLP_URL:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: ${AURORA_OTLP_EXPORT:false}
+        url: ${AURORA_OTLP_URL:http://localhost:4318}/v1/metrics
+  # The logs stay in the console: structured logs are lesson 16-06.
+  logging:
+    export:
+      otlp:
+        enabled: false
+
 aurora:
   inspection:
     # v2 asks for fewer areas, and missed the slashed tires of F18; v1 and the domain rule did better (lesson 06-09).

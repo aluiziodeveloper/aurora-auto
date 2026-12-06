@@ -1,4 +1,7 @@
 spring:
+  # The service.name of the traces and metrics (lesson 16-03).
+  application:
+    name: assistance
   ai:
     # Which starter serves each kind of model. Each starter turns on every model of its provider unless told
     # otherwise: with two starters, two ChatModels, and an OpenAI voice model asking for a key (lesson 06-11).
@@ -55,6 +58,19 @@ spring:
       limits:
         max-calls-per-tool-default: 5
         max-total-tool-calls: 6
+      # RNF03 (lesson 16-03): the arguments and the result of a tool stay out of its span. With content on, the span
+      # of reportClaim carries the policy number the policyholder wrote.
+      observations:
+        include-content: false
+    # The prompt and the answer stay out of the observations too: the conversation is in the session, not in traces.
+    chat:
+      observations:
+        log-prompt: false
+        log-completion: false
+      client:
+        observations:
+          log-prompt: false
+          log-completion: false
     mcp:
       client:
         # What the assistant says it is to each server.
@@ -92,6 +108,33 @@ spring:
       max-attempts: 1
       backoff:
         initial-interval: 500ms
+
+# Traces and metrics (lesson 16-03). Every turn is traced: the default samples one in ten, and the conversation of
+# INC-16 would most likely be one of the nine left out. The collector is lesson 16-04.
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+    # The traceparent goes out and comes in always; the spans leave only for a collector, from lesson 16-04
+    # (AURORA_OTLP_EXPORT=true). Without one, the exporters would try localhost:4318 and log the failure.
+    export:
+      otlp:
+        enabled: ${AURORA_OTLP_EXPORT:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${AURORA_OTLP_URL:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: ${AURORA_OTLP_EXPORT:false}
+        url: ${AURORA_OTLP_URL:http://localhost:4318}/v1/metrics
+  # The logs stay in the console: structured logs are lesson 16-06.
+  logging:
+    export:
+      otlp:
+        enabled: false
 
 aurora:
   assistance:
