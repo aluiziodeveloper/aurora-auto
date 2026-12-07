@@ -45,7 +45,9 @@ import org.testcontainers.ollama.OllamaContainer;
  * by {@link ToolCallGrader}, and {@link EvalGate} decides by family. Out of the fast verify and of the integration
  * tests: ./mvnw -Pevals verify, in the Evals job of the CI.
  */
-@SpringBootTest
+// The deadline of a call is production's (lesson 18-05); the evaluation grades the tools the model chose, and the
+// model loading in the CI took 123 s (lesson 17-07).
+@SpringBootTest(properties = "aurora.assistance.model.deadline=5m")
 @Import(TestPolicyServer.class)
 class AgentEvalIT {
 
