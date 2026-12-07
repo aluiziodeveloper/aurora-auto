@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import br.com.aurora.inspection.application.InspectionRepository;
 import br.com.aurora.inspection.application.ScheduleInspection;
 import br.com.aurora.mcpsecurity.testing.TestIssuer;
+import br.com.aurora.settings.MissingSettingsException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -123,7 +124,9 @@ class InspectionServerTest {
     }
 
     // The key that seals the requestState comes from the environment, the same on every instance (ADR 0009, decision
-    // 6). Without it, or with it empty, the server does not start, instead of sealing with a key of its own.
+    // 6). Without it, or with it empty, the server does not start, instead of sealing with a key of its own. Since
+    // lesson
+    // 18-03, the settings module refuses it before the application starts, with every missing setting.
     @Test
     void theServerDoesNotStartWithoutTheKeyOfTheRequestState() {
         assertThatThrownBy(() -> SpringApplication.run(
@@ -132,7 +135,7 @@ class InspectionServerTest {
                                 "--AURORA_AUTH_ISSUER=" + TestIssuer.url(),
                                 "--AURORA_MCP_RESOURCE=" + RESOURCE)
                         .close())
-                .rootCause()
+                .isInstanceOf(MissingSettingsException.class)
                 .hasMessageContaining("AURORA_MCP_REQUEST_STATE_SECRET");
         assertThatThrownBy(() -> SpringApplication.run(
                                 InspectionServerApplication.class,
@@ -141,7 +144,7 @@ class InspectionServerTest {
                                 "--AURORA_MCP_RESOURCE=" + RESOURCE,
                                 "--AURORA_MCP_REQUEST_STATE_SECRET=")
                         .close())
-                .rootCause()
+                .isInstanceOf(MissingSettingsException.class)
                 .hasMessageContaining("AURORA_MCP_REQUEST_STATE_SECRET");
     }
 

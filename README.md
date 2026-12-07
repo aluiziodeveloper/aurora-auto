@@ -119,6 +119,21 @@ docker compose exec dev ./mvnw -q -ntp -pl assistance -am package -DskipTests
 scripts/build-image.sh assistance   # aurora/assistance:0.0.1-SNAPSHOT
 ```
 
+## Settings
+
+The image is the same everywhere; what changes between environments comes from the environment.
+A setting with no default in a configuration file, such as `${AURORA_AUTH_ISSUER}`, must be given,
+and not empty: the `settings` module checks every one before the application starts and names all
+the missing ones in a single failure, each with the key that asks for it. The defaults of
+`application.yaml` are the dev container and the compose. In production, `SPRING_PROFILES_ACTIVE=prod`
+takes them away (`application-prod.yaml` of the assistance): every address, the database and the
+collector of the traces come from the environment.
+
+```bash
+docker run --rm --network aurora-auto_default -e SPRING_PROFILES_ACTIVE=prod aurora/assistance:0.0.1-SNAPSHOT
+# APPLICATION FAILED TO START ... The environment does not give 14 settings with no default: ...
+```
+
 ## Workflow
 
 `main` is protected by the ruleset in `.github/ruleset-main.json`: no direct pushes, changes
@@ -152,6 +167,7 @@ what can go wrong, with what is done about it, in [`docs/threat-model.md`](docs/
 | Path | Contents |
 |---|---|
 | `shared` | Shared kernel: value objects every context speaks, and the personal data mask of RN04 (`PersonalDataMask`), used by the assistant and by the knowledge context |
+| `settings` | The settings an application takes from the environment (lesson 18-03): `RequiredSettings` reads, before the application starts, every placeholder with no default in its configuration files and refuses to start while one is missing or empty, naming them all in one failure (`MissingSettingsException`, printed by `MissingSettingsFailureAnalyzer`); the assistance, the back office, the authorization server and the three MCP servers use it |
 | `customers` | Customers context: the insured people and their personal data |
 | `policy` | Policy context: policies, vehicles, coverages, deductibles and the loss assessment (`domain`), the cover and indemnity questions other contexts ask (`application`), and the policies and the Aurora table in memory (`adapters`) |
 | `inspection` | Inspection context: the inspection of a claim, its damage estimate and the preliminary reports of damage photos (`domain`), scheduling, completing it and drafting a report from a photo (`application`), the inspections in memory and the photo reader through the Spring AI ChatClient (`adapters`) |

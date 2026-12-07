@@ -38,6 +38,8 @@
 
   <modules>
     <module>shared</module>
+    <!-- The settings every application takes from the environment, checked before it starts (lesson 18-03). -->
+    <module>settings</module>
     <module>customers</module>
     <module>policy</module>
     <module>inspection</module>

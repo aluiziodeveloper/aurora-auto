@@ -77,6 +77,9 @@ class ClaimsServerMcpClientTest {
         assistance = new SpringApplicationBuilder(Assistance.class)
                 .web(WebApplicationType.NONE)
                 .run(
+                        // The application.yaml on this classpath is the one of the server, with its key (lesson
+                        // 18-03): the client reads no file, and everything it needs is here.
+                        "--spring.config.name=the-assistance-of-the-test",
                         "--spring.ai.mcp.server.enabled=false",
                         "--spring.ai.mcp.client.name=aurora-assistance",
                         "--spring.ai.mcp.client.streamable-http.connections.aurora-claims.url=http://localhost:" + port,

@@ -1,0 +1,6 @@
+# The configuration of the application of RequiredSettingsTest: two settings with no default, one with a default.
+aurora:
+  test:
+    issuer: ${TEST_ISSUER}
+    secret: ${TEST_SECRET}
+    url: ${TEST_URL:http://localhost:1}

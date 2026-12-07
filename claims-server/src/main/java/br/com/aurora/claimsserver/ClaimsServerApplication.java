@@ -5,13 +5,11 @@ import br.com.aurora.claims.adapters.memory.InMemoryRepairEstimateRepository;
 import br.com.aurora.claims.application.AuthorizeRepairEstimate;
 import br.com.aurora.claims.application.RepairEstimateRepository;
 import br.com.aurora.mcpsecurity.McpResourceServer;
-import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.env.Environment;
 
 /**
  * The claims server of Aurora: the authorization of a repair over MCP. An application of its own, like the policy
@@ -39,20 +37,5 @@ public class ClaimsServerApplication {
     @Profile("writes")
     ClaimsTools claimsTools(RepairEstimateRepository estimates) {
         return new ClaimsTools(new AuthorizeRepairEstimate(estimates));
-    }
-
-    // ADR 0009, decision 6 (lesson 11-07). With no variable, Spring Boot binds the placeholder as its own text, 34
-    // bytes, and the server would seal with a key anyone reads in application.yaml; with an empty one, with a random
-    // key of its own. The environment resolves the placeholder strictly, and an empty key is refused.
-    @Bean
-    InitializingBean requestStateSecretIsSet(Environment environment) {
-        return () -> {
-            if (environment
-                    .getRequiredProperty("spring.ai.mcp.server.modern.request-state-secret")
-                    .isBlank()) {
-                throw new IllegalStateException(
-                        "AURORA_MCP_REQUEST_STATE_SECRET is empty: every instance needs the same key");
-            }
-        };
     }
 }
