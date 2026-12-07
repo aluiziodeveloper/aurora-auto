@@ -111,7 +111,7 @@ public final class ChatClientAssistantModel implements AssistantModel {
             }
             text = response.getResult().getOutput().getText();
         } catch (OpenAIException | RestClientException | TransientAiException | NonTransientAiException failure) {
-            throw new AssistantModelUnavailable(failure);
+            throw unavailable(failure);
         }
         if (text == null || text.isBlank()) {
             return Optional.empty();
@@ -159,11 +159,11 @@ public final class ChatClientAssistantModel implements AssistantModel {
                 | WebClientException
                 | TransientAiException
                 | NonTransientAiException failure) {
-            throw new AssistantModelUnavailable(failure);
+            throw unavailable(failure);
         } catch (CompletionException wrapped) {
             // The OpenAI SDK streams through a CompletableFuture, and its failure comes wrapped (lesson 06-12).
             if (wrapped.getCause() instanceof OpenAIException failure) {
-                throw new AssistantModelUnavailable(failure);
+                throw unavailable(failure);
             }
             throw wrapped;
         }
@@ -182,6 +182,14 @@ public final class ChatClientAssistantModel implements AssistantModel {
                 whole.endsWith(Answer.HIDDEN_CONTEXT_HELD.text())
                         ? Answer.HIDDEN_CONTEXT_HELD
                         : Answer.fromModel(whole));
+    }
+
+    // In INC-18 the turns went to a person with no line in the log about the model (lesson 18-01).
+    private static AssistantModelUnavailable unavailable(Exception failure) {
+        LOG.log(
+                System.Logger.Level.WARNING,
+                "The model is unavailable, the turn goes to a person: " + failure.getMessage());
+        return new AssistantModelUnavailable(failure);
     }
 
     // RN02: a tool call the confirmation policy stopped. No call of the turn ran, and the text of the reply is the

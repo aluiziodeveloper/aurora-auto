@@ -158,6 +158,18 @@ management:
 
 aurora:
   assistance:
+    # The calls to the model (lesson 18-05). Each one has a deadline: of the 3,491 calls of the course to the Ollama of
+    # the compose, 1.5 % took more than 60 s, and the cold model 54 s (lesson 16-09); a call past it is not made again.
+    # With a standby url, a call the model fails goes to the standby model, on another server; with none, the
+    # policyholder is handed off to a person, as before.
+    model:
+      deadline: 60s
+      standby:
+        url: ${AURORA_STANDBY_OLLAMA_URL:}
+        model: ${AURORA_STANDBY_MODEL:qwen3:4b-instruct}
+        # After a call the model fails, the calls go straight to the standby for this long: in the probe of lesson
+        # 18-05, each round of the tool loop waited the deadline for the held model again.
+        away: 5m
     # The model answers the list of its models within this deadline, or it is down (lesson 18-04).
     health:
       model-deadline: 2s

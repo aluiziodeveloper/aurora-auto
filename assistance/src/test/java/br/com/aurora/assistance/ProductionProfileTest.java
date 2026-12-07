@@ -24,6 +24,7 @@ class ProductionProfileTest {
         assertThat(((MissingSettingsException) failure).variables())
                 .contains(
                         "AURORA_OLLAMA_URL",
+                        "AURORA_STANDBY_OLLAMA_URL",
                         "AURORA_POLICY_MCP_URL",
                         "AURORA_CLAIMS_MCP_URL",
                         "AURORA_INSPECTION_MCP_URL",

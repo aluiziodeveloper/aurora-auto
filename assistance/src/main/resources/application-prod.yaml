@@ -45,6 +45,10 @@ management:
 
 aurora:
   assistance:
+    # In production there is always a standby model, on another server (lesson 18-05).
+    model:
+      standby:
+        url: ${AURORA_STANDBY_OLLAMA_URL}
     negotiation:
       repair-shop:
         url: ${AURORA_REPAIR_SHOP_A2A_URL}
