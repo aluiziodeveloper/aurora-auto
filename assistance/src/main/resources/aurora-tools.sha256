@@ -1,0 +1,8 @@
+# The tools of the servers of the Aurora, as the model reads them: the SHA-256 of each definition (name, description,
+# schema and annotations), canonical as for a partner (lesson 14-08). AuroraToolContractTest compares them with the
+# servers. A change of a tool changes this file in the same pull request, with the reason, and this file runs the
+# Evals job (lesson 18-06).
+9aa745bf12f70ee2c0d1fef426096dd186b6dff5fd25d0927068549182f3a6ec  aurora-claims/authorizeRepair
+99d9c284e0cc6a92f916d7b60b0da83884ddfb0128af7dd727dcbd48b7da0cf8  aurora-inspection/inspectionStatus
+11e4b31cd2cce1946966a00fd6d85de9aa592c352dca39573190b7b4a74432c9  aurora-policy/checkCoverage
+36fe235f99942830f712c6050c2b530340da4b271bd96fa91b25792c838f2007  aurora-policy/listCoverages
