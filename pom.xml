@@ -35,6 +35,7 @@
     <module>labs/immutability</module>
     <module>labs/boot-essentials</module>
     <module>labs/restclient</module>
+    <module>labs/testing</module>
   </modules>
 
   <dependencyManagement>
