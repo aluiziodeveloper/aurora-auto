@@ -239,8 +239,10 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **MDC** (*Mapped Diagnostic Context*) | The map of the thread that each log line carries; the conversation goes there while the tool calls run | 16-06 |
 | **audit trail** (trilha de auditoria) | The table `mcp_call` of each MCP server: who called, for whom, what, when, with which scopes and the status, written before the tool runs | 16-07 |
 | **token usage** (uso de *tokens*) | What a turn sent to the model and what came back, apart (`TokenUsage`), as a provider prices them apart | 16-08 |
+| **score band** (faixa de notas) | The scores of several runs of the same evaluation; a change is a regression when its score falls out of the band, not when one run is lower | 17-02 |
 | **evaluator** (avaliador) | What judges an answer of the model and says pass or fail; the two of Spring AI ask a judge model and pass only on a bare `yes` | 17-03 |
 | **false pass** (acerto falso) | An answer against the rules that the evaluator passes | 17-03 |
+| **false fail** (falha falsa) | An answer within the rules that the evaluator fails | 17-03 |
 | **agreement** (concordância) | How many times the evaluator said what the label says, on answers labeled by the rules | 17-03 |
 | **golden dataset** (conjunto de referência) | The questions of an evaluation with what must be true in each answer; in the Aurora, the part the domain decides is generated from it (`CoverageGoldenDataset`, D26) | 17-04 |
 | **oracle** (oráculo) | What says the right answer of a test; for the coverage questions, the policy itself (`Policy.coverageFor`, `isInForceOn`) | 17-04 |
@@ -248,3 +250,6 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **rubric** (rubrica) | The rules the judge checks an answer against, written by hand (`AttendanceRules`) | 17-05 |
 | **agent evaluation** (avaliação do agente) | Grading what the agent did, not what it wrote: the tool it called and the arguments, against what the case expects (`ToolCallGrader`) | 17-06 |
 | **regression gate** (porta de regressão) | The check that stops a change when an evaluation scores below its threshold: one threshold per family of cases, declared with it (`EvalGate`), in a CI job of its own | 17-07 |
+| **threshold** (limiar) | The share of a family of cases that must pass for a change to go on; in the Aurora, declared with the family in `EvalGate`, and moved only by a new measurement | 17-07 |
+| **flaky test** (teste instável) | A test that passes and fails on the same code, by a cause in the test or in the infrastructure; the cause is fixed, never retried | 17-08 |
+| **expected variation** (variação esperada) | What changes between runs of a model on the same code: the words, the order of the arguments; it is measured by band, and the gate checks only what is stable | 17-08 |
