@@ -111,6 +111,7 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 | `labs/boot-essentials` | Lab (module 02): Spring Boot 4 essentials, JSpecify, configuration and profiles |
 | `labs/restclient` | Lab (module 02): RestClient and ProblemDetail |
 | `labs/testing` | Lab (module 02): JUnit, AssertJ and parameterized tests |
+| `labs/final-check` | Lab (module 02): the final self-assessment, as code |
 | `docker/dev.Dockerfile` | The development container (JDK 25, Maven 3.9.16) |
 | `docker/postgres/init.sql` | Enables pgvector when the database is created |
 | `compose.yaml` | Local services |

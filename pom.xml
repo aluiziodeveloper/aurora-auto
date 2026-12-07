@@ -36,6 +36,7 @@
     <module>labs/boot-essentials</module>
     <module>labs/restclient</module>
     <module>labs/testing</module>
+    <module>labs/final-check</module>
   </modules>
 
   <dependencyManagement>
