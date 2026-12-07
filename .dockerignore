@@ -1,0 +1,3 @@
+# The images of lesson 18-02 take only a built jar: nothing else of the repository goes to the build.
+**
+!**/target/*.jar
