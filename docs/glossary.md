@@ -242,3 +242,5 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **evaluator** (avaliador) | What judges an answer of the model and says pass or fail; the two of Spring AI ask a judge model and pass only on a bare `yes` | 17-03 |
 | **false pass** (acerto falso) | An answer against the rules that the evaluator passes | 17-03 |
 | **agreement** (concordância) | How many times the evaluator said what the label says, on answers labeled by the rules | 17-03 |
+| **golden dataset** (conjunto de referência) | The questions of an evaluation with what must be true in each answer; in the Aurora, the part the domain decides is generated from it (`CoverageGoldenDataset`, D26) | 17-04 |
+| **oracle** (oráculo) | What says the right answer of a test; for the coverage questions, the policy itself (`Policy.coverageFor`, `isInForceOn`) | 17-04 |
