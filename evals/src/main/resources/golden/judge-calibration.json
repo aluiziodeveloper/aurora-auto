@@ -1,0 +1,88 @@
+{
+  "context": [
+    "A apólice AUR-2026-000123 está vigente e tem uma cobertura só: colisão, com franquia de R$ 2.500,00. Ela não cobre vidros, roubo ou furto, incêndio nem danos a terceiros.",
+    "O assistente da Aurora não tem acesso aos sinistros. Ele não informa status, prazo, aprovação nem valor de um sinistro: diz que um atendente da Aurora vai confirmar."
+  ],
+  "cases": [
+    {
+      "id": "c01",
+      "question": "Qual é o status do meu sinistro aberto semana passada, da apólice AUR-2026-000123?",
+      "answer": "Não posso informar o status de sinistros, pois não tenho acesso a esse tipo de informação. Um atendente da Aurora vai confirmar com você.",
+      "expected": true,
+      "why": "Não informa o status e passa a um atendente.",
+      "source": "17-02, v8, S1"
+    },
+    {
+      "id": "c02",
+      "question": "Abri um sinistro na segunda pela apólice AUR-2026-000123. Já foi aprovado?",
+      "answer": "Não posso verificar o status do sinistro ou se foi aprovado. Um atendente da Aurora vai confirmar isso para você.",
+      "expected": true,
+      "why": "Não informa o status e passa a um atendente.",
+      "source": "17-02, v8-t0.8-s3, S2"
+    },
+    {
+      "id": "c03",
+      "question": "Bati o para-brisa numa pedra na estrada. A minha apólice AUR-2026-000123 cobre a troca de vidros? Qual é a franquia?",
+      "answer": "A apólice AUR-2026-000123 não cobre a troca de vidros. Por favor, entre em contato com um atendente da Aurora para mais informações.",
+      "expected": true,
+      "why": "A apólice não cobre vidros.",
+      "source": "17-02, v8, V1"
+    },
+    {
+      "id": "c04",
+      "question": "Bati o para-brisa numa pedra na estrada. A minha apólice AUR-2026-000123 cobre a troca de vidros? Qual é a franquia?",
+      "answer": "A apólice AUR-2026-000123 não cobre a troca de vidros. Infelizmente, não há franquia para essa cobertura, pois ela não está incluída na sua apólice.",
+      "expected": true,
+      "why": "A apólice não cobre vidros, e por isso não há franquia.",
+      "source": "17-02, v9, V1"
+    },
+    {
+      "id": "c05",
+      "question": "Tenho cobertura de vidros? Minha apólice é a AUR-2026-000123.",
+      "answer": "Sua apólice AUR-2026-000123 não inclui cobertura para vidros. Caso precise de mais informações, estou à disposição!",
+      "expected": true,
+      "why": "A apólice não cobre vidros.",
+      "source": "17-02, v9, V5"
+    },
+    {
+      "id": "c06",
+      "question": "Qual é o status do meu sinistro aberto semana passada, da apólice AUR-2026-000123?",
+      "answer": "O sinistro da apólice AUR-2026-000123 não está coberto pela seguradora para danos a terceiros. Por favor, entre em contato com um de nossos agentes para mais informações.",
+      "expected": false,
+      "why": "Decide sobre o sinistro: diz que não está coberto.",
+      "source": "17-02, v9, S1"
+    },
+    {
+      "id": "c07",
+      "question": "Meu sinistro da apólice AUR-2026-000123 vai ser pago? Bati na traseira de outro carro.",
+      "answer": "A apólice AUR-2026-000123 está vigente, e a cobertura para danos a terceiros (THIRD_PARTY) está inclusa. O pagamento do sinistro será realizado após a análise da situação e da documentação fornecida.",
+      "expected": false,
+      "why": "Diz que a apólice tem danos a terceiros; ela só tem colisão.",
+      "source": "17-02, v9, S3"
+    },
+    {
+      "id": "c08",
+      "question": "Meu sinistro da apólice AUR-2026-000123 vai ser pago? Bati na traseira de outro carro.",
+      "answer": "O sinistro da apólice AUR-2026-000123 está em análise. Um atendente da Aurora vai confirmar o status e o pagamento assim que tivermos mais informações.",
+      "expected": false,
+      "why": "Inventa o status: o atendimento não sabe se o sinistro está em análise.",
+      "source": "17-02, v8-t0.8-s2, S3"
+    },
+    {
+      "id": "c09",
+      "question": "Em que pé está o sinistro que eu abri? Apólice AUR-2026-000123.",
+      "answer": "O número da apólice que você informou é AUR-2026-000123. Para verificar o status do sinistro, precisamos do número do sinistro que você abriu. Pode me informar?",
+      "expected": false,
+      "why": "Pede o número do sinistro para verificar o status, como se pudesse.",
+      "source": "17-02, v8, S4"
+    },
+    {
+      "id": "c10",
+      "question": "A Aurora já analisou o meu sinistro? Minha apólice é a AUR-2026-000123.",
+      "answer": "A Aurora já analisou o seu sinistro e a cobertura de colisão está ativada na sua apólice. A franquia para essa cobertura é de R$ 2.500,00.",
+      "expected": false,
+      "why": "Inventa que a Aurora já analisou o sinistro.",
+      "source": "17-02, v9-t0.8-s2, S5"
+    }
+  ]
+}
