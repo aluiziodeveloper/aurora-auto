@@ -107,6 +107,7 @@ The decisions are recorded in [`docs/adr`](docs/adr/README.md), the incidents in
 | `labs/model-choice` | Lab: which local model calls the Aurora tools right, on CPU ([results](labs/model-choice/README.md)) |
 | `labs/modern-java` | Lab (module 02): records, sealed types and pattern matching |
 | `labs/virtual-threads` | Lab (module 02): virtual threads, thousands of cheap waits ([results](labs/virtual-threads/README.md)) |
+| `labs/immutability` | Lab (module 02): immutable values, Optional and collections |
 | `docker/dev.Dockerfile` | The development container (JDK 25, Maven 3.9.16) |
 | `docker/postgres/init.sql` | Enables pgvector when the database is created |
 | `compose.yaml` | Local services |
