@@ -4,6 +4,7 @@ import br.com.aurora.assistance.application.RepairShop;
 import br.com.aurora.assistance.domain.ShopEstimate;
 import io.modelcontextprotocol.modern.McpSchema;
 import io.modelcontextprotocol.modern.client.McpSyncClient;
+import io.modelcontextprotocol.modern.client.transport.McpHttpStatusException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,18 @@ public final class McpRepairShop implements RepairShop {
 
     @Override
     public Optional<ShopEstimate> estimate(String claimNumber, String plate) {
+        try {
+            return ask(claimNumber, plate);
+        } catch (McpHttpStatusException refused) {
+            // The gateway of the partners refuses a tool or a partner that is not accredited (lesson 18-07): an
+            // answer, like the refusal of the shop, and not a failure of the Aurora.
+            log.warn("The estimate of the claim " + claimNumber + " was refused with HTTP " + refused.statusCode()
+                    + ": " + refused.body());
+            return Optional.empty();
+        }
+    }
+
+    private Optional<ShopEstimate> ask(String claimNumber, String plate) {
         // RN15: a tool that is not the one approved is not called, and the claim and the plate stay in the Aurora.
         if (!catalog.approves(SUBMIT)) {
             return Optional.empty();

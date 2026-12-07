@@ -1,0 +1,8 @@
+# In production, where each partner is comes from the environment, with no default (lesson 18-03): the names of the
+# compose are not the ones of production. The tools accredited stay in application.yaml: a change is a pull request.
+aurora:
+  partners:
+    repair-shop:
+      url: ${AURORA_REPAIR_SHOP_URL}
+    tow:
+      url: ${AURORA_TOW_URL}

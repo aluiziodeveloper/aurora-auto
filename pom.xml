@@ -31,6 +31,8 @@
     <mcp-security.version>0.1.15</mcp-security.version>
     <spring-ai-a2a.version>0.4.0</spring-ai-a2a.version>
     <a2a-java-sdk.version>1.4.0.Final</a2a-java-sdk.version>
+    <!-- Spring Cloud 2026.0, on Spring Boot 4.2.0: the gateway of the partners (lesson 18-07). -->
+    <spring-cloud.version>2026.0.0</spring-cloud.version>
     <!-- Reproducible builds (lesson 18-02): every entry of every jar carries this time, not the time of the build, so
          the same commit gives the same bytes; with no timestamp, two builds in a row gave two SHA-256. -->
     <project.build.outputTimestamp>2026-12-07T00:00:00Z</project.build.outputTimestamp>
@@ -58,6 +60,8 @@
     <module>mcp-resource-server</module>
     <!-- Who calls the servers above (lesson 13-05). -->
     <module>authorization-server</module>
+    <!-- The only way out of the Aurora to its partners (lesson 18-07). -->
+    <module>partner-gateway</module>
     <!-- Other companies, simulated in this repository (D22, lesson 11-11): they depend on nothing of the Aurora. -->
     <module>partners/repair-shop-server</module>
     <module>partners/tow-server</module>
@@ -132,6 +136,13 @@
         <groupId>org.springframework.ai</groupId>
         <artifactId>spring-ai-bom</artifactId>
         <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-dependencies</artifactId>
+        <version>${spring-cloud.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
