@@ -30,6 +30,7 @@
   <modules>
     <module>assistance</module>
     <module>labs/model-choice</module>
+    <module>labs/modern-java</module>
   </modules>
 
   <dependencyManagement>
