@@ -1,0 +1,143 @@
+# The whole system of the Aurora (lesson 18-09): the applications from their images (lesson 18-02,
+# scripts/build-image.sh), in production (lesson 18-03), with the services of compose.yaml:
+#   scripts/system-env.sh
+#   docker compose -f compose.yaml -f compose.system.yaml --profile system up -d
+# Each address is the name of a service. Each secret comes from the .env that scripts/system-env.sh writes, out of Git:
+# without it, compose refuses to start (${NAME:?}). A file of its own, so that compose.yaml, the one of the dev
+# container, needs no .env. No published ports: from the machine, the dev container reaches each service by its name.
+name: aurora-auto
+
+services:
+  authorization-server:
+    image: aurora/authorization-server:0.0.1-SNAPSHOT
+    profiles: [system]
+    environment:
+      AURORA_AUTH_ISSUER: http://authorization-server:9000
+      # The stored form of the secrets: {noop} is the plain text, as in the tests; the clients get the same text.
+      AURORA_ASSISTANCE_CLIENT_SECRET: "{noop}${AURORA_ASSISTANCE_SECRET:?run scripts/system-env.sh}"
+      AURORA_ADJUSTER_CLIENT_SECRET: "{noop}${AURORA_ADJUSTER_SECRET:?run scripts/system-env.sh}"
+      AURORA_SHOP_CLIENT_SECRET: "{noop}${AURORA_SHOP_SECRET:?run scripts/system-env.sh}"
+      # The insured of the app, until there is a channel and a directory of the policyholders (ADR 0013).
+      AURORA_AUTH_USER: maria
+      # Read by the code, not by the YAML: the settings module does not see it, and the failure comes from the bean.
+      AURORA_AUTH_POLICY_NUMBER: AUR-2026-000123
+      AURORA_AUTH_PASSWORD: ${AURORA_MARIA_PASSWORD:?run scripts/system-env.sh}
+      AURORA_APP_REDIRECT_URI: http://localhost:8081/callback
+
+  # The servers of the Aurora: each one accepts the tokens of the authorization server with its own address as the
+  # audience, the same address the assistance calls, and records each call in the database (RN13).
+  policy-server:
+    image: aurora/policy-server:0.0.1-SNAPSHOT
+    profiles: [system]
+    environment: &mcp-server
+      AURORA_AUTH_ISSUER: http://authorization-server:9000
+      AURORA_MCP_RESOURCE: http://policy-server:8080/mcp
+      AURORA_MCP_REQUEST_STATE_SECRET: ${AURORA_POLICY_STATE_SECRET:?run scripts/system-env.sh}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/aurora
+      SPRING_DATASOURCE_USERNAME: aurora
+      SPRING_DATASOURCE_PASSWORD: aurora
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  claims-server:
+    image: aurora/claims-server:0.0.1-SNAPSHOT
+    profiles: [system]
+    environment:
+      <<: *mcp-server
+      # RN12 (lesson 13-09): authorizeRepair writes, and exists only in the environment that writes. Production is one:
+      # without it, the server starts with no tool, and health says nothing.
+      SPRING_PROFILES_ACTIVE: writes
+      AURORA_MCP_RESOURCE: http://claims-server:8080/mcp
+      AURORA_MCP_REQUEST_STATE_SECRET: ${AURORA_CLAIMS_STATE_SECRET:?run scripts/system-env.sh}
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  inspection-server:
+    image: aurora/inspection-server:0.0.1-SNAPSHOT
+    profiles: [system]
+    environment:
+      <<: *mcp-server
+      AURORA_MCP_RESOURCE: http://inspection-server:8080/mcp
+      AURORA_MCP_REQUEST_STATE_SECRET: ${AURORA_INSPECTION_STATE_SECRET:?run scripts/system-env.sh}
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  backoffice:
+    image: aurora/backoffice:0.0.1-SNAPSHOT
+    profiles: [system]
+    environment:
+      # The claims in a schema of their own, which Flyway creates and owns: in public, the tables of the other
+      # applications are already there, and Flyway refuses a schema it did not create.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/aurora?currentSchema=backoffice
+      SPRING_FLYWAY_SCHEMAS: backoffice
+      SPRING_DATASOURCE_USERNAME: aurora
+      SPRING_DATASOURCE_PASSWORD: aurora
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  # The standby model of production (lesson 18-05): another Ollama server, with the models of the first.
+  ollama-standby:
+    image: ollama/ollama:0.40.16
+    profiles: [system]
+    cpus: ${OLLAMA_CPUS:-4}
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ollama-models:/root/.ollama
+
+  # The way out to the partners (lesson 18-07): the only service of the Aurora on their networks.
+  partner-gateway:
+    image: aurora/partner-gateway:0.0.1-SNAPSHOT
+    profiles: [system]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      AURORA_REPAIR_SHOP_URL: http://repair-shop:8080
+      AURORA_TOW_URL: http://tow:8080
+    networks: [default, repair-shop, tow]
+
+  assistance:
+    image: aurora/assistance:0.0.1-SNAPSHOT
+    profiles: [system]
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      AURORA_OLLAMA_NUM_THREAD: ${OLLAMA_CPUS:-4}
+      AURORA_OLLAMA_URL: http://ollama:11434
+      AURORA_STANDBY_OLLAMA_URL: http://ollama-standby:11434
+      AURORA_AUTH_ISSUER: http://authorization-server:9000
+      AURORA_ASSISTANCE_CLIENT_SECRET: ${AURORA_ASSISTANCE_SECRET:?run scripts/system-env.sh}
+      AURORA_POLICY_MCP_URL: http://policy-server:8080
+      AURORA_CLAIMS_MCP_URL: http://claims-server:8080
+      AURORA_INSPECTION_MCP_URL: http://inspection-server:8080
+      AURORA_REPAIR_SHOP_MCP_URL: http://partner-gateway:8090/repair-shop
+      AURORA_TOW_MCP_URL: http://partner-gateway:8090/tow
+      # The negotiation with the shop (A2A, lesson 15-14) does not go through the gateway yet (lesson 18-07): from
+      # the default network, this address does not resolve.
+      AURORA_REPAIR_SHOP_A2A_URL: http://repair-shop:8080
+      AURORA_CLAIMS_API_URL: http://backoffice:8080
+      AURORA_DATABASE_URL: jdbc:postgresql://postgres:5432/aurora
+      AURORA_DATABASE_USERNAME: aurora
+      AURORA_DATABASE_PASSWORD: aurora
+      AURORA_OTLP_URL: http://otel-collector:4318
+    depends_on:
+      postgres: {condition: service_healthy}
+      authorization-server: {condition: service_started}
+      policy-server: {condition: service_started}
+      claims-server: {condition: service_started}
+      inspection-server: {condition: service_started}
+      backoffice: {condition: service_started}
+      partner-gateway: {condition: service_started}
+
+  # The services of compose.yaml the system also needs: the partners (other companies, from their jars, as in the dev
+  # container) and the collector, where the assistance always sends its traces and metrics in production (INC-16),
+  # with the two stores behind it.
+  repair-shop:
+    profiles: [partners, system]
+  tow:
+    profiles: [partners, system]
+  otel-collector:
+    profiles: [observability, system]
+  tempo:
+    profiles: [observability, system]
+  prometheus:
+    profiles: [observability, system]
