@@ -132,6 +132,12 @@ management:
   endpoint:
     health:
       show-details: always
+  # What is running (lesson 18-06): the model, the prompt of each agent and the contract of the tools, in /actuator/info.
+  # Names and hashes, and no content: the prompt is in the repository, at the tag of the version.
+  endpoints:
+    web:
+      exposure:
+        include: health, info
   tracing:
     sampling:
       probability: 1.0
