@@ -32,6 +32,7 @@
     <module>labs/model-choice</module>
     <module>labs/modern-java</module>
     <module>labs/virtual-threads</module>
+    <module>labs/immutability</module>
   </modules>
 
   <dependencyManagement>
