@@ -16,6 +16,8 @@ spring:
               url: ${AURORA_CLAIMS_MCP_URL}
             aurora-inspection:
               url: ${AURORA_INSPECTION_MCP_URL}
+            # The partners through their gateway, the only way out of the Aurora to them (lesson 18-07): its address
+            # and the name of the partner, as http://partner-gateway:8090/repair-shop.
             repair-shop:
               url: ${AURORA_REPAIR_SHOP_MCP_URL}
             tow:

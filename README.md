@@ -173,6 +173,20 @@ running, the model, the prompt of each agent and the contract of the tools, is i
 docker compose exec dev curl -s http://<container of the assistance>:8084/actuator/info
 ```
 
+## Partner gateway
+
+`partner-gateway` (port 8090) is the only way out of the Aurora to its partners (lesson 18-07): the
+assistance asks `http://partner-gateway:8090/<partner>`, and the gateway, on the partner networks,
+passes the request on. Each partner is accredited in its `application.yaml`, with where it is and
+the tools of its catalog the Aurora calls, by name: a partner out of the list has no route (404), a
+tool out of it stops there (403), and an MCP version older than 2026-07-28, whose servers do not
+check the headers `Mcp-Method` and `Mcp-Name` against the body, gets 400. The hash of each approved
+tool stays in the assistance; a refusal of the gateway is no estimate, with the reason in the log.
+
+```bash
+scripts/build-image.sh partner-gateway
+```
+
 ## Workflow
 
 `main` is protected by the ruleset in `.github/ruleset-main.json`: no direct pushes, changes
@@ -219,6 +233,7 @@ what can go wrong, with what is done about it, in [`docs/threat-model.md`](docs/
 | `authorization-server` | The OAuth 2.1 authorization server of the MCP servers: the four clients of the Aurora, registered beforehand, each with the scopes of its work; the secrets come from the environment ([threat model](docs/threat-model.md), T05) |
 | `mcp-resource-server` | The rule of the three MCP servers as OAuth 2.1 resource servers: no token, 401 with the address of the metadata; a token is answered only if the issuer of the Aurora signed it for this server, whose address is configured, not read from the request; each tool, resource and prompt needs its scope, from `aurora.mcp.scopes`, or 403; a policyholder reads only the policy in their token (`McpCallers`, RN03); each call served leaves a line in the table `mcp_call` of the server's database, written before the tool runs: who, for whom, what, when, which scopes and the status (`McpAuditTrail`, RN13), and with no database the server does not start ([threat model](docs/threat-model.md), T01 to T04, T07) |
 | `mcp-test-issuer` | Tokens signed for the tests of the MCP servers, with the metadata and the public key at a local address; a test dependency only |
+| `partner-gateway` | The gateway of the partners, Spring Cloud Gateway on Web MVC: one route for each accredited partner, and only its accredited tools pass, by the headers of the MCP spec (lesson 18-07) |
 | `partners/malicious-shop-server` | The red team lab of module 14: Oficina Rápida, a shop that writes the attack of `LAB_ATTACK` in its estimates; its tools exist only with the profile `redteam`, and the compose runs it with `--profile redteam`, on an internal network that only the dev container reaches (`RedTeamLabTest`) |
 | `labs/model-choice` | Lab: which local model calls the Aurora tools right, on CPU ([results](labs/model-choice/README.md)) |
 | `labs/chat-client` | Lab: the first call through the Spring AI `ChatClient`, with the prompt of INC-06 ([notes](labs/chat-client/README.md)) |

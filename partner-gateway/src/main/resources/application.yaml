@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: partner-gateway
+
+server:
+  port: 8090
+
+# The accreditation of the partners (RN15; lesson 18-07): where each one is, and the tools of its catalog the Aurora
+# calls, by name. A partner out of this list has no route; a tool out of it stops here, with 403. The hash of each
+# approved tool stays in the assistance (lesson 14-08): this gateway reads the headers, not the definitions.
+aurora:
+  partners:
+    # Oficina Centro, accredited on 04/12/2026 (lesson 14-08).
+    repair-shop:
+      url: ${AURORA_REPAIR_SHOP_URL:http://repair-shop:8080}
+      tools: submitRepairEstimate
+    # Guincho Rápido: the Aurora lists its catalog, and calls no tool of it yet (lesson 12-03).
+    tow:
+      url: ${AURORA_TOW_URL:http://tow:8080}
+      tools: ""
