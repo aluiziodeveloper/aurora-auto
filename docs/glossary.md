@@ -246,3 +246,4 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **oracle** (oráculo) | What says the right answer of a test; for the coverage questions, the policy itself (`Policy.coverageFor`, `isInForceOn`) | 17-04 |
 | **LLM as a judge** (LLM como juiz) | A model that reads an answer and says whether it follows the rules; in the Aurora, `RubricJudge`, measured on labeled answers before it is trusted | 17-05 |
 | **rubric** (rubrica) | The rules the judge checks an answer against, written by hand (`AttendanceRules`) | 17-05 |
+| **agent evaluation** (avaliação do agente) | Grading what the agent did, not what it wrote: the tool it called and the arguments, against what the case expects (`ToolCallGrader`) | 17-06 |
