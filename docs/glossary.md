@@ -239,3 +239,6 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **MDC** (*Mapped Diagnostic Context*) | The map of the thread that each log line carries; the conversation goes there while the tool calls run | 16-06 |
 | **audit trail** (trilha de auditoria) | The table `mcp_call` of each MCP server: who called, for whom, what, when, with which scopes and the status, written before the tool runs | 16-07 |
 | **token usage** (uso de *tokens*) | What a turn sent to the model and what came back, apart (`TokenUsage`), as a provider prices them apart | 16-08 |
+| **evaluator** (avaliador) | What judges an answer of the model and says pass or fail; the two of Spring AI ask a judge model and pass only on a bare `yes` | 17-03 |
+| **false pass** (acerto falso) | An answer against the rules that the evaluator passes | 17-03 |
+| **agreement** (concordância) | How many times the evaluator said what the label says, on answers labeled by the rules | 17-03 |
