@@ -34,6 +34,7 @@
     <module>labs/virtual-threads</module>
     <module>labs/immutability</module>
     <module>labs/boot-essentials</module>
+    <module>labs/restclient</module>
   </modules>
 
   <dependencyManagement>
