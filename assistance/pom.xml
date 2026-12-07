@@ -107,7 +107,8 @@
       <artifactId>policy</artifactId>
       <scope>test</scope>
     </dependency>
-    <!-- The golden dataset and its policies, for GoldenCoverageCheck, outside the build (lesson 17-04). -->
+    <!-- The golden dataset and its policies, for GoldenCoverageCheck, outside the build (lesson 17-04), and the agent
+         evaluation of AgentEvalIT (lesson 17-07). -->
     <dependency>
       <groupId>br.com.aurora</groupId>
       <artifactId>evals</artifactId>
@@ -158,6 +159,18 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-testcontainers</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- The agent evaluation, on an Ollama of its own: the container, and its connection by @ServiceConnection (lesson
+         17-07). -->
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-ollama</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-spring-boot-testcontainers</artifactId>
       <scope>test</scope>
     </dependency>
     <!-- The RAG as an advisor, measured against the RAG as a tool by DocumentWiringCheck: QuestionAnswerAdvisor searches
