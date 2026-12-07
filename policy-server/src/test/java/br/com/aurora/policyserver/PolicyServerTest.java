@@ -14,6 +14,7 @@ import br.com.aurora.policy.domain.Deductible;
 import br.com.aurora.policy.domain.LicensePlate;
 import br.com.aurora.policy.domain.Policy;
 import br.com.aurora.policy.domain.PolicyNumber;
+import br.com.aurora.settings.MissingSettingsException;
 import br.com.aurora.shared.domain.Money;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -218,7 +219,9 @@ class PolicyServerTest {
     }
 
     // The key that seals the requestState comes from the environment, the same on every instance (ADR 0009, decision
-    // 6). Without it, or with it empty, the server does not start, instead of sealing with a key of its own.
+    // 6). Without it, or with it empty, the server does not start, instead of sealing with a key of its own. Since
+    // lesson
+    // 18-03, the settings module refuses it before the application starts, with every missing setting.
     @Test
     void theServerDoesNotStartWithoutTheKeyOfTheRequestState() {
         assertThatThrownBy(() -> SpringApplication.run(
@@ -227,7 +230,7 @@ class PolicyServerTest {
                                 "--AURORA_AUTH_ISSUER=" + TestIssuer.url(),
                                 "--AURORA_MCP_RESOURCE=" + RESOURCE)
                         .close())
-                .rootCause()
+                .isInstanceOf(MissingSettingsException.class)
                 .hasMessageContaining("AURORA_MCP_REQUEST_STATE_SECRET");
         assertThatThrownBy(() -> SpringApplication.run(
                                 PolicyServerApplication.class,
@@ -236,7 +239,7 @@ class PolicyServerTest {
                                 "--AURORA_MCP_RESOURCE=" + RESOURCE,
                                 "--AURORA_MCP_REQUEST_STATE_SECRET=")
                         .close())
-                .rootCause()
+                .isInstanceOf(MissingSettingsException.class)
                 .hasMessageContaining("AURORA_MCP_REQUEST_STATE_SECRET");
     }
 

@@ -30,7 +30,8 @@ spring:
         temperature: 0.0
         seed: 42
     ollama:
-      base-url: http://ollama:11434
+      # The model of the compose by default; in production, where it is (lesson 18-03).
+      base-url: ${AURORA_OLLAMA_URL:http://ollama:11434}
       init:
         # The assistant uses the models already pulled; it never downloads one.
         pull-model-strategy: never

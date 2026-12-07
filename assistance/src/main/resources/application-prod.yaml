@@ -1,0 +1,51 @@
+# The profile of production (lesson 18-03), with SPRING_PROFILES_ACTIVE=prod. The defaults of application.yaml are the
+# addresses of the dev container and of the compose: in production, an address that was not given would be a call to
+# localhost, with nothing in the log until the first question. Here every address has no default, and the settings
+# module names all the missing ones before the application starts.
+spring:
+  ai:
+    ollama:
+      base-url: ${AURORA_OLLAMA_URL}
+    mcp:
+      client:
+        streamable-http:
+          connections:
+            aurora-policy:
+              url: ${AURORA_POLICY_MCP_URL}
+            aurora-claims:
+              url: ${AURORA_CLAIMS_MCP_URL}
+            aurora-inspection:
+              url: ${AURORA_INSPECTION_MCP_URL}
+            repair-shop:
+              url: ${AURORA_REPAIR_SHOP_MCP_URL}
+            tow:
+              url: ${AURORA_TOW_MCP_URL}
+  # The conversations: with no url, Spring Boot would look for a database in memory and stop without one.
+  datasource:
+    url: ${AURORA_DATABASE_URL}
+    username: ${AURORA_DATABASE_USERNAME}
+    password: ${AURORA_DATABASE_PASSWORD}
+
+# In production, the traces and metrics always leave, to the collector given (INC-16).
+management:
+  tracing:
+    export:
+      otlp:
+        enabled: true
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${AURORA_OTLP_URL}/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: true
+        url: ${AURORA_OTLP_URL}/v1/metrics
+
+aurora:
+  assistance:
+    negotiation:
+      repair-shop:
+        url: ${AURORA_REPAIR_SHOP_A2A_URL}
+    claims-api-url: ${AURORA_CLAIMS_API_URL}

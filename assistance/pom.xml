@@ -15,6 +15,12 @@
   <description>The assistance application: the entry point that the agents will live in</description>
 
   <dependencies>
+    <!-- Every setting with no default, checked before the application starts (lesson 18-03). -->
+    <dependency>
+      <groupId>br.com.aurora</groupId>
+      <artifactId>settings</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <!-- The personal data mask of RN04, shared with the knowledge context since lesson 09-09. -->
     <dependency>
       <groupId>br.com.aurora</groupId>
