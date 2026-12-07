@@ -244,3 +244,5 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **agreement** (concordância) | How many times the evaluator said what the label says, on answers labeled by the rules | 17-03 |
 | **golden dataset** (conjunto de referência) | The questions of an evaluation with what must be true in each answer; in the Aurora, the part the domain decides is generated from it (`CoverageGoldenDataset`, D26) | 17-04 |
 | **oracle** (oráculo) | What says the right answer of a test; for the coverage questions, the policy itself (`Policy.coverageFor`, `isInForceOn`) | 17-04 |
+| **LLM as a judge** (LLM como juiz) | A model that reads an answer and says whether it follows the rules; in the Aurora, `RubricJudge`, measured on labeled answers before it is trusted | 17-05 |
+| **rubric** (rubrica) | The rules the judge checks an answer against, written by hand (`AttendanceRules`) | 17-05 |
