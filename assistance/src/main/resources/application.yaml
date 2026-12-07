@@ -118,9 +118,20 @@ logging:
     format:
       console: ecs
 
+# The web server keeps the assistance up and answers its health (lesson 18-04). In the dev container, the back office
+# answers on 8080 and the servers of the Aurora on 8081 to 8083.
+server:
+  port: 8084
+
 # Traces and metrics (lesson 16-03). Every turn is traced: the default samples one in ten, and the conversation of
 # INC-16 would most likely be one of the nine left out. The collector is lesson 16-04.
 management:
+  # The health of the assistance (lesson 18-04): /actuator/health with each component and why it is down, for the person
+  # on call; /actuator/health/liveness and /readiness for whoever runs the container. The assistance has no channel
+  # open to the policyholder: when it has one, this page stays inside.
+  endpoint:
+    health:
+      show-details: always
   tracing:
     sampling:
       probability: 1.0
@@ -147,6 +158,9 @@ management:
 
 aurora:
   assistance:
+    # The model answers the list of its models within this deadline, or it is down (lesson 18-04).
+    health:
+      model-deadline: 2s
     # The agent of the partner shop over A2A (lesson 15-13): the same host of the MCP server, at the root. The deadline
     # is the Aurora's; with the shop silent, the estimate it sent stands and the policyholder hears it at once.
     negotiation:
