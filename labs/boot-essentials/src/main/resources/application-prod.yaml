@@ -1,0 +1,6 @@
+# Production: the partner's address, a shorter timeout, and a key that must come from the environment.
+aurora:
+  tow:
+    base-url: http://tow:8091
+    timeout: 2s
+    api-key: ${AURORA_TOW_API_KEY}
