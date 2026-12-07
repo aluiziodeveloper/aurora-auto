@@ -31,6 +31,7 @@
     <module>assistance</module>
     <module>labs/model-choice</module>
     <module>labs/modern-java</module>
+    <module>labs/virtual-threads</module>
   </modules>
 
   <dependencyManagement>
