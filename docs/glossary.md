@@ -253,3 +253,14 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **threshold** (limiar) | The share of a family of cases that must pass for a change to go on; in the Aurora, declared with the family in `EvalGate`, and moved only by a new measurement | 17-07 |
 | **flaky test** (teste instável) | A test that passes and fails on the same code, by a cause in the test or in the infrastructure; the cause is fixed, never retried | 17-08 |
 | **expected variation** (variação esperada) | What changes between runs of a model on the same code: the words, the order of the arguments; it is measured by band, and the gate checks only what is stable | 17-08 |
+| **reproducible build** (*build* reproduzível) | The same commit gives the same jar and the same image: the jar with `project.build.outputTimestamp`, the image with the time of the commit as `SOURCE_DATE_EPOCH` | 18-02 |
+| **non-root image** (imagem sem *root*) | An image whose application runs as a user by number, not root, and cannot change its own files (`docker/app.Dockerfile`, `USER 10001:10001`) | 18-02 |
+| **required setting** (configuração obrigatória) | A `${NAME}` with no default in a configuration file: the application refuses to start while one is missing or empty, and names them all (`RequiredSettings`) | 18-03 |
+| **liveness and readiness** (vida e prontidão) | Two questions of the actuator about the application itself: is it alive, and can it take traffic now; the model stays out of both (`OllamaModelHealth` is in the health) | 18-04 |
+| **graceful shutdown** (encerramento gracioso) | On leaving, the application stops taking requests and answers the ones in progress before it stops | 18-04 |
+| **deadline** (prazo) | The maximum time of a call, chosen by who calls; each call to the model has one (`aurora.assistance.model.deadline`, 60 s) | 18-05 |
+| **standby model** (modelo reserva) | A smaller model on another server that answers when the model fails; after a failure, the calls go straight to it for a while, a minimal circuit breaker (`StandbyChatModel`) | 18-05 |
+| **tool contract** (contrato das *tools*) | The hash of the definition of each tool of the servers of the Aurora, kept in `aurora-tools.sha256` and checked against the servers (`AuroraToolContractTest`) | 18-06 |
+| **partner gateway** (*gateway* dos parceiros) | `partner-gateway`: the only way out of the Aurora to the partners, with one route for each accredited partner and only its accredited tools (`Accreditation`) | 18-07 |
+| **go-live checklist** (*checklist* de *go-live*) | The questions that must have an answer before the system serves real people, each with its proof, an owner and a destination when open | 18-08 |
+| **whole system** (sistema inteiro) | `compose.system.yaml`: the applications of the Aurora from their images, in production, with the secrets out of Git and nothing published (`SystemComposeTest`) | 18-09 |
