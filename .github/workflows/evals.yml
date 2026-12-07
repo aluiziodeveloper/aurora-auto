@@ -1,0 +1,52 @@
+name: Evals
+
+# The agent evaluation (lesson 17-07): the assistant on a real model, graded by its tool calls, with a threshold for
+# each family. Minutes, not seconds, so it runs only when a change can move what the model does: the prompts and the
+# code of the assistant, the tools it calls, the evaluation itself, and the versions in the poms.
+on:
+  pull_request:
+    paths:
+      - "assistance/src/main/**"
+      - "policy/src/main/**"
+      - "evals/src/main/**"
+      - "assistance/src/test/java/br/com/aurora/assistance/AgentEvalIT.java"
+      - "**/pom.xml"
+      - ".github/workflows/evals.yml"
+  # Any branch, on demand: the Run workflow button of the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_CONFIG: ""
+  MAVEN_OPTS: -Dmaven.repo.local=/github/home/.m2/repository
+
+jobs:
+  evals:
+    name: Evals
+    runs-on: ubuntu-latest
+    # Measured in lesson 17-07; the timeout stops a model that hangs, not a slow run.
+    timeout-minutes: 40
+    container: maven:3.9.16-eclipse-temurin-25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2
+          key: maven-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-
+      # The runner mounts its Docker socket into the job container: Testcontainers starts the Ollama, which pulls the
+      # models at every run (D35: the cache of the Actions restored them slower than the download).
+      - name: Agent evaluation (Testcontainers, Ollama)
+        run: ./mvnw -q -ntp -Pevals -pl assistance -am verify
+      - name: Report
+        if: always()
+        run: |
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          cat assistance/target/agent-eval.txt >> "$GITHUB_STEP_SUMMARY" || echo "no report" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
