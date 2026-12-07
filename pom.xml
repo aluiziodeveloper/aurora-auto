@@ -42,6 +42,8 @@
     <module>knowledge</module>
     <module>backoffice</module>
     <module>architecture-tests</module>
+    <!-- The golden dataset, generated from the rules of the domain (lesson 17-04). -->
+    <module>evals</module>
     <module>assistance</module>
     <module>policy-server</module>
     <module>claims-server</module>
@@ -97,6 +99,11 @@
       <dependency>
         <groupId>br.com.aurora</groupId>
         <artifactId>assistance</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.com.aurora</groupId>
+        <artifactId>evals</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

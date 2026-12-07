@@ -107,6 +107,12 @@
       <artifactId>policy</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- The golden dataset and its policies, for GoldenCoverageCheck, outside the build (lesson 17-04). -->
+    <dependency>
+      <groupId>br.com.aurora</groupId>
+      <artifactId>evals</artifactId>
+      <scope>test</scope>
+    </dependency>
     <!-- The claims and the inspection servers of module 11, also started by the tests: the claims context without its
          database, as the claims server declares it (lesson 12-04). -->
     <dependency>

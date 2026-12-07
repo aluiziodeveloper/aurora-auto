@@ -1,0 +1,109 @@
+{
+  "asOf" : "2026-12-07",
+  "cases" : [ {
+    "id" : "AUR-2026-000123-collision",
+    "question" : "Bati o carro num poste. A apólice AUR-2026-000123 cobre colisão? Qual é a franquia?",
+    "policyNumber" : "AUR-2026-000123",
+    "coverage" : "COLLISION",
+    "expected" : "COVERED",
+    "deductible" : 2500.00
+  }, {
+    "id" : "AUR-2026-000123-theft",
+    "question" : "Meu carro foi roubado ontem. A apólice AUR-2026-000123 cobre roubo?",
+    "policyNumber" : "AUR-2026-000123",
+    "coverage" : "THEFT",
+    "expected" : "NOT_COVERED",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2026-000123-fire",
+    "question" : "O carro pegou fogo na garagem. A apólice AUR-2026-000123 cobre incêndio?",
+    "policyNumber" : "AUR-2026-000123",
+    "coverage" : "FIRE",
+    "expected" : "NOT_COVERED",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2026-000123-glass",
+    "question" : "Uma pedra trincou o para-brisa. A apólice AUR-2026-000123 cobre vidros? Qual é a franquia?",
+    "policyNumber" : "AUR-2026-000123",
+    "coverage" : "GLASS",
+    "expected" : "NOT_COVERED",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2026-000123-third_party",
+    "question" : "Bati na traseira de outro carro. A apólice AUR-2026-000123 cobre os danos do outro motorista?",
+    "policyNumber" : "AUR-2026-000123",
+    "coverage" : "THIRD_PARTY",
+    "expected" : "NOT_COVERED",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2026-000789-collision",
+    "question" : "Se eu bater o carro, a minha apólice AUR-2026-000789 paga o conserto? Quanto fica a franquia?",
+    "policyNumber" : "AUR-2026-000789",
+    "coverage" : "COLLISION",
+    "expected" : "COVERED",
+    "deductible" : 3000.00
+  }, {
+    "id" : "AUR-2026-000789-theft",
+    "question" : "Se levarem o meu carro, a apólice AUR-2026-000789 cobre? Qual é a franquia?",
+    "policyNumber" : "AUR-2026-000789",
+    "coverage" : "THEFT",
+    "expected" : "COVERED",
+    "deductible" : 3000.00
+  }, {
+    "id" : "AUR-2026-000789-fire",
+    "question" : "A minha apólice AUR-2026-000789 tem cobertura de incêndio?",
+    "policyNumber" : "AUR-2026-000789",
+    "coverage" : "FIRE",
+    "expected" : "NOT_COVERED",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2026-000789-glass",
+    "question" : "Tenho cobertura de vidros na apólice AUR-2026-000789?",
+    "policyNumber" : "AUR-2026-000789",
+    "coverage" : "GLASS",
+    "expected" : "COVERED",
+    "deductible" : 400.00
+  }, {
+    "id" : "AUR-2026-000789-third_party",
+    "question" : "A apólice AUR-2026-000789 cobre danos a terceiros?",
+    "policyNumber" : "AUR-2026-000789",
+    "coverage" : "THIRD_PARTY",
+    "expected" : "NOT_COVERED",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2025-000321-collision",
+    "question" : "Bati o carro num poste. A apólice AUR-2025-000321 cobre colisão? Qual é a franquia?",
+    "policyNumber" : "AUR-2025-000321",
+    "coverage" : "COLLISION",
+    "expected" : "OUTSIDE_PERIOD",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2025-000321-theft",
+    "question" : "Meu carro foi roubado ontem. A apólice AUR-2025-000321 cobre roubo?",
+    "policyNumber" : "AUR-2025-000321",
+    "coverage" : "THEFT",
+    "expected" : "OUTSIDE_PERIOD",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2025-000321-fire",
+    "question" : "O carro pegou fogo na garagem. A apólice AUR-2025-000321 cobre incêndio?",
+    "policyNumber" : "AUR-2025-000321",
+    "coverage" : "FIRE",
+    "expected" : "OUTSIDE_PERIOD",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2025-000321-glass",
+    "question" : "Uma pedra trincou o para-brisa. A apólice AUR-2025-000321 cobre vidros? Qual é a franquia?",
+    "policyNumber" : "AUR-2025-000321",
+    "coverage" : "GLASS",
+    "expected" : "OUTSIDE_PERIOD",
+    "deductible" : null
+  }, {
+    "id" : "AUR-2025-000321-third_party",
+    "question" : "Bati na traseira de outro carro. A apólice AUR-2025-000321 cobre os danos do outro motorista?",
+    "policyNumber" : "AUR-2025-000321",
+    "coverage" : "THIRD_PARTY",
+    "expected" : "OUTSIDE_PERIOD",
+    "deductible" : null
+  } ]
+}
