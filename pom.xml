@@ -33,6 +33,7 @@
     <module>labs/modern-java</module>
     <module>labs/virtual-threads</module>
     <module>labs/immutability</module>
+    <module>labs/boot-essentials</module>
   </modules>
 
   <dependencyManagement>

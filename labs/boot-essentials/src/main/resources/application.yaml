@@ -1,0 +1,4 @@
+aurora:
+  tow:
+    base-url: http://localhost:8091
+    timeout: 5s
