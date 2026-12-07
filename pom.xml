@@ -31,6 +31,9 @@
     <mcp-security.version>0.1.15</mcp-security.version>
     <spring-ai-a2a.version>0.4.0</spring-ai-a2a.version>
     <a2a-java-sdk.version>1.4.0.Final</a2a-java-sdk.version>
+    <!-- Reproducible builds (lesson 18-02): every entry of every jar carries this time, not the time of the build, so
+         the same commit gives the same bytes; with no timestamp, two builds in a row gave two SHA-256. -->
+    <project.build.outputTimestamp>2026-12-07T00:00:00Z</project.build.outputTimestamp>
   </properties>
 
   <modules>

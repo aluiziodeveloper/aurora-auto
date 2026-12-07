@@ -106,6 +106,19 @@ loop added up, with the tag `type` (`input` or `output`); `aurora.token.budget.s
 conversations whose turn spent the token budget. No metric names a conversation: the log line of
 the budget does, and the `TOKENS` events of its session keep what each turn spent.
 
+## Images
+
+Each application of the Aurora has an image built from one Dockerfile, `docker/app.Dockerfile`:
+the jar split in layers, on a JRE pinned by its digest, run as user `10001`, which can read the
+application and not change it. The jar is built in `dev` first; the same commit gives the same jar
+(`project.build.outputTimestamp`) and the same image (`SOURCE_DATE_EPOCH`, the time of the commit).
+`ContainerImageTest` checks all of it in the build.
+
+```bash
+docker compose exec dev ./mvnw -q -ntp -pl assistance -am package -DskipTests
+scripts/build-image.sh assistance   # aurora/assistance:0.0.1-SNAPSHOT
+```
+
 ## Workflow
 
 `main` is protected by the ruleset in `.github/ruleset-main.json`: no direct pushes, changes
