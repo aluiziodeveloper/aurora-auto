@@ -59,6 +59,7 @@
     <module>labs/chat-client</module>
     <module>labs/chatmemory-migration</module>
     <module>labs/embeddings</module>
+    <module>labs/evaluators</module>
   </modules>
 
   <dependencyManagement>
