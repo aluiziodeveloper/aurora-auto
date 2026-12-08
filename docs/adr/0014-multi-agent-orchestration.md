@@ -122,7 +122,7 @@ temperature 0, seed 42, twice.
   with no answer (lesson 15-11).
 - **A negotiation tool for the model.** The request would come from the model, not from the rule
   (lesson 15-13).
-- **Authentication left to module 18.** The open `ListTasks` showed the negotiations of any client
+- **Authentication left for later.** The open `ListTasks` showed the negotiations of any client
   (lessons 15-11, 15-14).
 
 ## Consequences
@@ -145,4 +145,4 @@ temperature 0, seed 42, twice.
   JSON of the protocol (`AgentCardJson`). The mapper of the SDK breaks on an OAuth2 scheme with only
   `client_credentials`, so the card says `Bearer` and the description says the rest.
 - The card is not signed, and the shop and the Aurora do not authenticate the channel with mTLS:
-  module 18.
+  left out of the course; module 18 records the missing TLS.

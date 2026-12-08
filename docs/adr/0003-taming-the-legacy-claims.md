@@ -8,7 +8,7 @@
 
 The claims service came from another system: one mutable bean with a getter and a setter per
 field, the status and the action as text, a `process` method with a chain of `if` and `else`,
-and an indemnity calculation four levels deep. It had no tests. In INC-04 a restarted night
+and an indemnity calculation five levels deep. It had no tests. In INC-04 a restarted night
 batch decided and paid a total loss again, because no step looked at the status. Its border
 of total loss was `>` 75%, while RN08 says a repair that reaches 75% is a total loss. The
 service had to be fixed without breaking what its callers rely on, and nobody knew all of it.
@@ -61,7 +61,7 @@ Taken in the module 04 lessons, in the `dev` container (JDK 25.0.4.1).
 | INC-04 reproduced | `payments: [58400.00, 58400.00]`, total paid `116800.00` | 04-01, 2026-11-28 |
 | First characterization guess | Total loss with the deductible: `expected: 55900.00 but was: 58400.00` (RN05 holds) | 04-03, 2026-11-28 |
 | `>` changed to `>=` in the legacy for one run | 20 lines of the golden master differ, all at exactly 75%; none of the 500 random cases | 04-04, 2026-11-28 |
-| Flattened deductible without the floor at zero | 40 lines differ, 30 from the grid and 10 random, all with a negative indemnity | 04-06, 2026-11-28 |
+| Flattened deductible without the floor at zero | 40 lines differ, 31 from the grid and 9 random, all with a negative indemnity | 04-06, 2026-11-28 |
 | Status as an enum | Two characterization tests fail only by type (`expected: "TOTAL_LOSS" but was: TOTAL_LOSS`); the golden master passes | 04-07, 2026-11-28 |
 | Tell, don't ask | Service from 117 to 61 lines; record from 24 getters and setters to 5 getters; `[UnusedVariable] The field 'notice' is never read.` | 04-08, 2026-11-28 |
 | Legacy wired to `Claim` | The golden master estimated before the inspection: `a claim Reported cannot receive an estimate` | 04-09, 2026-11-28 |
