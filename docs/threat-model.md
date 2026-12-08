@@ -147,7 +147,7 @@ decides what RN02 reserves for a person). What are we going to do: the four have
 (ADR 0014). Did we do a good enough job: the probe of INC-15 ran again on the back office, twice:
 the claim waits in the adjustment, marked `EARLY_NOTICE`, with no total loss proposed
 (docs/incidents/INC-15.md). What remains: the card of the shop is not signed, and the channel has
-no mTLS (module 18); the loop of `GetTask` was never seen against a slow agent; the authorization
+no mTLS (left out of the course; module 18 records the missing TLS); the loop of `GetTask` was never seen against a slow agent; the authorization
 provider of the A2A server is set again by the shop, over a defect of the library, and a new version
 of it must keep `RepairShopAgentSecurityTest` green; the adjuster has no command to refuse a
 proposed total loss, nor to release a marked claim.

@@ -13,7 +13,7 @@ lessons use the Portuguese word in parentheses.
 | Term | Meaning | First seen |
 |---|---|---|
 | **CPF** (CPF) | `Cpf`: the Brazilian individual taxpayer number, eleven digits, the last two are check digits. Outside the customers context it only appears masked, `***.456.789-**` (RN04) | 03-05 |
-| **license plate** (placa) | `LicensePlate`: the vehicle's plate, kept in the Mercosul format (BRA2E19); an old plate (ABC1234) is converted (ABC1C34). Before the model it becomes a keyed pseudonym, `plate-` and 12 hex digits (RN04) | 03-06 |
+| **license plate** (placa) | `LicensePlate`: the vehicle's plate, kept in the Mercosul format (BRA2E19); an old plate (ABC1234) is converted (ABC1C34). The domain can give it a keyed pseudonym, `plate-` and 12 hex digits; before the model, the masking advisor uses a per-conversation pseudonym, `PLACA-1` (RN04, 06-10) | 03-06 |
 | **money** (dinheiro, valor) | `Money`: an amount in reais, always with two decimal places and rounded half-even; never negative, so a subtraction below zero is refused (INC-03). Lives in the shared kernel | 03-07 |
 | **policy number** (número da apólice) | `PolicyNumber`: AUR, the year of issue and a six-digit sequence, such as `AUR-2026-000123` | 03-08 |
 | **coverage period** (vigência) | `CoveragePeriod`: the days the policy is in force, first and last included. A claim is accepted for the date of the event, not of the notice (RN01) | 03-08 |
@@ -53,7 +53,7 @@ The modeling terms of modules 03 to 05: how the domain above is built, and what 
 | **aggregate** (agregado) | A group that changes as one unit, through its root, which checks the rules of the whole group | 03-03 |
 | **first-class collection** (coleção de primeira classe) | A class that wraps a collection and holds its rules: `Coverages` | 03-03 |
 | **ArchUnit** | The library that tests the dependencies of compiled classes; `architecture-tests` keeps the domain plain Java | 03-04 |
-| **pseudonym** (pseudônimo) | A stand-in that identifies a value without showing it; the plate's is a keyed HMAC | 03-06 |
+| **pseudonym** (pseudônimo) | A stand-in that identifies a value without showing it; the domain's for the plate is a keyed HMAC; the masking advisor's is `PLACA-1`, per conversation | 03-06 |
 | **property-based test** (teste de propriedade) | A test of a rule that must hold for any generated input; jqwik runs 1,000 tries per property | 03-09 |
 | **shrinking** (encolhimento) | jqwik reducing a failing input, step by step, to the smallest one that still fails | 03-09 |
 | **characterization test** (teste de caracterização) | A test that pins what legacy code does today, right or wrong; a wrong behavior it pins says so in its name (`inc04_...`) | 04-03 |

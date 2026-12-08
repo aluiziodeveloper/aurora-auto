@@ -128,4 +128,5 @@ without thinking, at temperature 0 and seed 42.
   of the conversation (RN14).
 - The checks on the model stay outside the build (`CorpusSearchCheck`, `CorpusAccessCheck`,
   `CitedAnswerCheck`, `PersonalDataCheck`, `RetrievalCheck`, `DocumentWiringCheck`, `Inc09Check`).
-  Twenty-six questions of one person rank the options; measuring in volume is module 17.
+  Twenty-six questions of one person rank the options; measuring in volume needs more
+  questions, written by more people.

@@ -24,8 +24,8 @@ and what is kept of every call.
    deductible), `listCoverages` (which coverages it has) and `authorizeRepair` (authorize the
    repair of an estimate). Each calls a use case of the assistant through a port; the result says
    what it is about, the policy and the coverage named. The policy is read in the same process
-   (D49) and the repair estimates through the claims API of the back office (D55), until the MCP
-   client of module 12 replaces both adapters.
+   (D49) and the repair estimates through the claims API of the back office (D55). The MCP client
+   of module 12 replaces the adapter of the policy; the repair estimates stay on the claims API.
 2. **The descriptions are in Portuguese and say when to use each tool and what each status
    means, with no example number.** The prompt does not name the tools. `CoverageToolTest`
    checks the descriptions of the tools of the policy.
@@ -61,8 +61,8 @@ Across decisions 3, 4 and 6 runs one rule: **nothing reaches the model that nobo
 it.** Three fixed texts of the framework and the libraries reached it, in English, and were
 replaced by a problem of the Aurora: the message of a domain exception, the message of the limit,
 and the result the session writes for a call that never got one. A fourth, the default denial of
-a confirmation, was measured in lesson 08-09; the Aurora denies nothing yet, and the resume of
-module 15 writes its own.
+a confirmation, was measured in lesson 08-09; the Aurora denies nothing yet, and in module 15 the
+decision of the adjuster comes back as data of the back office, so this denial is not used.
 
 ## Measurements
 
@@ -120,12 +120,13 @@ the compose on 4 CPUs, `qwen3:8b` at temperature 0.
   revised (RN11): the call waits on an estimate nobody locked. Locking it and deciding once is
   module 15 (15-09).
 - The part of RN02 that says "if the inspection agrees" is not in the use case yet, and the route
-  that authorizes an estimate does not check RN02: who may call it is module 13.
-- In `ToolInvoked`, "who" is the conversation and the scopes are empty until module 13. The trail
+  that authorizes an estimate does not check RN02: who may call it is a threat of module 13 (T06).
+- In `ToolInvoked`, "who" is the conversation and the scopes are empty; who called, with which
+  scopes, reaches the audit trail of module 16. The trail
   lives in the session; outside the conversation, with durable delivery, it is module 16. The
   event is written on the thread of the call.
 - Every request carries the schemas of the whole catalog; the catalog of 16 doubled the prompt
-  tokens of the ten questions of lesson 08-05 (lesson 08-08).
+  tokens of the ten questions of `ToolDescriptionsCheck` (lessons 08-05 and 08-06; lesson 08-08).
 - The checks on the model stay outside the build (`ToolDescriptionsCheck`, `ToolErrorsCheck`,
   `TokenBudgetCheck`, `ToolSearchCheck`, `RepairApprovalCheck`, `Inc08Check`) and take minutes.
   Their verdicts move with the context: the third party went with no call in

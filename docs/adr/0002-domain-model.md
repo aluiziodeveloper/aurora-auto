@@ -26,7 +26,8 @@ calls them.
    `toString`: `Cpf` shows only its mask, `LicensePlate` nothing (RN04).
 3. **The plate leaves its context as a keyed pseudonym:** HMAC-SHA256 with a key of at least
    32 bytes, 12 hex digits. A plain hash would be reversible by brute force (see
-   Measurements). The key comes from configuration in module 06.
+   Measurements). The key would come from configuration; module 06 does not use it, because the
+   masking advisor gives the plate a per-conversation pseudonym, `PLACA-1` (lesson 06-10).
 4. **Money is `Money`, in the shared kernel:** a `BigDecimal` with two decimal places, rounded
    half-even (`RoundingMode.HALF_EVEN`), never negative, created from text. Every operation
    returns a new `Money` through the constructor, so the scale, the rounding and the sign are
@@ -36,9 +37,9 @@ calls them.
    `covers(eventDate)` answers for the date of the event, not of the notice (RN01). The
    application converts an instant to a date in `America/Sao_Paulo` before asking.
 6. **The deductible rule is a type:** `Deductible.applyTo(estimate)` returns the estimate minus
-   the deductible, or `Money.ZERO` when the estimate is at or below it (RN05). Registering the
-   claim without indemnity, and skipping the deductible in a total loss, belong to the `Claim`
-   aggregate (module 04).
+   the deductible, or `Money.ZERO` when the estimate is at or below it (RN05). Deciding a total
+   loss belongs to `TotalLossPolicy` (module 04), and skipping the deductible in it to the
+   assessment of the policy (module 05); the `Claim` only records the indemnity it receives.
 7. **The reference value is the Aurora table value times the contracted adjustment factor**
    (RN09). `AdjustmentFactor` accepts 0.80 to 1.20 with at most two decimals and rejects a
    third decimal instead of rounding it: a factor outside the contract does not exist.

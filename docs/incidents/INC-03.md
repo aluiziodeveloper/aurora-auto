@@ -57,9 +57,8 @@ naive minus: Money cannot be negative
   deductible indemnity plus deductible is the estimate. The naive formula fails them at once
   and shrinks to estimate 0.00 and deductible 0.01 (lesson 03-09).
 - `MoneyTest.refusesASubtractionThatWouldGoBelowZero`.
-- Module 04: `Claim` registers the claim without indemnity and skips the deductible in a total
-  loss. Module 08: the `calculateIndemnity` tool goes through `Deductible`, and its argument
-  type is not a JSON number.
+- Module 04: `TotalLossPolicy` decides the total loss, and the deductible does not apply to it.
+  Module 05: `Policy.assess` applies the deductible only to a partial loss, through `Deductible`.
 
 ## Lessons
 

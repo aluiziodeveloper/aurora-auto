@@ -114,7 +114,7 @@ repository, in its own compose with no published ports.
   own them.
 - The tow of the partner is asked by nobody yet: `ReportClaim` asks the
   `LoggingRoadsideAssistance`. The adapter through the anticorruption layer, with the address
-  and the `requestId` born from the claim, is lesson 15-02.
+  and the `requestId` born from the claim, is left out of the course.
 - The partners' connections are listed at every question; the cost shows in the trace of 16-04.
 - The questions of the assistant are not routed: the coordinator of module 15 decides it,
   measured.
