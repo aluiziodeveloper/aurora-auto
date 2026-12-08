@@ -1,7 +1,7 @@
 package br.com.aurora.labs.modernjava;
 
 /**
- * What a policyholder reports. Sealed: these three records are every kind of notice there is, so a switch over a
+ * What a policyholder reports. Sealed: these records are every kind of notice there is, so a switch over a
  * notice can be checked by the compiler.
  */
 public sealed interface Notice {
