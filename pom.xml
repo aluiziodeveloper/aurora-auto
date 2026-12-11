@@ -30,7 +30,7 @@
     <jqwik.version>1.10.2</jqwik.version>
     <mcp-security.version>0.1.15</mcp-security.version>
     <spring-ai-a2a.version>0.4.0</spring-ai-a2a.version>
-    <a2a-java-sdk.version>1.4.0.Final</a2a-java-sdk.version>
+    <a2a-java-sdk.version>1.5.1.Final</a2a-java-sdk.version>
     <!-- Spring Cloud 2026.0, on Spring Boot 4.2.0: the gateway of the partners (lesson 18-07). -->
     <spring-cloud.version>2026.0.0</spring-cloud.version>
     <!-- Reproducible builds (lesson 18-02): every entry of every jar carries this time, not the time of the build, so
